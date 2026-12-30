@@ -7,7 +7,12 @@ bool wxDynamicPostgresInterface::Init()
 #ifdef __WIN32__
   bool bLoaded = m_PostgresDLL.Load(wxT("libpq.dll"), wxDL_VERBATIM);
 #else
-  bool bLoaded = m_PostgresDLL.Load(wxDynamicLibrary::CanonicalizeName(wxT("pq")));
+  bool bLoaded = false;
+#if defined(WXDATABASE_POSTGRESQL_CLIENT_LIBRARY)
+  bLoaded = m_PostgresDLL.Load(wxString::FromUTF8(WXDATABASE_POSTGRESQL_CLIENT_LIBRARY), wxDL_VERBATIM);
+#endif
+  if (!bLoaded)
+    bLoaded = m_PostgresDLL.Load(wxDynamicLibrary::CanonicalizeName(wxT("pq")));
 #endif
   if (!bLoaded)
   {

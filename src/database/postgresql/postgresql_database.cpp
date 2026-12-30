@@ -16,7 +16,7 @@ wxPostgresDatabase::wxPostgresDatabase()
     return;
   }
 #endif
-  m_strServer = _("localhost");
+  m_strServer.clear();
   m_strUser = wxT("");
   m_strPassword = wxT("");
   m_strDatabase = wxT("");
@@ -36,7 +36,7 @@ wxPostgresDatabase::wxPostgresDatabase(const wxString& strDatabase)
     return;
   }
 #endif
-  m_strServer = _("localhost");
+  m_strServer.clear();
   m_strUser = wxT("");
   m_strPassword = wxT("");
   m_strPort = wxT("");
@@ -78,7 +78,7 @@ wxPostgresDatabase::wxPostgresDatabase(const wxString& strDatabase, const wxStri
     return;
   }
 #endif
-  m_strServer = _("localhost");
+  m_strServer.clear();
   m_strUser = strUser;
   m_strPassword = strPassword;
   m_strPort = wxT("");
@@ -153,7 +153,8 @@ bool wxPostgresDatabase::Open()
   wxCharBuffer portCharBuffer;
   const char* pPort = NULL;
   
-  if (m_strServer != _("localhost") && m_strServer != wxT(""))
+  // An omitted host lets libpq choose its default. Explicit localhost requests TCP.
+  if (!m_strServer.empty())
   {
     serverCharBuffer = ConvertToUnicodeStream(m_strServer);
     pHost = serverCharBuffer;
@@ -211,7 +212,7 @@ bool wxPostgresDatabase::Open(const wxString& strServer, const wxString& strData
 
 bool wxPostgresDatabase::Open(const wxString& strDatabase, const wxString& strUser, const wxString& strPassword)
 {
-  m_strServer = _("localhost");
+  m_strServer.clear();
   m_strUser = strUser;
   m_strPassword = strPassword;
   m_strDatabase = strDatabase;

@@ -7,7 +7,12 @@ bool wxMysqlDynamicInterface::Init()
 #ifdef __WIN32__
   bool bLoaded = m_MysqlDLL.Load(wxT("libmySQL.dll"), wxDL_VERBATIM);
 #else
-  bool bLoaded = m_MysqlDLL.Load(wxDynamicLibrary::CanonicalizeName(wxT("mysqlclient")));
+  bool bLoaded = false;
+#if defined(WXDATABASE_MYSQL_CLIENT_LIBRARY)
+  bLoaded = m_MysqlDLL.Load(wxString::FromUTF8(WXDATABASE_MYSQL_CLIENT_LIBRARY), wxDL_VERBATIM);
+#endif
+  if (!bLoaded)
+    bLoaded = m_MysqlDLL.Load(wxDynamicLibrary::CanonicalizeName(wxT("mysqlclient")));
 #endif
   if (!bLoaded)
   {

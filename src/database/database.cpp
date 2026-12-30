@@ -1,5 +1,7 @@
 #include "wx/database/wxprec.h"
 
+#include <memory>
+
 // ctor()
 wxDatabase::wxDatabase()
  : wxDatabaseErrorReporter()
@@ -932,6 +934,42 @@ wxDatabase* wxDatabase::GetDatabase(wxConfigBase& config, wxString* err, const w
 
 		config.SetPath("..");
 
+#if wxUSE_DATABASE_ORACLE
+        if (name.IsSameAs("Oracle", false))
+        {
+            const wxString group = config.GetPath();
+            config.SetPath(name);
+            wxString service, user, password, library;
+            config.Read("library_path", &library);
+            if (config.Read("database", &service) && config.Read("user", &user)
+                    && config.Read("password", &password))
+            {
+                std::unique_ptr<wxOracleDatabase> db(new wxOracleDatabase);
+#if wxUSE_DATABASE_EXCEPTIONS
+                try
+                {
+#endif
+                    if (db->Open(service, user, password, library))
+                    {
+                        db->m_libraryPath = library;
+                        db->m_typeName = "ORACLE";
+                        database = db.release();
+                    }
+                    else if (err) err->Append(db->GetErrorMessage());
+#if wxUSE_DATABASE_EXCEPTIONS
+                }
+                catch (const wxDatabaseException& e)
+                {
+                    if (err) err->Append(e.GetErrorMessage());
+                }
+#endif
+            }
+            else if (err) err->Append("Oracle requires database, user and password");
+            config.SetPath(group);
+            if (database) break;
+            continue;
+        }
+#endif
 		name.UpperCase();
 		if (false);
 #if wxUSE_DATABASE_SQLITE

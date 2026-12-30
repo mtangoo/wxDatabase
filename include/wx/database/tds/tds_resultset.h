@@ -34,7 +34,7 @@ public:
 
 private:
   void FreeResultSets();
-  void PopulateFieldMap();
+  bool PopulateFieldMap();
   void CreateResultSetMetaData();
   void SetErrorInformationFromDatabaseLayer();
 

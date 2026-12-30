@@ -9,7 +9,12 @@ bool wxOdbcInterface::Init()
 #ifdef __WIN32__
   bool bLoaded = m_OdbcDLL.Load(wxDynamicLibrary::CanonicalizeName(wxT("odbc32")));
 #else
-  bool bLoaded = m_OdbcDLL.Load(wxDynamicLibrary::CanonicalizeName(wxT("odbc")));
+  bool bLoaded = false;
+#if defined(WXDATABASE_ODBC_LIBRARY)
+  bLoaded = m_OdbcDLL.Load(wxString::FromUTF8(WXDATABASE_ODBC_LIBRARY), wxDL_VERBATIM);
+#endif
+  if (!bLoaded)
+    bLoaded = m_OdbcDLL.Load(wxDynamicLibrary::CanonicalizeName(wxT("odbc")));
 #endif
   if (!bLoaded)
   {

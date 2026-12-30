@@ -1,0 +1,570 @@
+#include "wx/database/oracle/oracle_database.h"
+#include <dpi.h>
+#include <memory>
+#include <vector>
+
+namespace
+{
+wxString Message(const dpiErrorInfo& error)
+{
+    return wxString::FromUTF8(error.message, error.messageLength);
+}
+
+// Convert portable placeholders outside quoted literals, identifiers and comments.
+wxString BindSQL(const wxString& sql)
+{
+    wxString out;
+    int index = 0;
+    for (size_t i = 0; i < sql.size(); ++i)
+    {
+        const wxUniChar c = sql[i];
+        const size_t start = i;
+        if (c == '?')
+        {
+            out += wxString::Format(":%d", ++index);
+            continue;
+        }
+        if (c == '\'' || c == '"')
+        {
+            while (++i < sql.size() && sql[i] != c) {}
+        }
+        else if (i + 1 < sql.size() && c == '-' && sql[i+1] == '-')
+        {
+            while (++i < sql.size() && sql[i] != '\n') {}
+        }
+        else if (i + 1 < sql.size() && c == '/' && sql[i+1] == '*')
+        {
+            i += 2;
+            while (i < sql.size() && !(sql[i-1] == '*' && sql[i] == '/')) ++i;
+        }
+        out += sql.Mid(start, i - start + 1);
+    }
+    return out;
+}
+
+template<class Base>
+class OracleObject : public Base
+{
+protected:
+    explicit OracleObject(dpiContext* ctx) : context(ctx) {}
+    dpiContext* context;
+
+    bool Fail(int code, const wxString& message)
+    {
+        this->SetErrorCode(code);
+        this->SetErrorMessage(message);
+        this->ThrowDatabaseException();
+        return false;
+    }
+
+    bool Check(int status)
+    {
+        if (status == DPI_SUCCESS) return true;
+        dpiErrorInfo error;
+        dpiContext_getError(context, &error);
+        return Fail(wxDATABASE_ERROR, Message(error));
+    }
+};
+
+struct Column
+{
+    wxString name;
+    int size;
+    int type;
+};
+
+class Metadata final : public wxResultSetMetaData
+{
+public:
+    std::vector<Column> columns;
+    int GetColumnCount() override { return static_cast<int>(columns.size()); }
+    int GetColumnSize(int i) override { return columns.at(i-1).size; }
+    int GetColumnType(int i) override { return columns.at(i-1).type; }
+    wxString GetColumnName(int i) override { return columns.at(i-1).name; }
+};
+
+using StatementHandle = std::shared_ptr<dpiStmt>;
+
+class Results final : public OracleObject<wxDatabaseResultSet>
+{
+    StatementHandle stmt;
+    Metadata metadata;
+
+    dpiData* Value(int i, dpiNativeTypeNum& type)
+    {
+        dpiData* data = nullptr;
+        if (!stmt || !Check(dpiStmt_getQueryValue(stmt.get(), i, &type, &data)))
+            return nullptr;
+        return data->isNull ? nullptr : data;
+    }
+
+    bool ReadLob(dpiLob* lob, wxMemoryBuffer& buffer)
+    {
+        uint64_t size, bytes;
+        if (!Check(dpiLob_getSize(lob, &size))) return false;
+        buffer.Clear();
+        if (!size) return true;
+        if (!Check(dpiLob_getBufferSize(lob, size, &bytes))) return false;
+        char* dest = static_cast<char*>(buffer.GetWriteBuf(bytes));
+        if (!Check(dpiLob_readBytes(lob, 1, size, dest, &bytes))) return false;
+        buffer.UngetWriteBuf(bytes);
+        return true;
+    }
+
+public:
+    Results(dpiContext* ctx, StatementHandle handle) : OracleObject(ctx), stmt(handle) {}
+    bool Describe(uint32_t count)
+    {
+        for (uint32_t i = 1; i <= count; ++i)
+        {
+            dpiQueryInfo info;
+            if (!Check(dpiStmt_getQueryInfo(stmt.get(), i, &info))) return false;
+            const auto& t = info.typeInfo;
+            int type = Metadata::COLUMN_STRING;
+            switch (t.oracleTypeNum)
+            {
+                case DPI_ORACLE_TYPE_NUMBER:
+                    type = t.scale == 0 ? Metadata::COLUMN_INTEGER : Metadata::COLUMN_DOUBLE;
+                    // Preserve NUMBER precision until the caller requests conversion.
+                    if (!Check(dpiStmt_defineValue(stmt.get(), i, DPI_ORACLE_TYPE_NUMBER,
+                            DPI_NATIVE_TYPE_BYTES, 0, 1, nullptr))) return false;
+                    break;
+                case DPI_ORACLE_TYPE_NATIVE_FLOAT:
+                case DPI_ORACLE_TYPE_NATIVE_DOUBLE: type = Metadata::COLUMN_DOUBLE; break;
+                case DPI_ORACLE_TYPE_DATE:
+                case DPI_ORACLE_TYPE_TIMESTAMP:
+                case DPI_ORACLE_TYPE_TIMESTAMP_TZ:
+                case DPI_ORACLE_TYPE_TIMESTAMP_LTZ: type = Metadata::COLUMN_DATE; break;
+                case DPI_ORACLE_TYPE_RAW:
+                case DPI_ORACLE_TYPE_LONG_RAW:
+                case DPI_ORACLE_TYPE_BLOB: type = Metadata::COLUMN_BLOB; break;
+                case DPI_ORACLE_TYPE_BOOLEAN: type = Metadata::COLUMN_BOOL; break;
+            }
+            metadata.columns.push_back({wxString::FromUTF8(info.name, info.nameLength),
+                                        static_cast<int>(t.dbSizeInBytes), type});
+        }
+        return true;
+    }
+
+    void Close() override { CloseMetaData(); stmt.reset(); }
+    bool Next() override
+    {
+        int found;
+        uint32_t row;
+        return stmt && Check(dpiStmt_fetch(stmt.get(), &found, &row)) && found;
+    }
+    int LookupField(const wxString& name) override
+    {
+        for (int i = 1; i <= metadata.GetColumnCount(); ++i)
+            if (metadata.GetColumnName(i).IsSameAs(name, false)) return i;
+        Fail(wxDATABASE_FIELD_NOT_IN_RESULTSET, "Unknown column " + name);
+        return -1;
+    }
+    wxResultSetMetaData* GetMetaData() override
+    {
+        auto* copy = new Metadata;
+        copy->columns = metadata.columns;
+        LogMetaDataForCleanup(copy);
+        return copy;
+    }
+    bool IsFieldNull(int i) override
+    {
+        dpiNativeTypeNum type;
+        return !Value(i, type);
+    }
+    wxString GetResultString(int i) override
+    {
+        dpiNativeTypeNum type;
+        auto* data = Value(i, type);
+        if (!data) return {};
+        auto& v = data->value;
+        switch (type)
+        {
+            case DPI_NATIVE_TYPE_BYTES:
+                return wxString::FromUTF8(v.asBytes.ptr, v.asBytes.length);
+            case DPI_NATIVE_TYPE_FLOAT: return wxString::FromCDouble(v.asFloat);
+            case DPI_NATIVE_TYPE_DOUBLE: return wxString::FromCDouble(v.asDouble);
+            case DPI_NATIVE_TYPE_BOOLEAN: return v.asBoolean ? "1" : "0";
+            case DPI_NATIVE_TYPE_TIMESTAMP: return GetResultDate(i).FormatISOCombined(' ');
+            case DPI_NATIVE_TYPE_LOB:
+            {
+                wxMemoryBuffer buffer;
+                if (ReadLob(v.asLOB, buffer) && buffer.GetDataLen())
+                    return wxString::FromUTF8(static_cast<char*>(buffer.GetData()), buffer.GetDataLen());
+                return {};
+            }
+            default: Fail(wxDATABASE_INCOMPATIBLE_FIELD_TYPE, "Unsupported Oracle type");
+        }
+        return {};
+    }
+    long GetResultLong(int i) override
+    {
+        long value = 0;
+        GetResultString(i).ToLong(&value);
+        return value;
+    }
+    int GetResultInt(int i) override { return static_cast<int>(GetResultLong(i)); }
+    bool GetResultBool(int i) override { return GetResultLong(i) != 0; }
+    double GetResultDouble(int i) override
+    {
+        double value = 0;
+        GetResultString(i).ToCDouble(&value);
+        return value;
+    }
+    wxDateTime GetResultDate(int i) override
+    {
+        dpiNativeTypeNum type;
+        auto* data = Value(i, type);
+        if (!data || type != DPI_NATIVE_TYPE_TIMESTAMP) return {};
+        const auto& t = data->value.asTimestamp;
+        return wxDateTime(t.day, static_cast<wxDateTime::Month>(t.month-1), t.year,
+                          t.hour, t.minute, t.second, t.fsecond / 1000000);
+    }
+    void* GetResultBlob(int i, wxMemoryBuffer& buffer) override
+    {
+        buffer.Clear();
+        dpiNativeTypeNum type;
+        auto* data = Value(i, type);
+        if (!data) return nullptr;
+        if (type == DPI_NATIVE_TYPE_BYTES)
+            buffer.AppendData(data->value.asBytes.ptr, data->value.asBytes.length);
+        else if (type != DPI_NATIVE_TYPE_LOB || !ReadLob(data->value.asLOB, buffer))
+            return nullptr;
+        return buffer.GetData();
+    }
+};
+
+class Statement final : public OracleObject<wxPreparedStatement>
+{
+    dpiConn* conn;
+    StatementHandle stmt;
+    const bool& transaction;
+
+    void Bind(int pos, dpiNativeTypeNum type, dpiData& data)
+    {
+        if (stmt) Check(dpiStmt_bindValueByPos(stmt.get(), pos, type, &data));
+    }
+    bool Execute(uint32_t& count)
+    {
+        ResetErrorCodes();
+        if (!stmt) return Fail(wxDATABASE_ERROR, "Closed Oracle statement");
+        if (!stmt.unique()) return Fail(wxDATABASE_ERROR, "Close the previous result set first");
+        dpiStmtInfo info;
+        if (!Check(dpiStmt_getInfo(stmt.get(), &info))) return false;
+        const auto mode = transaction || info.isQuery ? DPI_MODE_EXEC_DEFAULT
+                                                      : DPI_MODE_EXEC_COMMIT_ON_SUCCESS;
+        return Check(dpiStmt_execute(stmt.get(), mode, &count));
+    }
+public:
+    Statement(dpiContext* ctx, dpiConn* connection, dpiStmt* handle, const bool& active)
+        : OracleObject(ctx), conn(connection), stmt(handle, dpiStmt_release), transaction(active) {}
+    void Close() override { CloseResultSets(); stmt.reset(); }
+    int GetParameterCount() override
+    {
+        uint32_t count = 0;
+        if (stmt) Check(dpiStmt_getBindCount(stmt.get(), &count));
+        return count;
+    }
+    void SetParamInt(int i, int value) override
+    {
+        dpiData d{};
+        dpiData_setInt64(&d, value);
+        Bind(i, DPI_NATIVE_TYPE_INT64, d);
+    }
+    void SetParamBool(int i, bool value) override { SetParamInt(i, value); }
+    void SetParamDouble(int i, double value) override
+    {
+        dpiData d{};
+        dpiData_setDouble(&d, value);
+        Bind(i, DPI_NATIVE_TYPE_DOUBLE, d);
+    }
+    void SetParamString(int i, const wxString& value) override
+    {
+        auto bytes = value.utf8_str();
+        dpiData d{};
+        dpiData_setBytes(&d, const_cast<char*>(bytes.data()), bytes.length());
+        Bind(i, DPI_NATIVE_TYPE_BYTES, d);
+    }
+    void SetParamNull(int i) override
+    {
+        dpiData d{};
+        dpiData_setNull(&d);
+        Bind(i, DPI_NATIVE_TYPE_BYTES, d);
+    }
+    void SetParamDate(int i, const wxDateTime& date) override
+    {
+        if (!date.IsValid()) return SetParamNull(i);
+        dpiData d{};
+        dpiData_setTimestamp(&d, date.GetYear(), date.GetMonth()+1, date.GetDay(),
+            date.GetHour(), date.GetMinute(), date.GetSecond(), date.GetMillisecond()*1000000, 0, 0);
+        Bind(i, DPI_NATIVE_TYPE_TIMESTAMP, d);
+    }
+    void SetParamBlob(int i, const wxMemoryBuffer& buffer) override
+    {
+        SetParamBlob(i, buffer.GetData(), buffer.GetDataLen());
+    }
+    void SetParamBlob(int i, const void* bytes, long length) override
+    {
+        if (!stmt || length < 0 || (!bytes && length))
+        {
+            Fail(wxDATABASE_ERROR, "Invalid Oracle BLOB binding");
+            return;
+        }
+        dpiLob* lob;
+        if (!Check(dpiConn_newTempLob(conn, DPI_ORACLE_TYPE_BLOB, &lob))) return;
+        std::unique_ptr<dpiLob, decltype(&dpiLob_release)> owner(lob, dpiLob_release);
+        if (length && !Check(dpiLob_setFromBytes(lob, static_cast<const char*>(bytes), length))) return;
+        dpiVar* var;
+        dpiData* data;
+        if (!Check(dpiConn_newVar(conn, DPI_ORACLE_TYPE_BLOB, DPI_NATIVE_TYPE_LOB,
+                                  1, 0, 1, 0, nullptr, &var, &data))) return;
+        std::unique_ptr<dpiVar, decltype(&dpiVar_release)> binding(var, dpiVar_release);
+        if (Check(dpiVar_setFromLob(var, 0, lob))) Check(dpiStmt_bindByPos(stmt.get(), i, var));
+    }
+    int RunQuery() override
+    {
+        uint32_t count;
+        uint64_t rows;
+        if (!Execute(count) || !Check(dpiStmt_getRowCount(stmt.get(), &rows))) return wxDATABASE_QUERY_RESULT_ERROR;
+        return static_cast<int>(rows);
+    }
+    Results* Query()
+    {
+        uint32_t count;
+        if (!Execute(count)) return nullptr;
+        std::unique_ptr<Results> results(new Results(context, stmt));
+        return results->Describe(count) ? results.release() : nullptr;
+    }
+    wxDatabaseResultSet* RunQueryWithResults() override
+    {
+        auto* results = Query();
+        if (results) LogResultSetForCleanup(results);
+        return results;
+    }
+};
+}
+
+struct wxOracleDatabase::Session
+{
+    dpiContext* context = nullptr;
+    dpiConn* conn = nullptr;
+    bool transaction = false;
+
+    ~Session()
+    {
+        if (conn) dpiConn_release(conn);
+        if (context) dpiContext_destroy(context);
+    }
+};
+
+wxOracleDatabase::~wxOracleDatabase() { Close(); }
+
+bool wxOracleDatabase::Check(int status)
+{
+    if (status == DPI_SUCCESS) return true;
+    SetErrorCode(wxDATABASE_ERROR);
+    if (IsOpen())
+    {
+        dpiErrorInfo error;
+        dpiContext_getError(session->context, &error);
+        SetErrorMessage(Message(error));
+    }
+    else SetErrorMessage("Oracle connection is closed");
+    ThrowDatabaseException();
+    return false;
+}
+
+bool wxOracleDatabase::Open(const wxString& database)
+{
+    return Open(database, {}, {});
+}
+
+bool wxOracleDatabase::Open(const wxString& database, const wxString& user,
+                            const wxString& password, const wxString& libraryPath)
+{
+    Close();
+    ResetErrorCodes();
+    std::unique_ptr<Session> candidate(new Session);
+    auto path = libraryPath.utf8_str();
+    dpiContextCreateParams params{};
+    if (!libraryPath.empty()) params.oracleClientLibDir = path.data();
+    dpiErrorInfo error{};
+    if (dpiContext_createWithParams(DPI_MAJOR_VERSION, DPI_MINOR_VERSION, &params,
+                                    &candidate->context, &error) < 0)
+    {
+        SetErrorCode(wxDATABASE_ERROR_LOADING_LIBRARY);
+        SetErrorMessage(Message(error));
+        ThrowDatabaseException();
+        return false;
+    }
+
+    auto service = database.utf8_str();
+    auto login = user.utf8_str();
+    auto secret = password.utf8_str();
+    dpiConnCreateParams options{};
+    auto* ctx = candidate->context;
+    int status = dpiContext_initConnCreateParams(ctx, &options);
+    if (status == DPI_SUCCESS)
+    {
+        options.externalAuth = user.empty() && password.empty();
+        status = dpiConn_create(ctx, login.data(), login.length(), secret.data(), secret.length(),
+                                service.data(), service.length(), nullptr, &options, &candidate->conn);
+    }
+    if (status < 0)
+    {
+        dpiContext_getError(ctx, &error);
+        SetErrorCode(wxDATABASE_ERROR);
+        SetErrorMessage(Message(error));
+        ThrowDatabaseException();
+        return false;
+    }
+    session = candidate.release();
+    return true;
+}
+
+bool wxOracleDatabase::IsOpen() { return session && session->conn; }
+
+bool wxOracleDatabase::Close()
+{
+    CloseResultSets();
+    CloseStatements();
+    delete session;
+    session = nullptr;
+    return true;
+}
+
+void wxOracleDatabase::BeginTransaction()
+{
+    if (IsOpen()) session->transaction = true;
+    else Check(DPI_FAILURE);
+}
+
+void wxOracleDatabase::Commit()
+{
+    if (Check(IsOpen() ? dpiConn_commit(session->conn) : DPI_FAILURE))
+        session->transaction = false;
+}
+
+void wxOracleDatabase::RollBack()
+{
+    if (Check(IsOpen() ? dpiConn_rollback(session->conn) : DPI_FAILURE))
+        session->transaction = false;
+}
+
+wxPreparedStatement* wxOracleDatabase::NewStatement(const wxString& sql)
+{
+    ResetErrorCodes();
+    if (!Check(IsOpen() ? DPI_SUCCESS : DPI_FAILURE)) return nullptr;
+    const wxString converted = BindSQL(sql);
+    auto bytes = converted.utf8_str();
+    dpiStmt* handle = nullptr;
+    if (!Check(dpiConn_prepareStmt(session->conn, 0, bytes.data(), bytes.length(),
+                                   nullptr, 0, &handle))) return nullptr;
+    return new Statement(session->context, session->conn, handle, session->transaction);
+}
+
+wxPreparedStatement* wxOracleDatabase::PrepareStatement(const wxString& sql)
+{
+    auto* stmt = NewStatement(sql);
+    if (stmt) LogStatementForCleanup(stmt);
+    return stmt;
+}
+
+int wxOracleDatabase::RunQuery(const wxString& sql, bool parse)
+{
+    if (parse)
+    {
+        int rows = 0;
+        for (auto query : ParseQueries(sql))
+        {
+            query.RemoveLast(); // ParseQueries includes the SQL delimiter.
+            rows = RunQuery(query, false);
+            if (GetErrorCode() != wxDATABASE_OK) break;
+        }
+        return rows;
+    }
+    std::unique_ptr<wxPreparedStatement> stmt(NewStatement(sql));
+    if (!stmt) return wxDATABASE_QUERY_RESULT_ERROR;
+    int rows = stmt->RunQuery();
+    SetErrorCode(stmt->GetErrorCode());
+    SetErrorMessage(stmt->GetErrorMessage());
+    return rows;
+}
+
+wxDatabaseResultSet* wxOracleDatabase::RunQueryWithResults(const wxString& sql)
+{
+    std::unique_ptr<Statement> stmt(static_cast<Statement*>(NewStatement(sql)));
+    if (!stmt) return nullptr;
+    auto* results = stmt->Query();
+    if (results) LogResultSetForCleanup(results);
+    else
+    {
+        SetErrorCode(stmt->GetErrorCode());
+        SetErrorMessage(stmt->GetErrorMessage());
+    }
+    return results;
+}
+
+wxArrayString wxOracleDatabase::Catalog(const wxString& sql, const wxString& schema,
+                                        const wxString* table)
+{
+    wxArrayString names;
+    std::unique_ptr<wxPreparedStatement> stmt(NewStatement(sql));
+    if (!stmt) return names;
+    stmt->SetParamString(1, schema.Upper());
+    if (table) stmt->SetParamString(2, table->Upper());
+    auto* rows = stmt->RunQueryWithResults();
+    if (rows)
+    {
+        while (rows->Next()) names.Add(rows->GetResultString(1));
+        stmt->CloseResultSet(rows);
+    }
+    return names;
+}
+
+wxArrayString wxOracleDatabase::GetTables() { return GetTables({}); }
+wxArrayString wxOracleDatabase::GetViews() { return GetViews({}); }
+wxArrayString wxOracleDatabase::GetColumns(const wxString& t) { return GetColumns(t, {}); }
+wxArrayString wxOracleDatabase::GetPKColumns(const wxString& t) { return GetPKColumns(t, {}); }
+
+wxArrayString wxOracleDatabase::GetTables(const wxString& schema)
+{
+    return Catalog("SELECT table_name FROM all_tables WHERE owner = "
+                   "NVL(:1, SYS_CONTEXT('USERENV','CURRENT_SCHEMA')) ORDER BY table_name", schema);
+}
+
+wxArrayString wxOracleDatabase::GetViews(const wxString& schema)
+{
+    return Catalog("SELECT view_name FROM all_views WHERE owner = "
+                   "NVL(:1, SYS_CONTEXT('USERENV','CURRENT_SCHEMA')) ORDER BY view_name", schema);
+}
+
+bool wxOracleDatabase::TableExists(const wxString& table)
+{
+    return !Catalog("SELECT table_name FROM all_tables WHERE owner = "
+                    "NVL(:1, SYS_CONTEXT('USERENV','CURRENT_SCHEMA')) AND table_name = :2",
+                    {}, &table).empty();
+}
+
+bool wxOracleDatabase::ViewExists(const wxString& view)
+{
+    return !Catalog("SELECT view_name FROM all_views WHERE owner = "
+                    "NVL(:1, SYS_CONTEXT('USERENV','CURRENT_SCHEMA')) AND view_name = :2",
+                    {}, &view).empty();
+}
+
+wxArrayString wxOracleDatabase::GetColumns(const wxString& table, const wxString& schema)
+{
+    return Catalog("SELECT column_name FROM all_tab_columns WHERE owner = "
+                   "NVL(:1, SYS_CONTEXT('USERENV','CURRENT_SCHEMA')) AND table_name = :2 "
+                   "ORDER BY column_id", schema, &table);
+}
+
+wxArrayString wxOracleDatabase::GetPKColumns(const wxString& table, const wxString& schema)
+{
+    return Catalog("SELECT cc.column_name FROM all_constraints c JOIN all_cons_columns cc "
+                   "ON c.owner = cc.owner AND c.constraint_name = cc.constraint_name "
+                   "WHERE c.constraint_type = 'P' AND c.owner = "
+                   "NVL(:1, SYS_CONTEXT('USERENV','CURRENT_SCHEMA')) AND c.table_name = :2 "
+                   "ORDER BY cc.position", schema, &table);
+}

@@ -6,7 +6,7 @@
 class wxPreparedStatement;
 class wxTdsDatabase;
 
-WX_DECLARE_HASH_MAP(TDSCONTEXT*, wxTdsDatabase*, wxPointerHash, wxPointerEqual, TdsContextToDatabaseLayerMap);
+WX_DECLARE_HASH_MAP(const TDSCONTEXT*, wxTdsDatabase*, wxPointerHash, wxPointerEqual, TdsContextToDatabaseLayerMap);
 
 class WXDLLIMPEXP_DATABASE wxTdsDatabase : public wxDatabase
 {

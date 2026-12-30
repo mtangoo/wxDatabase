@@ -1,0 +1,14 @@
+{
+  "name": "wxdatabase",
+  "version": "1.1.0",
+  "dependencies": ["wxwidgets"],
+  "features": {
+    "sqlite": { "description": "SQLite backend", "dependencies": ["sqlite3"] },
+    "mysql": { "description": "MySQL backend", "dependencies": ["libmysql"] },
+    "postgresql": { "description": "PostgreSQL backend", "dependencies": ["libpq"] },
+    "odbc": {
+      "description": "ODBC driver manager",
+      "dependencies": [{ "name": "unixodbc", "platform": "!windows" }]
+    }
+  }
+}

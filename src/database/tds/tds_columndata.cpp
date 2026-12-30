@@ -15,13 +15,13 @@ int wxTdsColumnData::GetColumnType(TDSCOLUMN* pColumn)
 	switch (pColumn->column_type)
 	{
 	case SYBSINT1:
-		//case SYBSINT2:
-		//case SYBSINT4:
-		//case SYBSINT8:
-		//case SYBSUINT1:
-		//case SYBSUINT2:
-		//case SYBSUINT4:
-		//case SYBSUINT8:
+	// case SYBSINT2:
+	// case SYBSINT4:
+	// case SYBSINT8:
+	// case SYBSUINT1:
+	// case SYBSUINT2:
+	// case SYBSUINT4:
+	// case SYBSUINT8:
 	case SYBINTN:
 	case SYBNUMERIC:
 		returnType = wxResultSetMetaData::COLUMN_INTEGER;
@@ -49,7 +49,7 @@ int wxTdsColumnData::GetColumnType(TDSCOLUMN* pColumn)
 	default:
 		returnType = wxResultSetMetaData::COLUMN_UNKNOWN;
 		break;
-	};
+	}
 
 	return returnType;
 }

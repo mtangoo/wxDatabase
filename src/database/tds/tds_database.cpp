@@ -7,10 +7,13 @@ TdsContextToDatabaseLayerMap wxTdsDatabase::m_ContextLookupMap;
 //AML start
 static int tsql_handle_common(const TDSCONTEXT * pContext, TDSSOCKET * WXUNUSED(pTdsSocket), TDSMESSAGE * pMessage, bool error)
 {
-	if (pMessage->msgno != 5701 && pMessage->msgno != 5703 && pMessage->msgno != 20018)
+	if (pMessage != NULL && pMessage->msgno != 5701 && pMessage->msgno != 5703)
 	{
 		char message[1024];
-		sprintf(message, "%s %d, Level %d, State %d, Server %s, Line %d\n%s", error ? "Err" : "Msg", pMessage->msgno, pMessage->severity, pMessage->state, pMessage->server, pMessage->line_number, pMessage->message);
+		snprintf(message, sizeof(message), "%s %d, Level %d, State %d, Server %s, Line %d\n%s",
+			error ? "Err" : "Msg", pMessage->msgno, pMessage->severity, pMessage->state,
+			pMessage->server ? pMessage->server : "", pMessage->line_number,
+			pMessage->message ? pMessage->message : "");
 		wxTdsDatabase* pLayer = wxTdsDatabase::LookupTdsLayer(pContext);
 		if (pLayer == NULL)
 		{
@@ -943,12 +946,12 @@ TDSPARAMINFO* wxTdsDatabase::GetParameters(const wxString& strQuery)
 			TDSCOLUMN* col = params->columns[params->num_cols-1];
 			if (bUnicode)
 			{
-				tds_set_param_type(m_pDatabase->conn, col, XSYBNVARCHAR);
+				tds_set_param_type(m_pDatabase->conn, col, XSYBNVARCHAR, 0);
 				col->column_varint_size = 8;
 			}
 			else
 			{
-				tds_set_param_type(m_pDatabase->conn, col, XSYBVARCHAR);
+				tds_set_param_type(m_pDatabase->conn, col, XSYBVARCHAR, 8000);
 				col->column_size = 8000;
 				col->on_server.column_size = 8000;
 				col->column_cur_size = 8000;

@@ -2,6 +2,8 @@
 
 #if wxUSE_DATABASE_ODBC
 
+#include <string>
+
 #include <wx/arrimpl.cpp> // this is a magic incantation which must be done!
 WX_DEFINE_OBJARRAY(ValuesArray);
 
@@ -247,47 +249,38 @@ void wxOdbcResultSet::RetrieveFieldData(int nField)
       }
       else
       {
-        wxString strValue;
-        SQLPOINTER buff[8192];
-
-        memset(buff, 0, 8192*sizeof(SQLTCHAR));
-
-        SQLINTEGER  col_size         = 8192;
-        SQLLEN  real_size        = 0;
-
         if (m_pOdbcStatement == NULL)
             m_pOdbcStatement = m_pStatement->GetLastStatement();
 
-		SQLRETURN nRet = m_pInterface->GetSQLGetData()( m_pOdbcStatement, nField, SQL_C_TCHAR, buff, col_size, &real_size ); // should SQL_C_CHAR be SQL_C_TCHAR?
-        if ( nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO )
+        // Decode only after joining chunks, since a UTF-8 character can span two reads.
+        std::string bytes;
+        char buffer[8192];
+        SQLLEN length = 0;
+        for (;;)
         {
-            InterpretErrorCodes(nRet, m_pOdbcStatement);
-            ThrowDatabaseException();
-            return;
-        }
-        strValue += ConvertFromUnicodeStream((const wxChar*)/*(const char*)*/buff);
-        // Mark this field as retrieved
-        m_RetrievedValues.insert(nField);
-        // Record whether this field is NULL
-        if (real_size == SQL_NULL_DATA)
-          m_NullValues.insert(nField);
-
-        if ( real_size > col_size )
-        {
-            while ( nRet != SQL_NO_DATA )
+            rc = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_CHAR,
+                buffer, sizeof(buffer), &length);
+            if (rc == SQL_NO_DATA)
+                break;
+            if (!SQL_SUCCEEDED(rc))
             {
-                nRet = m_pInterface->GetSQLGetData()( m_pOdbcStatement, nField, SQL_C_TCHAR, buff, col_size, &real_size ); // should SQL_C_CHAR be SQL_C_TCHAR?
-                if ( nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO && nRet != SQL_NO_DATA )
-                {
-                    InterpretErrorCodes(nRet, m_pOdbcStatement);
-                    ThrowDatabaseException();
-                    return;
-                }
-                strValue += ConvertFromUnicodeStream((const wxChar*)/*(const char*)*/buff);
+                InterpretErrorCodes(rc, m_pOdbcStatement);
+                ThrowDatabaseException();
+                return;
             }
+            if (length == SQL_NULL_DATA)
+            {
+                m_NullValues.insert(nField);
+                break;
+            }
+
+            bytes.append(buffer);
+            if (rc == SQL_SUCCESS || (length != SQL_NO_TOTAL && length < static_cast<SQLLEN>(sizeof(buffer))))
+                break;
         }
 
-        m_fieldValues[nField-1] = strValue;//.Trim();
+        m_RetrievedValues.insert(nField);
+        m_fieldValues[nField-1] = ConvertFromUnicodeStream(bytes.c_str());
       }
     }
 }

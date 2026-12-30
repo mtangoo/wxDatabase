@@ -1,4 +1,33 @@
-.codelite/*
-build/*
-cmake-build-Debug/
-cmake-build-Release/
+# Local sample configuration copied from its prototype.
+/samples/wxDatabaseApp.conf
+
+# CMake and Ninja build output.
+/build/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/compile_commands.json
+/build.ninja
+/.ninja_deps
+/.ninja_log
+/Testing/
+
+# Local IDE state.
+/.idea/
+/.codelite/
+/CMakeUserPresets.json
+
+# macOS Finder and metadata files.
+.DS_Store
+._*
+.AppleDouble
+.LSOverride
+.Spotlight-V100/
+.Trashes/
+Icon?
+
+# Xcode local build state.
+DerivedData/
+*.xcuserstate
+xcuserdata/

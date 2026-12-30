@@ -2,6 +2,20 @@
 
 #if wxUSE_DATABASE_TDS
 
+static bool wxTdsIsBlobType(TDS_SERVER_TYPE type)
+{
+	switch (type)
+	{
+	case SYBTEXT:
+	case SYBNTEXT:
+	case SYBIMAGE:
+	case SYBUNITEXT:
+		return true;
+	default:
+		return false;
+	}
+}
+
 // ctor
 wxTdsResultSet::wxTdsResultSet(TDSSOCKET* pDatabase)
  : wxDatabaseResultSet()
@@ -59,7 +73,6 @@ void wxTdsResultSet::FreeResultSets()
 //AML start/*
 			  if (m_pDatabase->current_results && m_pDatabase->current_results->num_cols > 0)
 			  {
-					  fprintf(stderr, "Info:  wxTdsResultSet processing tokens\n");
   					while (tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_RETURN_ROWFMT|TDS_RETURN_DONE|TDS_RETURN_ROW) == /*AML TDS_SUCCEED*/TDS_SUCCESS)
 				{
 		  			  //fprintf(stderr, "Warning:  wxTdsResultSet TDS_ROW_RESULT query should not return results.  Type: %d\n", result_type);
@@ -69,11 +82,6 @@ void wxTdsResultSet::FreeResultSets()
     					if (!m_pDatabase->current_results)
 	      				continue;
 		  			}
-					  fprintf(stderr, "Info:  wxTdsResultSet done processing tokens\n");
-			  }
-			  else
-			  {
-					  fprintf(stderr, "Info:  wxTdsResultSet NOT processing tokens\n");
 			  }
 //AML end*/
 	if (m_pDatabase != NULL)
@@ -112,32 +120,94 @@ void wxTdsResultSet::FreeResultSets()
 
 bool wxTdsResultSet::Next()
 {
-  //fprintf(stderr, "In wxTdsResultSet::Next()\n");
-  int nResultType;
-  int nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, TDS_RETURN_ROWFMT|TDS_RETURN_ROW|TDS_RETURN_COMPUTE);
+  int nResultType = 0;
+  const unsigned int stopAtRowMask = TDS_STOPAT_ROWFMT | TDS_RETURN_DONE |
+      TDS_RETURN_ROW | TDS_RETURN_COMPUTE;
 
-  //fprintf(stderr, "Result type: %d, Looking for %d\n", nResultType, TDS_ROWFMT_RESULT);
-  if (nReturn == /*AML TDS_SUCCEED*/TDS_SUCCESS && nResultType == TDS_ROWFMT_RESULT)
+  for (;;)
   {
-    PopulateFieldMap();
-    CreateResultSetMetaData();
-    // Go to the next row since the first call only returned the column names
-    nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, TDS_RETURN_ROWFMT|TDS_RETURN_ROW);//|TDS_RETURN_COMPUTE);
-  }
+    TDSRET nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, TDS_TOKEN_RESULTS);
+    if (nReturn == TDS_FAIL)
+    {
+      SetErrorInformationFromDatabaseLayer();
+      if (GetErrorMessage().IsEmpty())
+      {
+        SetErrorCode(wxDATABASE_ERROR);
+        SetErrorMessage("FreeTDS failed while reading query results.");
+      }
+      ThrowDatabaseException();
+      return false;
+    }
+    if (nReturn != TDS_SUCCESS)
+      return false;
 
-  //fprintf(stderr, "tds_process_tokens returned %d (%d ?)\n", nReturn, TDS_SUCCEED);
-  return (nReturn == /*AML TDS_SUCCEED*/TDS_SUCCESS);
+    if (nResultType == TDS_ROWFMT_RESULT)
+    {
+      if (!PopulateFieldMap())
+      {
+        SetErrorCode(wxDATABASE_ERROR);
+        SetErrorMessage("FreeTDS returned column metadata without a result set.");
+        ThrowDatabaseException();
+        return false;
+      }
+      if (m_pResultSetMetaData == NULL)
+        CreateResultSetMetaData();
+      continue;
+    }
+
+    if (nResultType == TDS_ROW_RESULT || nResultType == TDS_COMPUTE_RESULT)
+    {
+      // TDS_TOKEN_RESULTS stops before the row token. Process it so the
+      // current row's column data is populated before returning to the caller.
+      nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, stopAtRowMask);
+      if (nReturn == TDS_FAIL)
+      {
+        SetErrorInformationFromDatabaseLayer();
+        if (GetErrorMessage().IsEmpty())
+        {
+          SetErrorCode(wxDATABASE_ERROR);
+          SetErrorMessage("FreeTDS failed while reading query results.");
+        }
+        ThrowDatabaseException();
+        return false;
+      }
+      if (nReturn != TDS_SUCCESS)
+        return false;
+
+      if (nResultType == TDS_ROW_RESULT || nResultType == TDS_COMPUTE_RESULT)
+      {
+        if (m_pResultInfo == NULL && !PopulateFieldMap())
+        {
+          SetErrorCode(wxDATABASE_ERROR);
+          SetErrorMessage("FreeTDS returned a row without result metadata.");
+          ThrowDatabaseException();
+          return false;
+        }
+        if (m_pResultSetMetaData == NULL)
+          CreateResultSetMetaData();
+        return true;
+      }
+
+      // The token was a DONE result rather than a row. Continue until the
+      // next row or the end of the result stream.
+    }
+  }
 }
 
-void wxTdsResultSet::PopulateFieldMap()
+bool wxTdsResultSet::PopulateFieldMap()
 {
   //fprintf(stderr, "In wxTdsResultSet::PopulateFieldMap()\n");
+
+  m_pResultInfo = m_pDatabase
+      ? (m_pDatabase->current_results ? m_pDatabase->current_results : m_pDatabase->res_info)
+      : NULL;
+  if (m_pResultInfo == NULL)
+    return false;
 
   TDSCOLUMN* curcol;
   //switch (nResultType)
   //{
   //  case TDS_ROW_RESULT:
-      m_pResultInfo = m_pDatabase->res_info;
       for (int i = 0; i < m_pResultInfo->num_cols; i++)
       {
         curcol = m_pResultInfo->columns[i];
@@ -179,6 +249,7 @@ void wxTdsResultSet::PopulateFieldMap()
           }
         }*/
       }
+  return true;
   //    row_count++;
   //  case TDS_COMPUTE_RESULT:
   //    break;
@@ -278,7 +349,7 @@ void* wxTdsResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
   if (curcol->column_cur_size < 0)
     return NULL;
 
-  if (is_blob_type(curcol->column_type))
+  if (wxTdsIsBlobType(curcol->column_type))
   {
     TDSBLOB *blob = (TDSBLOB*) src;
 
@@ -371,8 +442,8 @@ wxResultSetMetaData* wxTdsResultSet::GetMetaData()
 
     if (nReturn == /*AML TDS_SUCCEED*/TDS_SUCCESS && nResultType == TDS_ROWFMT_RESULT)
     {
-      PopulateFieldMap();
-      CreateResultSetMetaData();
+      if (PopulateFieldMap())
+        CreateResultSetMetaData();
     }
   }
 

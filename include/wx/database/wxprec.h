@@ -35,6 +35,9 @@
 
 #if defined(WXMAKINGDLL_DATABASE) ||  defined(WXMAKINGLIB_DATABASE)
 
+#if wxUSE_DATABASE_ORACLE
+	#include "wx/database/oracle/oracle_database.h"
+#endif
 #if wxUSE_DATABASE_SQLITE
 	#include <sqlite3.h>
 	#include "wx/database/sqlite3/sqlite_database.h"
@@ -86,8 +89,13 @@
 	#include "wx/database/odbc/odbc_resultset_metadata.h" 
 #endif
 #if wxUSE_DATABASE_TDS
+	#include <config.h>
 	#include <freetds/tds.h>
-	#include <freetds/convert.h>
+	#if __has_include(<freetds/convert.h>)
+		#include <freetds/convert.h>
+	#else
+		#include <freetds/tds/convert.h>
+	#endif
 	#include "wx/database/tds/tds_columndata.h"
 	#include "wx/database/tds/tds_database.h"
 	#include "wx/database/tds/tds_preparedstatement.h"

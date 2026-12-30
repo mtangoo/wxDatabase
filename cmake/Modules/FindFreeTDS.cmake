@@ -1,99 +1,76 @@
+# Find the FreeTDS headers and client library used by wxDatabase's TDS backend.
 #
-# Find the FreeTDS library 
-#
-# FreeTDS_INCLUDE_DIRS, where to find the FreeTDS include directories
-# FreeTDS_LIBRARIES, the libraries to link against to use FreeTDS
-# FreeTDS_FOUND - If false, you cannot build anything that requires TDS
+# Set FreeTDS_ROOT (or the legacy FREETDS variable) to a non-standard install
+# prefix. The module exports FreeTDS_INCLUDE_DIRS, FreeTDS_LIBRARIES and
+# FreeTDS_FOUND.
 
+include(FindPackageHandleStandardArgs)
 
-if (WIN32)
-    #the next line can be used to set an environment variable or it can be done inside a shell
-    SET(FreeTDS "C:\\wxDev\\freetds-1.00.24")
-else(WIN32)
-    #pass it with option like this --> cmake -DFREETDS=/home/stefano/freetds-1.00.24   
-endif(WIN32) 
+if(DEFINED FREETDS AND NOT DEFINED FreeTDS_ROOT)
+    set(FreeTDS_ROOT "${FREETDS}")
+endif()
 
-#MESSAGE("FreeTDS = [" ${FreeTDS} "]")
+find_path(FreeTDS_INCLUDE_DIR
+    NAMES freetds/tds.h
+    HINTS ${FreeTDS_ROOT} ${FreeTDS}
+    PATH_SUFFIXES include
+)
+find_path(FreeTDS_CONVERT_INCLUDE_DIR
+    NAMES freetds/convert.h freetds/tds/convert.h
+    HINTS ${FreeTDS_ROOT} ${FreeTDS}
+    PATH_SUFFIXES include
+)
+find_path(FreeTDS_CONFIG_INCLUDE_DIR
+    NAMES config.h
+    HINTS ${FreeTDS_ROOT} ${FreeTDS}
+    PATH_SUFFIXES include
+)
 
-IF (FreeTDS_INCLUDE_DIRS AND FreeTDS_LIBRARIES)
+# Some source builds keep this generated header outside the installed include
+# tree. It is required by FreeTDS internal headers included by wxDatabase.
+find_path(FreeTDS_BUILD_INCLUDE_DIR
+    NAMES tds_sysdep_public.h
+    HINTS ${FreeTDS_ROOT} ${FreeTDS}
+    PATH_SUFFIXES build/include include
+)
 
-	# Already in cache
-	SET(FREETDS_FOUND TRUE)
+find_library(FreeTDS_LIBRARY
+    NAMES sybdb
+    HINTS ${FreeTDS_ROOT} ${FreeTDS}
+    PATH_SUFFIXES src/dblib/.libs lib lib64
+)
 
-ELSE (FreeTDS_INCLUDE_DIRS AND FreeTDS_LIBRARIES)
+# wxDatabase calls FreeTDS internal TDS symbols, which are hidden by the
+# shared libsybdb on macOS. Prefer the static archive from a source build.
+find_file(FreeTDS_STATIC_LIBRARY
+    NAMES libsybdb.a
+    HINTS ${FreeTDS_ROOT} ${FreeTDS}
+    PATH_SUFFIXES src/dblib/.libs lib lib64
+)
+if(FreeTDS_STATIC_LIBRARY)
+    set(FreeTDS_LIBRARY "${FreeTDS_STATIC_LIBRARY}")
+endif()
 
-	FIND_PATH(FreeTDS_INCLUDE NAMES dblib.h
-		PATHS
-			${FreeTDS}
-		PATH_SUFFIXES
-			include
-			include/freetds
-		NO_DEFAULT_PATH)
+set(FreeTDS_INCLUDE_DIRS "${FreeTDS_INCLUDE_DIR}" "${FreeTDS_CONVERT_INCLUDE_DIR}" "${FreeTDS_CONFIG_INCLUDE_DIR}")
+if(FreeTDS_BUILD_INCLUDE_DIR)
+    list(APPEND FreeTDS_INCLUDE_DIRS "${FreeTDS_BUILD_INCLUDE_DIR}")
+endif()
+set(FreeTDS_LIBRARIES "${FreeTDS_LIBRARY}")
 
-	FIND_PATH(FreeTDS_BUILD_INCLUDE NAMES tds_sysdep_public.h
-		PATHS
-			${FreeTDS}
-		PATH_SUFFIXES
-			build/include
-		NO_DEFAULT_PATH)
+if(FreeTDS_CONFIG_INCLUDE_DIR AND EXISTS "${FreeTDS_CONFIG_INCLUDE_DIR}/config.h")
+    file(STRINGS "${FreeTDS_CONFIG_INCLUDE_DIR}/config.h" _FreeTDS_OPENSSL_CONFIG
+        REGEX "^#define HAVE_OPENSSL 1")
+    if(_FreeTDS_OPENSSL_CONFIG)
+        set(FreeTDS_HAS_OPENSSL TRUE)
+    endif()
+endif()
 
-	FIND_PATH(FreeTDS_INCLUDE_FREETDS NAMES tds.h
-		PATHS
-			${FreeTDS}
-		PATH_SUFFIXES
-			include
-			include/freetds
-		NO_DEFAULT_PATH)
-	
-	SET(FreeTDS_INCLUDE_DIRS ${FreeTDS_INCLUDE} ${FreeTDS_BUILD_INCLUDE})
-	
-#MESSAGE("FreeTDS_INCLUDE_DIRS = [" ${FreeTDS_INCLUDE_DIRS} "]")
+if(WIN32 AND FreeTDS_LIBRARY)
+    list(PREPEND FreeTDS_LIBRARIES ws2_32)
+endif()
 
-	FIND_LIBRARY(FreeTDS_LIBRARY_TDS NAMES tds.lib
-		PATHS 
-			${FreeTDS}/build/src/tds
-		PATH_SUFFIXES
-IF (DEBUG)
-			debug
-ELSE (DEBUG)
-			release
-ENDIF (DEBUG)
-		NO_DEFAULT_PATH)
+find_package_handle_standard_args(FreeTDS
+    REQUIRED_VARS FreeTDS_INCLUDE_DIR FreeTDS_CONVERT_INCLUDE_DIR FreeTDS_CONFIG_INCLUDE_DIR FreeTDS_BUILD_INCLUDE_DIR FreeTDS_LIBRARY
+)
 
-	FIND_LIBRARY(FreeTDS_LIBRARY_REPLACEMENTS NAMES replacements.lib
-		PATHS 
-			${FreeTDS}/build/src/replacements
-		PATH_SUFFIXES
-IF (DEBUG)
-			debug
-ELSE (DEBUG)
-			release
-ENDIF (DEBUG)
-		NO_DEFAULT_PATH)
-
-	FIND_LIBRARY(FreeTDS_LIBRARY_DBLIB NAMES dblib.lib db-lib.lib
-		PATHS 
-			${FreeTDS}/build/src/dblib
-		PATH_SUFFIXES
-IF (DEBUG)
-			debug
-ELSE (DEBUG)
-			release
-ENDIF (DEBUG)
-		NO_DEFAULT_PATH)
-	
-	SET(FreeTDS_LIBRARIES ${FreeTDS_LIBRARY_TDS} ${FreeTDS_LIBRARY_REPLACEMENTS} ${FreeTDS_LIBRARY_DBLIB})
-
-if (WIN32)
-	SET(FreeTDS_LIBRARIES ws2_32.lib ${FreeTDS_LIBRARIES})
-endif(WIN32) 
-
-#MESSAGE("FreeTDS_LIBRARIES = [" ${FreeTDS_LIBRARIES} "]")
-
-	INCLUDE(FindPackageHandleStandardArgs)
-	FIND_PACKAGE_HANDLE_STANDARD_ARGS(FreeTDS DEFAULT_MSG FreeTDS_INCLUDE_DIRS FreeTDS_LIBRARIES)
-
-	MARK_AS_ADVANCED(FreeTDS_INCLUDE_DIRS FreeTDS_LIBRARIES)
-
-ENDIF (FreeTDS_INCLUDE_DIRS AND FreeTDS_LIBRARIES)
-
+mark_as_advanced(FreeTDS_INCLUDE_DIR FreeTDS_CONVERT_INCLUDE_DIR FreeTDS_CONFIG_INCLUDE_DIR FreeTDS_BUILD_INCLUDE_DIR FreeTDS_LIBRARY FreeTDS_STATIC_LIBRARY)

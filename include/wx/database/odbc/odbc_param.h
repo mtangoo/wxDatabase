@@ -29,7 +29,7 @@ public:
   };
    
   long GetDataLength();
-  long long* GetDataLengthPointer();
+  long* GetDataLengthPointer();
   
   void* GetDataPtr();
   SQLSMALLINT GetValueType();
@@ -53,7 +53,7 @@ private:
   bool m_bValue;
   wxMemoryBuffer m_BufferValue;
   wxCharBuffer m_CharBufferValue;
-  long long m_nBufferLength;
+  long m_nBufferLength;
   
 };
 
