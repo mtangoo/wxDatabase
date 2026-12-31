@@ -1,8 +1,6 @@
 #ifndef _WX_DATABASE_ODBC_H_
 #define _WX_DATABASE_ODBC_H_
 
-#include "wx/database/wxprec.h"
-
 class wxOdbcInterface;
 
 #define ERR_BUFFER_LEN 1024
@@ -12,78 +10,76 @@ class wxOdbcInterface;
 class WXDLLIMPEXP_DATABASE wxOdbcDatabase : public wxDatabase
 {
 public:
-  // ctor()
-  wxOdbcDatabase();
-  
-  // dtor()
-  virtual ~wxOdbcDatabase();
-  
-  // open database
-  virtual bool Open();
-  virtual bool Open(const wxString& strConnection);
-  virtual bool Open(const wxString& strDSN, const wxString& strUser, const wxString& strPassword);
+    // ctor()
+    wxOdbcDatabase();
+
+    // dtor()
+    ~wxOdbcDatabase() override;
+
+    // open database
+    virtual bool Open();
+    bool Open(const wxString& strConnection) override;
+    virtual bool Open(const wxString& strDSN, const wxString& strUser, const wxString& strPassword);
 #if wxUSE_GUI
-  virtual bool Open(const wxString& strConnection, bool bPromptForInfo, wxWindow* parent = nullptr);
+    virtual bool Open(const wxString& strConnection, bool bPromptForInfo, wxWindow* parent = nullptr);
 #endif
 
-  // close database  
-  virtual bool Close();
-  
-  // Is the connection to the database open?
-  virtual bool IsOpen();
+    // close database
+    bool Close() override;
 
-  // transaction support
-  virtual void BeginTransaction();
-  virtual void Commit();
-  virtual void RollBack();
-  
-  // query database
-  virtual int RunQuery(const wxString& strQuery, bool bParseQuery);
-  virtual wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery);
-  
-  // wxPreparedStatement support
-  virtual wxPreparedStatement* PrepareStatement(const wxString& strQuery);
- 
-  // Database schema API contributed by M. Szeftel (author of wxActiveRecordGenerator)
-  virtual bool TableExists(const wxString& table);
-  virtual bool ViewExists(const wxString& view);
-  virtual wxArrayString GetTables();
-  virtual wxArrayString GetViews();
-  virtual wxArrayString GetColumns(const wxString& table);
-  virtual wxArrayString GetPKColumns(const wxString& table);
+    // Is the connection to the database open?
+    bool IsOpen() override;
 
-  static bool IsAvailable();
+    // transaction support
+    void BeginTransaction() override;
+    void Commit() override;
+    void RollBack() override;
+
+    // query database
+    int RunQuery(const wxString& strQuery, bool bParseQuery) override;
+    wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery) override;
+
+    // wxPreparedStatement support
+    wxPreparedStatement* PrepareStatement(const wxString& strQuery) override;
+
+    // Database schema API contributed by M. Szeftel (author of wxActiveRecordGenerator)
+    bool TableExists(const wxString& table) override;
+    bool ViewExists(const wxString& view) override;
+    wxArrayString GetTables() override;
+    wxArrayString GetViews() override;
+    wxArrayString GetColumns(const wxString& table) override;
+    wxArrayString GetPKColumns(const wxString& table) override;
+
+    static bool IsAvailable();
 
 private:
-  virtual wxPreparedStatement* PrepareStatement(const wxString& strQuery, bool bParseQuery);
-  
-  //SQLHENV m_sqlEnvHandle;
-  void* m_sqlEnvHandle;
-  //SQLHDBC m_sqlHDBC;
-  void* m_sqlHDBC;
+    virtual wxPreparedStatement* PrepareStatement(const wxString& strQuery, bool bParseQuery);
 
-  wxString m_strDSN;
-  wxString m_strUser;
-  wxString m_strPassword;
+    //SQLHENV m_sqlEnvHandle;
+    void* m_sqlEnvHandle;
+    //SQLHDBC m_sqlHDBC;
+    void* m_sqlHDBC;
 
-  wxString m_strConnection;
+    wxString m_strDSN;
+    wxString m_strUser;
+    wxString m_strPassword;
+
+    wxString m_strConnection;
 #if wxUSE_GUI
-  bool m_bPrompt;
-  wxWindow* m_pParent;
+    bool m_bPrompt;
+    wxWindow* m_pParent;
 #endif
 
-  bool m_bIsConnected;
-  wxOdbcInterface* m_pInterface;
+    bool m_bIsConnected;
+    wxOdbcInterface* m_pInterface;
 
 public:
+    // error handling
+    //void InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr = nullptr );
+    void InterpretErrorCodes(long nCode, void* stmth_ptr = nullptr);
 
-  // error handling
-  //void InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr = nullptr );
-  void InterpretErrorCodes( long nCode, void* stmth_ptr = nullptr );
-
-  //SQLHANDLE allocStmth();
-  void* allocStmth();
+    //SQLHANDLE allocStmth();
+    void* allocStmth();
 };
 
-#endif//_WX_DATABASE_ODBC_H_
-
+#endif //_WX_DATABASE_ODBC_H_
