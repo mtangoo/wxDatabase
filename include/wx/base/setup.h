@@ -15,5 +15,4 @@
 // Recommended setting: 1
 #define wxUSE_XML_CONFIG       0
 
-#endif//_WX_MLBASE_SETUP_H_
-
+#endif //_WX_MLBASE_SETUP_H_

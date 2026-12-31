@@ -1,16 +1,5 @@
 #include "wx/database/wxprec.h"
 
-#include <memory>
-
-// ctor()
-wxDatabase::wxDatabase()
-    : wxDatabaseErrorReporter()
-      , m_typeName(wxEmptyString)
-      , m_isViaODBC(false)
-      , m_libraryPath(wxEmptyString)
-{
-}
-
 // dtor()
 wxDatabase::~wxDatabase()
 {

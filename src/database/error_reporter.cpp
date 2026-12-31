@@ -2,44 +2,38 @@
 
 wxDatabaseErrorReporter::wxDatabaseErrorReporter()
 {
-  ResetErrorCodes();
+    ResetErrorCodes();
 }
 
-wxDatabaseErrorReporter::~wxDatabaseErrorReporter()
+const wxString& wxDatabaseErrorReporter::GetErrorMessage() const
 {
+    return m_strErrorMessage;
 }
 
-const wxString& wxDatabaseErrorReporter::GetErrorMessage()
+int wxDatabaseErrorReporter::GetErrorCode() const
 {
-  return m_strErrorMessage;
-}
-
-int wxDatabaseErrorReporter::GetErrorCode()
-{
-  return m_nErrorCode;
+    return m_nErrorCode;
 }
 
 void wxDatabaseErrorReporter::SetErrorMessage(const wxString& strErrorMessage)
 {
-  m_strErrorMessage = strErrorMessage;
+    m_strErrorMessage = strErrorMessage;
 }
 
 void wxDatabaseErrorReporter::SetErrorCode(int nErrorCode)
 {
-  m_nErrorCode = nErrorCode;
+    m_nErrorCode = nErrorCode;
 }
 
 void wxDatabaseErrorReporter::ResetErrorCodes()
 {
-  m_strErrorMessage = wxT("");
-  m_nErrorCode = wxDATABASE_OK;
+    m_strErrorMessage = wxT("");
+    m_nErrorCode = wxDATABASE_OK;
 }
 
-void wxDatabaseErrorReporter::ThrowDatabaseException()
+void wxDatabaseErrorReporter::ThrowDatabaseException() const
 {
 #if wxUSE_DATABASE_EXCEPTIONS
-  wxDatabaseException error(GetErrorCode(), GetErrorMessage());
-  throw error;
+    throw wxDatabaseException(GetErrorCode(), GetErrorMessage());
 #endif
 }
-

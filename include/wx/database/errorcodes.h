@@ -18,6 +18,6 @@
 // Using 0 for now since this is replacing a
 //  boolean for the return code and we don't want
 //  to break existing code
-#define wxDATABASE_QUERY_RESULT_ERROR 0 
+#define wxDATABASE_QUERY_RESULT_ERROR 0
 
-#endif//_WX_DATABASE_ERROR_CODES_H_
+#endif //_WX_DATABASE_ERROR_CODES_H_

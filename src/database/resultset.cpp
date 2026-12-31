@@ -1,132 +1,92 @@
 #include "wx/database/wxprec.h"
 
-// ctor()
-wxDatabaseResultSet::wxDatabaseResultSet()
- : wxDatabaseErrorReporter()
-{
-}
-
 // dtor()
 wxDatabaseResultSet::~wxDatabaseResultSet()
 {
-  //wxPrintf(_("~wxDatabaseResultSet()\n"));
-  CloseMetaData();
+    //wxPrintf(_("~wxDatabaseResultSet()\n"));
+    CloseMetaData();
 }
 
 int wxDatabaseResultSet::GetResultInt(const wxString& strField)
 {
-  int nIndex = LookupField(strField);
-  if (nIndex != -1)
-  {
-    return GetResultInt(nIndex);
-  }
-  return -1;
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? -1 : GetResultInt(nIndex);
 }
 
 wxString wxDatabaseResultSet::GetResultString(const wxString& strField)
 {
-  int nIndex = LookupField(strField);
-  if (nIndex != -1)
-  {
+    const int nIndex = LookupField(strField);
+    if (nIndex == -1) return wxEmptyString;
     return GetResultString(nIndex);
-  }
-  return wxEmptyString;
 }
 
 long wxDatabaseResultSet::GetResultLong(const wxString& strField)
 {
-  int nIndex = LookupField(strField);
-  if (nIndex != -1)
-  {
-    return GetResultLong(nIndex);
-  }
-  return -1;
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? -1 : GetResultLong(nIndex);
 }
 
 bool wxDatabaseResultSet::GetResultBool(const wxString& strField)
 {
-  int nIndex = LookupField(strField);
-  if (nIndex != -1)
-  {
-    return GetResultBool(nIndex);
-  }
-  return false;
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? false : GetResultBool(nIndex);
 }
 
 wxDateTime wxDatabaseResultSet::GetResultDate(const wxString& strField)
 {
-  int nIndex = LookupField(strField);
-  if (nIndex != -1)
-  {
-    return GetResultDate(nIndex);
-  }
-  return wxInvalidDateTime;
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? wxInvalidDateTime : GetResultDate(nIndex);
 }
 
 void* wxDatabaseResultSet::GetResultBlob(const wxString& strField, wxMemoryBuffer& Buffer)
 {
-  int nIndex = LookupField(strField);
-  if (nIndex != -1)
-  {
-    return GetResultBlob(nIndex, Buffer);
-  }
-  return nullptr;
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? nullptr : GetResultBlob(nIndex, Buffer);
 }
 
 double wxDatabaseResultSet::GetResultDouble(const wxString& strField)
 {
-  int nIndex = LookupField(strField);
-  if (nIndex != -1)
-  {
-    return GetResultDouble(nIndex);
-  }
-  return -1;
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? -1 : GetResultDouble(nIndex);
 }
 
 bool wxDatabaseResultSet::IsFieldNull(const wxString& strField)
 {
-  int nIndex = LookupField(strField);
-  if (nIndex != -1)
-  {
-    return IsFieldNull(nIndex);
-  }
-  return true;
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? true : IsFieldNull(nIndex);
 }
 
 void wxDatabaseResultSet::CloseMetaData()
 {
-  // Iterate through all of the meta data and close them all
-  wxMetaDataHashSet::iterator start = m_MetaData.begin();
-  wxMetaDataHashSet::iterator stop = m_MetaData.end();
-  while (start != stop)
-  {
-    delete (*start);
-    start++;
-  }
-  m_MetaData.clear();
+    // Iterate through all of the metadata and close them all
+    auto start = m_MetaData.begin();
+    const auto stop = m_MetaData.end();
+    while (start != stop)
+    {
+        delete *start;
+        ++start;
+    }
+    m_MetaData.clear();
 }
 
 bool wxDatabaseResultSet::CloseMetaData(wxResultSetMetaData* pMetaData)
 {
-  if (pMetaData != nullptr)
-  {
-    // Check if we have this meta data in our list
-    if (m_MetaData.find(pMetaData) != m_MetaData.end())
+    if (pMetaData != nullptr)
     {
-      // Remove the meta data pointer from the list and delete the pointer
-      delete pMetaData;
-      m_MetaData.erase(pMetaData);
-      return true;
+        // Check if we have this metadata in our list
+        if (m_MetaData.find(pMetaData) != m_MetaData.end())
+        {
+            // Remove the metadata pointer from the list and delete the pointer
+            delete pMetaData;
+            m_MetaData.erase(pMetaData);
+            return true;
+        }
+
+        // Delete the pointer
+        delete pMetaData;
+        return true;
     }
 
-    // Delete the pointer
-    delete pMetaData;
-    return true;
-  }
-  else
-  {
     // Return false on nullptr pointer
     return false;
-  }
 }
-

@@ -8,21 +8,21 @@ class WXDLLIMPEXP_DATABASE wxDatabaseStringConverter
 public:
   // ctor
   wxDatabaseStringConverter();
-  wxDatabaseStringConverter(const wxChar* charset);
+  explicit wxDatabaseStringConverter(const wxChar* charset);
 
   // dtor
-  virtual ~wxDatabaseStringConverter() { }
+  virtual ~wxDatabaseStringConverter() = default;
   
   void SetEncoding(wxFontEncoding encoding);
   void SetEncoding(const wxCSConv* conv);
-  const wxCSConv* GetEncoding() { return &m_Encoding; }
+  const wxCSConv* GetEncoding() const { return &m_Encoding; }
 
-  virtual const wxCharBuffer ConvertToUnicodeStream(const wxString& inputString);
+  virtual wxCharBuffer ConvertToUnicodeStream(const wxString& inputString);
   virtual size_t GetEncodedStreamLength(const wxString& inputString);
   virtual wxString ConvertFromUnicodeStream(const char* inputBuffer);
   virtual wxString ConvertFromUnicodeStream(const wxChar* inputBuffer);
  
-  static const wxCharBuffer ConvertToUnicodeStream(const wxString& inputString, const char* encoding);
+  static wxCharBuffer ConvertToUnicodeStream(const wxString& inputString, const char* encoding);
   static wxString ConvertFromUnicodeStream(const char* inputBuffer, const char* encoding);
   static size_t GetEncodedStreamLength(const wxString& inputString, const char* encoding);
   static wxString ConvertFromUnicodeStream(const wxChar* inputBuffer,const char* encoding);

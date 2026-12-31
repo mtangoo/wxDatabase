@@ -21,7 +21,7 @@ void wxDatabaseStringConverter::SetEncoding(const wxCSConv* conv)
   m_Encoding = *conv;
 }
 
-const wxCharBuffer wxDatabaseStringConverter::ConvertToUnicodeStream(const wxString& inputString)
+wxCharBuffer wxDatabaseStringConverter::ConvertToUnicodeStream(const wxString& inputString)
 {
 #if wxUSE_UNICODE
 	// all the following do not work for Asian characters
@@ -44,15 +44,15 @@ size_t wxDatabaseStringConverter::GetEncodedStreamLength(const wxString& inputSt
   if(inputString == _T(""))
     return 0;
 #if wxUSE_UNICODE
-  size_t length = wxConvUTF8.WC2MB(nullptr, inputString.wc_str(), (unsigned int)0);
+  size_t length = wxConvUTF8.WC2MB(nullptr, inputString.wc_str(), 0);
 #else
   wxString str(inputString.wc_str(*wxConvCurrent), wxConvUTF8);
   size_t length = str.Length();
 #endif
   if (length == 0)
   {
-    wxCharBuffer tempCharBuffer = ConvertToUnicodeStream(inputString);
-    length = wxStrlen((wxChar*)(const char*)tempCharBuffer);
+    const wxCharBuffer tempCharBuffer = ConvertToUnicodeStream(inputString);
+    length = wxStrlen(static_cast<const char*>(tempCharBuffer));
   }
 
   return length;
@@ -60,24 +60,15 @@ size_t wxDatabaseStringConverter::GetEncodedStreamLength(const wxString& inputSt
 
 wxString wxDatabaseStringConverter::ConvertFromUnicodeStream(const char* inputBuffer)
 {
-  wxString strReturn(wxConvUTF8.cMB2WC(inputBuffer), *wxConvCurrent);
-  // If the UTF-8 conversion didn't return anything, then try the default unicode conversion
-  if (strReturn == wxEmptyString)
-    strReturn << wxString(inputBuffer, *wxConvCurrent);
-  
-  return strReturn;
+  return wxString::FromUTF8(inputBuffer);
 }
 
 wxString wxDatabaseStringConverter::ConvertFromUnicodeStream(const wxChar* inputBuffer)
 {
-    wxString strReturn( wxConvUTF8.cWC2WX(inputBuffer),*wxConvCurrent);
-  // If the UTF-8 conversion didn't return anything, then try the default unicode conversion
-    if(strReturn==wxEmptyString)
-        strReturn<<wxString(inputBuffer,*wxConvCurrent);
-    return strReturn;
+  return {inputBuffer};
 }
 
-const wxCharBuffer wxDatabaseStringConverter::ConvertToUnicodeStream(const wxString& inputString, const char* WXUNUSED(encoding))
+wxCharBuffer wxDatabaseStringConverter::ConvertToUnicodeStream(const wxString& inputString, const char* WXUNUSED(encoding))
 {
 #if wxUSE_UNICODE
 	// all the following do not work for Asian character issue
@@ -107,8 +98,8 @@ size_t wxDatabaseStringConverter::GetEncodedStreamLength(const wxString& inputSt
 #endif
   if (length == 0)
   {
-    wxCharBuffer tempCharBuffer = wxDatabaseStringConverter::ConvertToUnicodeStream(inputString, encoding);
-    length = wxStrlen((wxChar*)(const char*)tempCharBuffer);
+    const wxCharBuffer tempCharBuffer = ConvertToUnicodeStream(inputString, encoding);
+    length = wxStrlen(static_cast<const char*>(tempCharBuffer));
   }
 
   return length;
@@ -116,21 +107,12 @@ size_t wxDatabaseStringConverter::GetEncodedStreamLength(const wxString& inputSt
 
 wxString wxDatabaseStringConverter::ConvertFromUnicodeStream(const char* inputBuffer, const char* WXUNUSED(encoding))
 {
-  wxString strReturn(wxConvUTF8.cMB2WC(inputBuffer), *wxConvCurrent);
-  // If the UTF-8 conversion didn't return anything, then try the default unicode conversion
-  if (strReturn == wxEmptyString)
-    strReturn << wxString(inputBuffer, *wxConvCurrent);
-  
-  return strReturn;
+  return wxString::FromUTF8(inputBuffer);
 }  
 
 wxString wxDatabaseStringConverter::ConvertFromUnicodeStream(const wxChar* inputBuffer, const char*  WXUNUSED(encoding))
 {
-    wxString strReturn( wxConvUTF8.cWC2WX(inputBuffer),*wxConvCurrent);
-  // If the UTF-8 conversion didn't return anything, then try the default unicode conversion
-    if(strReturn==wxEmptyString)
-        strReturn<<wxString(inputBuffer,*wxConvCurrent);
-    return strReturn;
+  return {inputBuffer};
 }
 
 
