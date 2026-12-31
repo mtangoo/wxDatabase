@@ -45,7 +45,7 @@ public:
     int OnRun() override;
 
 private:
-    void RunDatabaseTest(const std::unique_ptr<wxDatabase>& database, const wxString& backendName);
+    void RunDatabaseTest(wxDatabase& database, const wxString& backendName);
 
 #if wxUSE_DATABASE_ODBC
     void TestODBC();
@@ -179,9 +179,9 @@ int wxDatabaseApp::OnRun()
     }
 }
 
-void wxDatabaseApp::RunDatabaseTest(const std::unique_ptr<wxDatabase>& database, const wxString& backendName)
+void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backendName)
 {
-    if (!(database && database->IsOpen()))
+    if (!database.IsOpen())
     {
         wxPuts(backendName + ": connection is not open.");
         return;
@@ -200,35 +200,35 @@ void wxDatabaseApp::RunDatabaseTest(const std::unique_ptr<wxDatabase>& database,
     };
 
     wxPuts(backendName + ": removing previous test table...");
-    database->RunQuery(dropTestTable);
+    database.RunQuery(dropTestTable);
 
     wxPuts(backendName + ": creating test table...");
-    database->RunQuery(createTestTable);
+    database.RunQuery(createTestTable);
 
     wxPuts(backendName + ": inserting test rows...");
-    wxPreparedStatement* stmt = database->PrepareStatement("INSERT INTO wxDatabaseAppTest (ID, Name) VALUES (?, ?)");
+    wxPreparedStatement* stmt = database.PrepareStatement("INSERT INTO wxDatabaseAppTest (ID, Name) VALUES (?, ?)");
     for (const auto& test : testData)
     {
         stmt->SetParamInt(1, std::get<0>(test));
         stmt->SetParamString(2, std::get<1>(test));
         stmt->ExecuteUpdate();
     }
-    database->CloseStatement(stmt);
+    database.CloseStatement(stmt);
 
     wxPuts(backendName + ": reading test rows...");
-    wxDatabaseResultSet* results = database->RunQueryWithResults("SELECT ID, Name FROM wxDatabaseAppTest ORDER BY ID");
+    wxDatabaseResultSet* results = database.RunQueryWithResults("SELECT ID, Name FROM wxDatabaseAppTest ORDER BY ID");
     while (results->Next())
     {
         wxPuts(wxString::Format("ID: %d  Name: %s", results->GetResultInt("ID"),
             results->GetResultString("Name").c_str()));
     }
-    database->CloseResultSet(results);
+    database.CloseResultSet(results);
 
     wxPuts(backendName + ": removing test table...");
-    database->RunQuery(dropTestTable);
+    database.RunQuery(dropTestTable);
 
     wxPuts(backendName + ": closing connection...");
-    database->Close();
+    database.Close();
 
     wxPuts(backendName + ": test complete.");
 }
@@ -240,9 +240,9 @@ void wxDatabaseApp::TestODBC()
     wxString connection;
     config->Read("/ODBC/Connection", &connection);
 
-    const std::unique_ptr<wxDatabase> database = std::make_unique<wxOdbcDatabase>();
-    reinterpret_cast<wxOdbcDatabase*>(database.get())->Open(connection);
-    RunDatabaseTest(database, "ODBC");
+    const auto database = std::make_unique<wxOdbcDatabase>();
+    database->Open(connection);
+    RunDatabaseTest(*database, "ODBC");
 }
 #endif
 
@@ -258,8 +258,8 @@ void wxDatabaseApp::TestSQLite()
     if (!dbPath.IsAbsolute()) dbPath.SetPath(executablePath.GetPath());
     if (wxFileExists(dbPath.GetFullPath())) wxRemoveFile(dbPath.GetFullPath());
 
-    const std::unique_ptr<wxDatabase> database = std::make_unique<wxSqliteDatabase>(dbPath.GetFullPath(), false);
-    RunDatabaseTest(database, "SQLite");
+    const auto database = std::make_unique<wxSqliteDatabase>(dbPath.GetFullPath(), false);
+    RunDatabaseTest(*database, "SQLite");
 }
 #endif
 
@@ -286,9 +286,9 @@ void wxDatabaseApp::TestTDS()
     else if (version == "7.4") tdsVersion = wxTdsDatabase::TDS_74;
     else if (version == "8.0") tdsVersion = wxTdsDatabase::TDS_80;
 
-    const std::unique_ptr<wxDatabase> connection = std::make_unique<wxTdsDatabase>(
+    const auto connection = std::make_unique<wxTdsDatabase>(
         freetds, host, databaseName, user, password, tdsVersion);
-    RunDatabaseTest(connection, "TDS");
+    RunDatabaseTest(*connection, "TDS");
 }
 #endif
 
@@ -302,9 +302,9 @@ void wxDatabaseApp::TestMySQL()
     config->Read("/MySQL/user", &user);
     config->Read("/MySQL/password", &password);
 
-    const std::unique_ptr<wxDatabase> connection = std::make_unique<wxMysqlDatabase>(
+    const auto connection = std::make_unique<wxMysqlDatabase>(
         host, databaseName, user, password);
-    RunDatabaseTest(connection, "MySQL");
+    RunDatabaseTest(*connection, "MySQL");
 }
 #endif
 
@@ -320,9 +320,9 @@ void wxDatabaseApp::TestPostgreSQL()
     config->Read("/PostgreSQL/user", &user);
     config->Read("/PostgreSQL/password", &password);
 
-    const std::unique_ptr<wxDatabase> connection = std::make_unique<wxPostgresDatabase>(
+    const auto connection = std::make_unique<wxPostgresDatabase>(
         host, port, databaseName, user, password);
-    RunDatabaseTest(connection, "PostgreSQL");
+    RunDatabaseTest(*connection, "PostgreSQL");
 }
 #endif
 
@@ -336,8 +336,8 @@ void wxDatabaseApp::TestOracle()
     config->Read("/Oracle/user", &user);
     config->Read("/Oracle/password", &password);
 
-    const std::unique_ptr<wxDatabase> database = std::make_unique<wxOracleDatabase>();
-    reinterpret_cast<wxOracleDatabase*>(database.get())->Open(service, user, password, path);
-    RunDatabaseTest(database, "Oracle");
+    const auto database = std::make_unique<wxOracleDatabase>();
+    database->Open(service, user, password, path);
+    RunDatabaseTest(*database, "Oracle");
 }
 #endif

@@ -2,6 +2,17 @@
 
 #if wxUSE_DATABASE_TDS
 
+#include <cstring>
+
+template<typename T>
+static T ReadTdsValue(const TDSCOLUMN* column)
+{
+    T value{};
+    if (column->column_data && column->column_cur_size == static_cast<int>(sizeof(T)))
+        std::memcpy(&value, column->column_data, sizeof(T));
+    return value;
+}
+
 static bool wxTdsIsBlobType(const TDS_SERVER_TYPE type)
 {
     switch (type)
@@ -205,37 +216,30 @@ bool wxTdsResultSet::PopulateFieldMap()
 // get field
 int wxTdsResultSet::GetResultInt(const int nField)
 {
-    return static_cast<int>(GetResultLong(nField));
+    return CheckedInteger<int>(GetResultLong(nField));
 }
 
 wxString wxTdsResultSet::GetResultString(const int nField)
 {
     TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField - 1];
-    TDS_CHAR const* src = reinterpret_cast<TDS_CHAR*>(curcol->column_data);
-
-    wxString strValue = wxEmptyString;
-    if (curcol->column_cur_size > 0)
-    {
-        auto* pCharBuffer = new char[(curcol->column_cur_size) + 1];
-        memset(pCharBuffer, 0, (curcol->column_cur_size) + 1);
-        strncpy(pCharBuffer, src, curcol->column_cur_size);
-        strValue = ConvertFromUnicodeStream(pCharBuffer);
-        wxDELETEA(pCharBuffer);
-    }
-
-    return strValue;
+    if (curcol->column_cur_size <= 0 || !curcol->column_data) return {};
+    return wxString::FromUTF8(reinterpret_cast<const char*>(curcol->column_data),
+                              static_cast<size_t>(curcol->column_cur_size));
 }
 
 long wxTdsResultSet::GetResultLong(const int nField)
 {
     TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
-    const auto* src = reinterpret_cast<const int*>(curcol->column_data);
-
-    long nValue = 0;
-    const wxString strValue = wxString::Format(_("%d"), *src);
-    strValue.ToLong(&nValue);
-
-    return nValue;
+    if (curcol->column_cur_size <= 0) return 0;
+    switch (tds_get_conversion_type(curcol->column_type, curcol->column_cur_size))
+    {
+        case SYBBIT:
+        case SYBINT1: return ReadTdsValue<TDS_TINYINT>(curcol);
+        case SYBINT2: return ReadTdsValue<TDS_SMALLINT>(curcol);
+        case SYBINT4: return ReadTdsValue<TDS_INT>(curcol);
+        case SYBINT8: return CheckedInteger<long>(ReadTdsValue<TDS_INT8>(curcol));
+        default: return 0;
+    }
 }
 
 bool wxTdsResultSet::GetResultBool(const int nField)
@@ -248,18 +252,18 @@ wxDateTime wxTdsResultSet::GetResultDate(const int nField)
 {
     // Don't use nField-1 here since GetResultString will take care of that
     TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField - 1];
-    TDS_DATETIME const* dateTime = reinterpret_cast<TDS_DATETIME*>(curcol->column_data);
-
-    if (curcol->column_cur_size < 0)
+    if (!curcol->column_data || curcol->column_cur_size != sizeof(TDS_DATETIME) ||
+        tds_get_conversion_type(curcol->column_type, curcol->column_cur_size) != SYBDATETIME)
         return wxInvalidDateTime;
 
+    const auto dateTime = ReadTdsValue<TDS_DATETIME>(curcol);
     TDSDATEREC dateRec;
-    const TDS_INT nReturn = tds_datecrack(SYBDATETIME, dateTime, &dateRec);
+    const TDS_INT nReturn = tds_datecrack(SYBDATETIME, &dateTime, &dateRec);
     if (nReturn == TDS_FAIL) return wxInvalidDateTime;
 
     wxDateTime date;
     date.Set(dateRec.day, static_cast<wxDateTime::Month>(dateRec.month), dateRec.year,
-             dateRec.hour, dateRec.minute, dateRec.second, dateRec.decimicrosecond * 10000);
+             dateRec.hour, dateRec.minute, dateRec.second, dateRec.decimicrosecond / 10000);
 
     return date;
 }
@@ -267,31 +271,28 @@ wxDateTime wxTdsResultSet::GetResultDate(const int nField)
 double wxTdsResultSet::GetResultDouble(const int nField)
 {
     TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
-    const auto* src = reinterpret_cast<const double*>(curcol->column_data);
-    return *src;
+    if (curcol->column_cur_size <= 0) return 0.0;
+    switch (tds_get_conversion_type(curcol->column_type, curcol->column_cur_size))
+    {
+        case SYBREAL: return ReadTdsValue<TDS_REAL>(curcol);
+        case SYBFLT8: return ReadTdsValue<TDS_FLOAT>(curcol);
+        default: return 0.0;
+    }
 }
 
 void* wxTdsResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 {
     TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField - 1];
-    auto* src = reinterpret_cast<TDS_CHAR*>(curcol->column_data);
-
-    if (curcol->column_cur_size < 0)
+    if (curcol->column_cur_size < 0 || !curcol->column_data || !wxTdsIsBlobType(curcol->column_type))
         return nullptr;
 
-    if (wxTdsIsBlobType(curcol->column_type))
-    {
-        const auto* blob = reinterpret_cast<TDSBLOB*>(src);
-        src = blob->textvalue;
-    }
-    else
-    {
-        return nullptr;
-    }
+    TDSBLOB blob;
+    std::memcpy(&blob, curcol->column_data, sizeof(blob));
+    if (!blob.textvalue) return nullptr;
 
-    int nLength = curcol->column_cur_size;
+    const auto nLength = static_cast<size_t>(curcol->column_cur_size);
     void* pBuffer = Buffer.GetWriteBuf(nLength);
-    memcpy(pBuffer, src, nLength);
+    std::memcpy(pBuffer, blob.textvalue, nLength);
     Buffer.SetDataLen(nLength);
 
     return Buffer.GetData();

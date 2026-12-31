@@ -53,13 +53,11 @@ bool wxSqliteDatabase::Open(const wxString& strDatabase)
     //  m_pDatabase = new sqlite3;
 
     const wxCharBuffer databaseNameBuffer = ConvertToUnicodeStream(strDatabase);
-    auto* pDbPtr = static_cast<sqlite3*>(m_pDatabase);
-    const int nReturn = sqlite3_open(databaseNameBuffer, &pDbPtr);
-    m_pDatabase = pDbPtr;
+    const int nReturn = sqlite3_open(databaseNameBuffer, &m_pDatabase);
     if (nReturn != SQLITE_OK)
     {
-        SetErrorCode(TranslateErrorCode(sqlite3_errcode(static_cast<sqlite3*>(m_pDatabase))));
-        SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(static_cast<sqlite3*>(m_pDatabase))));
+        SetErrorCode(TranslateErrorCode(sqlite3_errcode(m_pDatabase)));
+        SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
         ThrowDatabaseException();
         return false;
     }
@@ -76,11 +74,11 @@ bool wxSqliteDatabase::Close()
 
     if (m_pDatabase != nullptr)
     {
-        int nReturn = sqlite3_close(static_cast<sqlite3*>(m_pDatabase));
+        int nReturn = sqlite3_close(m_pDatabase);
         if (nReturn != SQLITE_OK)
         {
-            SetErrorCode(TranslateErrorCode(sqlite3_errcode(static_cast<sqlite3*>(m_pDatabase))));
-            SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(static_cast<sqlite3*>(m_pDatabase))));
+            SetErrorCode(TranslateErrorCode(sqlite3_errcode(m_pDatabase)));
+            SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
             ThrowDatabaseException();
             return false;
         }
@@ -135,7 +133,7 @@ int wxSqliteDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
         char* szErrorMessage = nullptr;
         wxString strErrorMessage = wxT("");
         wxCharBuffer sqlBuffer = ConvertToUnicodeStream(*start);
-        const int nReturn = sqlite3_exec(static_cast<sqlite3*>(m_pDatabase), sqlBuffer, nullptr, nullptr,
+        const int nReturn = sqlite3_exec(m_pDatabase, sqlBuffer, nullptr, nullptr,
                                          &szErrorMessage);
 
         if (szErrorMessage != nullptr)
@@ -146,7 +144,7 @@ int wxSqliteDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 
         if (nReturn != SQLITE_OK)
         {
-            SetErrorCode(TranslateErrorCode(sqlite3_errcode(static_cast<sqlite3*>(m_pDatabase))));
+            SetErrorCode(TranslateErrorCode(sqlite3_errcode(m_pDatabase)));
             SetErrorMessage(strErrorMessage);
             ThrowDatabaseException();
             return wxDATABASE_QUERY_RESULT_ERROR;
@@ -154,7 +152,7 @@ int wxSqliteDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 
         start++;
     }
-    return (sqlite3_changes(static_cast<sqlite3*>(m_pDatabase)));
+    return (sqlite3_changes(m_pDatabase));
 }
 
 wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQuery)
@@ -165,16 +163,17 @@ wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQu
     {
         wxArrayString QueryArray = ParseQueries(strQuery);
 
-        for (unsigned int i = 0; i < (QueryArray.size() - 1); i++)
+        if (QueryArray.empty()) return nullptr;
+        for (size_t i = 0; i + 1 < QueryArray.size(); ++i)
         {
             char* szErrorMessage = nullptr;
             wxString strErrorMessage = wxT("");
             wxCharBuffer sqlBuffer = ConvertToUnicodeStream(QueryArray[i]);
-            const int nReturn = sqlite3_exec(static_cast<sqlite3*>(m_pDatabase), sqlBuffer, 0, 0, &szErrorMessage);
+            const int nReturn = sqlite3_exec(m_pDatabase, sqlBuffer, 0, 0, &szErrorMessage);
 
             if (szErrorMessage != nullptr)
             {
-                SetErrorCode(TranslateErrorCode(sqlite3_errcode(static_cast<sqlite3*>(m_pDatabase))));
+                SetErrorCode(TranslateErrorCode(sqlite3_errcode(m_pDatabase)));
                 strErrorMessage = ConvertFromUnicodeStream(szErrorMessage);
                 sqlite3_free(szErrorMessage);
                 return nullptr;
@@ -182,7 +181,7 @@ wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQu
 
             if (nReturn != SQLITE_OK)
             {
-                SetErrorCode(TranslateErrorCode(sqlite3_errcode(static_cast<sqlite3*>(m_pDatabase))));
+                SetErrorCode(TranslateErrorCode(sqlite3_errcode(m_pDatabase)));
                 SetErrorMessage(strErrorMessage);
                 ThrowDatabaseException();
                 return nullptr;
@@ -190,8 +189,8 @@ wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQu
         }
 
         // Create a Prepared statement for the last SQL statement and get a result set from it
-        auto* pStatement = (wxSqlitePreparedStatement*)PrepareStatement(
-            QueryArray[QueryArray.size() - 1], false);
+        auto* pStatement = static_cast<wxSqlitePreparedStatement*>(PrepareStatement(
+            QueryArray[QueryArray.size() - 1], false));
         auto* pResultSet = new wxSqliteResultSet(pStatement, true);
         if (pResultSet)
             pResultSet->SetEncoding(GetEncoding());
@@ -214,58 +213,33 @@ wxPreparedStatement* wxSqliteDatabase::PrepareStatement(const wxString& strQuery
 
     if (m_pDatabase != nullptr)
     {
-        auto* pReturnStatement = new wxSqlitePreparedStatement(static_cast<sqlite3*>(m_pDatabase));
+        auto* pReturnStatement = new wxSqlitePreparedStatement(m_pDatabase);
         if (pReturnStatement)
             pReturnStatement->SetEncoding(GetEncoding());
 
-        wxArrayString QueryArray = ParseQueries(strQuery);
-
-        auto start = QueryArray.begin();
-        const auto stop = QueryArray.end();
-
-        while (start != stop)
+        // SQLite returns the next statement as a pointer into this UTF-8 buffer.
+        const wxCharBuffer sqlBuffer = ConvertToUnicodeStream(strQuery);
+        const char* sql = sqlBuffer.data();
+        while (sql && *sql)
         {
+            sqlite3_stmt* pStatement = nullptr;
             const char* szTail = nullptr;
-            wxCharBuffer sqlBuffer;
-            do
-            {
-                sqlite3_stmt* pStatement;
-                wxString strSQL;
-                if (szTail != nullptr)
-                {
-                    strSQL = (wxChar*)szTail;
-                }
-                else
-                {
-                    strSQL = *start;
-                }
-                sqlBuffer = ConvertToUnicodeStream(strSQL);
 #if SQLITE_VERSION_NUMBER>=3003009
-                const int nReturn = sqlite3_prepare_v2(static_cast<sqlite3*>(m_pDatabase), sqlBuffer, -1, &pStatement,
-                                                       &szTail);
+            const int nReturn = sqlite3_prepare_v2(m_pDatabase, sql, -1, &pStatement, &szTail);
 #else
-                const int nReturn = sqlite3_prepare(static_cast<sqlite3*>(m_pDatabase), sqlBuffer, -1, &pStatement,
-                                                    &szTail);
+            const int nReturn = sqlite3_prepare(m_pDatabase, sql, -1, &pStatement, &szTail);
 #endif
-
-                if (nReturn != SQLITE_OK)
-                {
-                    SetErrorCode(TranslateErrorCode(nReturn));
-                    SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(static_cast<sqlite3*>(m_pDatabase))));
-                    wxDELETE(pReturnStatement);
-                    ThrowDatabaseException();
-                    return nullptr;
-                }
-                pReturnStatement->AddPreparedStatement(pStatement);
-
-#if wxUSE_UNICODE
+            if (nReturn != SQLITE_OK)
+            {
+                SetErrorCode(TranslateErrorCode(nReturn));
+                SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
+                wxDELETE(pReturnStatement);
+                ThrowDatabaseException();
+                return nullptr;
             }
-            while (strlen(szTail) > 0);
-#else
-      } while (wxStrlen(szTail) > 0);
-#endif
-
-            ++start;
+            if (pStatement)
+                pReturnStatement->AddPreparedStatement(pStatement);
+            sql = szTail;
         }
 
         if (bLogForCleanup)

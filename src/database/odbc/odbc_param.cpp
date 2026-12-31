@@ -81,13 +81,13 @@ long* wxOdbcParameter::GetDataLengthPointer()
 
 void* wxOdbcParameter::GetDataPtr()
 {
-    const void* pReturn = nullptr;
+    void* pReturn = nullptr;
 
     switch (m_nParameterType)
     {
         case PARAM_STRING:
             m_CharBufferValue = ConvertToUnicodeStream(m_strValue);
-            pReturn = m_CharBufferValue;
+            pReturn = m_CharBufferValue.data();
             //wxPrintf(_("Parameter: '%s'\n"), m_strValue.c_str());
             //pReturn = m_strValue.c_str();
             break;
@@ -113,7 +113,7 @@ void* wxOdbcParameter::GetDataPtr()
             pReturn = nullptr;
             break;
     };
-    return (void*)pReturn;
+    return pReturn;
 }
 
 SQLSMALLINT wxOdbcParameter::GetValueType()

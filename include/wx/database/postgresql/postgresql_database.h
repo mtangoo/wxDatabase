@@ -1,6 +1,8 @@
 #ifndef _WX_DATABASE_POSTGRESQL_DATABASE_H_
 #define _WX_DATABASE_POSTGRESQL_DATABASE_H_
 
+struct pg_conn;
+
 #ifndef DONT_USE_DYNAMIC_DATABASE_LINKING
 class wxDynamicPostgresInterface;
 #endif
@@ -24,7 +26,7 @@ public:
                        const wxString& strPassword);
     wxPostgresDatabase(const wxString& strServer, int nPort, const wxString& strDatabase, const wxString& strUser,
                        const wxString& strPassword);
-    explicit wxPostgresDatabase(void* pDatabase) { m_pDatabase = pDatabase; }
+    explicit wxPostgresDatabase(void* pDatabase) : m_pDatabase(static_cast<pg_conn*>(pDatabase)) {}
 
     // dtor
     ~wxPostgresDatabase() override;
@@ -88,7 +90,7 @@ private:
     wxString m_strPassword;
     wxString m_strPort;
 
-    void* m_pDatabase = nullptr;
+    pg_conn* m_pDatabase = nullptr;
 };
 
 #endif //_WX_DATABASE_POSTGRESQL_DATABASE_H_

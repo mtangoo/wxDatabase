@@ -122,7 +122,7 @@ int wxMysqlPreparedStatement::GetParameterCount()
     int nParameters = 0;
     while (start != stop)
     {
-        nParameters += ((wxMysqlPreparedStatementWrapper*)(*start))->GetParameterCount();
+        nParameters += (*start)->GetParameterCount();
         ++start;
     }
     return nParameters;
@@ -136,11 +136,11 @@ int wxMysqlPreparedStatement::RunQuery()
     int nRows = -1;
     while (start != stop)
     {
-        nRows = ((wxMysqlPreparedStatementWrapper*)(*start))->RunQuery();
-        if (((wxMysqlPreparedStatementWrapper*)(*start))->GetErrorCode() != wxDATABASE_OK)
+        nRows = (*start)->RunQuery();
+        if ((*start)->GetErrorCode() != wxDATABASE_OK)
         {
-            SetErrorCode(((wxMysqlPreparedStatementWrapper*)(*start))->GetErrorCode());
-            SetErrorMessage(((wxMysqlPreparedStatementWrapper*)(*start))->GetErrorMessage());
+            SetErrorCode((*start)->GetErrorCode());
+            SetErrorMessage((*start)->GetErrorMessage());
             ThrowDatabaseException();
             return wxDATABASE_QUERY_RESULT_ERROR;
         }

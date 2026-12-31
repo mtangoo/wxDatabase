@@ -13,7 +13,7 @@ int wxOdbcResultSetMetaData::GetColumnType(int i)
 {
     int returnType = COLUMN_UNKNOWN;
 
-    SQLTCHAR col_name[8192];
+    SQLCHAR col_name[8192];
     SQLSMALLINT col_name_length;
     SQLSMALLINT col_data_type;
     SQLULEN col_size;
@@ -75,7 +75,7 @@ int wxOdbcResultSetMetaData::GetColumnSize(int i)
 {
     int returnSize = -1;
 
-    SQLTCHAR col_name[8192];
+    SQLCHAR col_name[8192];
     SQLSMALLINT col_name_length;
     SQLSMALLINT col_data_type;
     SQLULEN col_size;
@@ -98,7 +98,7 @@ wxString wxOdbcResultSetMetaData::GetColumnName(int i)
 {
     wxString columnName;
 
-    SQLTCHAR col_name[8192];
+    SQLCHAR col_name[8192];
     SQLSMALLINT col_name_length;
     SQLSMALLINT col_data_type;
     SQLULEN col_size;
@@ -113,8 +113,7 @@ wxString wxOdbcResultSetMetaData::GetColumnName(int i)
 
     if (nRet == SQL_SUCCESS)
     {
-        //return wxString((wxChar*)col_name);
-        columnName = ConvertFromUnicodeStream((const char*)(wxChar*)col_name);
+        columnName = ConvertFromUnicodeStream(reinterpret_cast<const char*>(col_name));
     }
 
     return columnName;

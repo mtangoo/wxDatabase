@@ -1,6 +1,8 @@
 #ifndef _WX_DATABASE_MYSQL_DATABASE_H_
 #define _WX_DATABASE_MYSQL_DATABASE_H_
 
+#include <mysql.h>
+
 #ifndef DONT_USE_DYNAMIC_DATABASE_LINKING
 class wxMysqlDynamicInterface;
 #endif
@@ -24,7 +26,7 @@ public:
     wxMysqlDatabase(const wxString& strDatabase, const wxString& strUser, const wxString& strPassword);
     wxMysqlDatabase(const wxString& strServer, const wxString& strDatabase, const wxString& strUser,
                     const wxString& strPassword);
-    explicit wxMysqlDatabase(void* pDatabase) { m_pDatabase = pDatabase; }
+    explicit wxMysqlDatabase(void* pDatabase) : m_pDatabase(static_cast<MYSQL*>(pDatabase)) {}
 
     // dtor
     ~wxMysqlDatabase() override;
@@ -80,7 +82,7 @@ private:
     wxString m_strUser;
     wxString m_strPassword;
     int m_iPort = 0;
-    void* m_pDatabase = nullptr;
+    MYSQL* m_pDatabase = nullptr;
 
 #if wxUSE_UNICODE
     PointerLookupMap m_ResultSets;

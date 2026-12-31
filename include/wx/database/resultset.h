@@ -2,6 +2,7 @@
 #define _WX_DATABASE_RESULT_SET_H_
 
 #include <wx/wx.h>
+#include <limits>
 
 WX_DECLARE_STRING_HASH_MAP(int, StringToIntMap);
 
@@ -67,6 +68,16 @@ public:
     virtual bool CloseMetaData(wxResultSetMetaData* pMetaData);
 
 protected:
+    template<typename T>
+    T CheckedInteger(long long value)
+    {
+        if (value < (std::numeric_limits<T>::min)() || value > (std::numeric_limits<T>::max)())
+            IntegerOutOfRange();
+        return static_cast<T>(value);
+    }
+
+    [[noreturn]] void IntegerOutOfRange();
+
     /// Close all metadata objects that have been generated but not yet closed
     void CloseMetaData();
     /// Add metadata object pointer to the list for "garbage collection"

@@ -15,14 +15,14 @@ int wxPostgresPreparedStatementParameterCollection::GetSize() const
     return m_Parameters.size();
 }
 
-char** wxPostgresPreparedStatementParameterCollection::GetParamValues() const
+const char** wxPostgresPreparedStatementParameterCollection::GetParamValues() const
 {
-    auto** paramValues = new char*[m_Parameters.size()];
+    auto** paramValues = new const char*[m_Parameters.size()];
 
     for (unsigned int i = 0; i < m_Parameters.size(); i++)
     {
         // Get a pointer to the appropriate data member variable for this parameter
-        paramValues[i] = (char*)(m_Parameters[i].GetDataPtr());
+        paramValues[i] = static_cast<const char*>(m_Parameters[i].GetDataPtr());
     }
 
     return paramValues;
@@ -97,13 +97,14 @@ void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPositio
 
 void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const wxPostgresParameter& Parameter)
 {
-    // First make sure that there are enough elements in the collection
-    while (m_Parameters.size() < static_cast<unsigned int>(nPosition))
+    if (nPosition <= 0) return;
+    const auto position = static_cast<size_t>(nPosition);
+    while (m_Parameters.size() < position)
     {
         wxPostgresParameter EmptyParameter;
         m_Parameters.push_back(EmptyParameter);
     }
-    m_Parameters[nPosition - 1] = Parameter;
+    m_Parameters[position - 1] = Parameter;
 }
 
 #endif //wxUSE_DATABASE_POSTGRESQL

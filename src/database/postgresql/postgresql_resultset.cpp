@@ -63,7 +63,7 @@ void wxPostgresResultSet::Close()
 int wxPostgresResultSet::GetResultInt(const int nField)
 {
     // Don't use nField-1 here since GetResultLong will take care of that
-    return GetResultLong(nField);
+    return CheckedInteger<int>(GetResultLong(nField));
 }
 
 wxString wxPostgresResultSet::GetResultString(const int nField)
@@ -189,7 +189,7 @@ wxDateTime wxPostgresResultSet::GetResultDate(const int nField)
 void* wxPostgresResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
 {
     //int nLength = m_pInterface->GetPQgetlength()(m_pResult, m_nCurrentRow, nIndex);
-    unsigned char const* pBlob = reinterpret_cast<unsigned char*>(m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
+    unsigned char const* pBlob = reinterpret_cast<const unsigned char*>(m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
     size_t nUnescapedLength = 0;
     unsigned char* pUnescapedBlob = m_pInterface->GetPQunescapeBytea()(pBlob, &nUnescapedLength);
 

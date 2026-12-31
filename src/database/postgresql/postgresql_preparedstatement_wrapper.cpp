@@ -73,7 +73,7 @@ int wxPostgresPreparedStatementWrapper::RunQuery()
 {
     long nRows = -1;
     const int nParameters = m_Parameters.GetSize();
-    char** paramValues = m_Parameters.GetParamValues();
+    const char** paramValues = m_Parameters.GetParamValues();
     const int* paramLengths = m_Parameters.GetParamLengths();
     const int* paramFormats = m_Parameters.GetParamFormats();
     constexpr int nResultFormat = 0; // 0 = text, 1 = binary (all or none on the result set, not column based)
@@ -113,7 +113,7 @@ int wxPostgresPreparedStatementWrapper::RunQuery()
 wxDatabaseResultSet* wxPostgresPreparedStatementWrapper::RunQueryWithResults()
 {
     const int nParameters = m_Parameters.GetSize();
-    char** paramValues = m_Parameters.GetParamValues();
+    const char** paramValues = m_Parameters.GetParamValues();
     const int* paramLengths = m_Parameters.GetParamLengths();
     const int* paramFormats = m_Parameters.GetParamFormats();
     constexpr int nResultFormat = 0; // 0 = text, 1 = binary (all or none on the result set, not column based)

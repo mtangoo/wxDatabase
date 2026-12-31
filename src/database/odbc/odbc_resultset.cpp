@@ -28,7 +28,7 @@ wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface, wxOdbcPreparedStat
     m_bManageStatement = bManageStatement;
 
     // Populate field lookup map
-    SQLTCHAR field_name[ODBC_FIELD_NAME_LEN];
+    SQLCHAR field_name[ODBC_FIELD_NAME_LEN];
     SQLSMALLINT colnamelen;
 
     for (int i = 0; i < nCol; i++)
@@ -44,11 +44,7 @@ wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface, wxOdbcPreparedStat
             return;
         }
 
-#if wxUSE_UNICODE
-        wxString strField = ConvertFromUnicodeStream((const char*)(wxChar*)field_name);
-#else
-        wxString strField((wxChar*)field_name);
-#endif
+        wxString strField = ConvertFromUnicodeStream(reinterpret_cast<const char*>(field_name));
         m_FieldLookupMap[strField.Upper()] = i;
     }
 }
@@ -106,7 +102,7 @@ bool wxOdbcResultSet::Next()
     }
 
     m_fieldValues.Clear();
-    for (int i = 0; i < (int)m_FieldLookupMap.size(); i++)
+    for (size_t i = 0; i < m_FieldLookupMap.size(); i++)
         m_fieldValues.push_back(wxVariant());
 
     return true;
@@ -297,13 +293,7 @@ int wxOdbcResultSet::GetFieldLength(const wxString& strField)
 
 int wxOdbcResultSet::GetResultInt(int nField)
 {
-    if (m_fieldValues[nField - 1].IsNull())
-    {
-        if (GetFieldLength(nField) < 0)
-            return 0;
-    }
-
-    return m_fieldValues[nField - 1].GetLong();
+    return CheckedInteger<int>(GetResultLong(nField));
 }
 
 wxString wxOdbcResultSet::GetResultString(int nField)
@@ -496,25 +486,24 @@ void wxOdbcResultSet::InterpretErrorCodes(long WXUNUSED(nCode), SQLHSTMT stmth_p
     //if ((nCode != SQL_SUCCESS) ) // && (nCode != SQL_SUCCESS_WITH_INFO))
     {
         SQLINTEGER iNativeCode;
-        SQLTCHAR strState[ERR_STATE_LEN];
-        SQLTCHAR strBuffer[ERR_BUFFER_LEN];
+        SQLCHAR strState[ERR_STATE_LEN];
+        SQLCHAR strBuffer[ERR_BUFFER_LEN];
         SQLSMALLINT iMsgLen;
 
-        memset(strState, 0, ERR_STATE_LEN * sizeof(SQLTCHAR));
-        memset(strBuffer, 0, ERR_BUFFER_LEN * sizeof(SQLTCHAR));
+        memset(strState, 0, ERR_STATE_LEN * sizeof(SQLCHAR));
+        memset(strBuffer, 0, ERR_BUFFER_LEN * sizeof(SQLCHAR));
 
         m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_STMT, stmth_ptr, 1, strState, &iNativeCode,
                                          strBuffer, ERR_BUFFER_LEN, &iMsgLen);
 
-        SetErrorCode((int)iNativeCode);
-        SetErrorMessage(ConvertFromUnicodeStream((char*)strBuffer)); // AML
-        //AML SetErrorMessage(wxString((wxChar*)strBuffer));
+        SetErrorCode(static_cast<int>(iNativeCode));
+        SetErrorMessage(ConvertFromUnicodeStream(reinterpret_cast<const char*>(strBuffer))); // AML
     }
 }
 
 bool wxOdbcResultSet::IsBlob(int nField)
 {
-    SQLTCHAR col_name[8192];
+    SQLCHAR col_name[8192];
     SQLSMALLINT col_name_length;
     SQLSMALLINT col_data_type;
     SQLULEN col_size;

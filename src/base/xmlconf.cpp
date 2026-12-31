@@ -261,7 +261,7 @@ bool wxXmlConfig::HasGroup( const wxString& strName ) const
 
         const wxString pathOld = GetPath(); 
 
-        wxXmlConfig *self = wx_const_cast( wxXmlConfig *, this ); 
+        wxXmlConfig *self = const_cast<wxXmlConfig*>(this);
 
         const bool rc = self->DoSetPath( strName,false ); 
 
@@ -281,7 +281,7 @@ bool wxXmlConfig::HasEntry( const wxString& entry ) const
 
         // set the path and keep a copy of the the current path to set it back after 
         wxString pathOld; 
-        wxXmlConfig* const self = wx_const_cast( wxXmlConfig *, this ); 
+        wxXmlConfig* const self = const_cast<wxXmlConfig*>(this);
         if ( !path.empty() ) 
         { 
                 pathOld = GetPath(); 

@@ -317,6 +317,12 @@ target_link_libraries(${LIB_OUTPUT_NAME}
         ${MYSQL_CLIENT_LIBS}
         ${PostgreSQL_LIBRARIES}
 )
+option(WXDATABASE_STRICT_CASTS "Warn about casts and implicit conversions" OFF)
+if(WXDATABASE_STRICT_CASTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(${LIB_OUTPUT_NAME} PRIVATE
+        "$<$<COMPILE_LANGUAGE:CXX>:-Wold-style-cast;-Wcast-qual;-Wcast-align;-Wconversion;-Wsign-conversion>")
+endif()
+
 target_compile_definitions(${LIB_OUTPUT_NAME} PRIVATE WXMAKINGDLL_DATABASE=1 WXMAKINGDLL_MLBASE=1)
 
 if(ENABLE_ODBC AND ODBC_FOUND AND ODBC_LIBRARIES)

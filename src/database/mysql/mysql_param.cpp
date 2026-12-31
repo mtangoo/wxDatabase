@@ -89,14 +89,14 @@ long unsigned int* wxMysqlParameter::GetDataLengthPtr()
     return &m_nBufferLength;
 }
 
-const void* wxMysqlParameter::GetDataPtr()
+void* wxMysqlParameter::GetDataPtr()
 {
-    const void* pReturn = nullptr;
+    void* pReturn = nullptr;
 
     switch (m_nParameterType)
     {
         case PARAM_STRING:
-            pReturn = m_CharBufferValue;
+            pReturn = m_CharBufferValue.data();
             break;
         case PARAM_INT:
             pReturn = &m_nValue;

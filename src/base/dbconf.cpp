@@ -30,7 +30,7 @@ wxDatabaseConfig::wxDatabaseConfig
     const wxMBConv& WXUNUSED(conv)
 ) :
     wxConfigBase(appName, vendorName),
-    m_self(wx_const_cast(wxDatabaseConfig*, this)),
+    m_self(this),
     m_pDatabase(nullptr),
     m_viewName(viewName)
 {
@@ -49,7 +49,7 @@ wxDatabaseConfig::wxDatabaseConfig
     const wxString& viewName,
     const wxMBConv& WXUNUSED(conv)
 ) :
-    m_self(wx_const_cast(wxDatabaseConfig*, this)),
+    m_self(this),
     m_pDatabase(nullptr),
     m_viewName(viewName)
 {
@@ -129,7 +129,7 @@ bool wxDatabaseConfig::GetFirstGroup(wxString& str, long& lIndex) const
 
 bool wxDatabaseConfig::GetNextGroup(wxString& str, long& lIndex) const
 {
-    if (static_cast<long>(m_groups.size()) <= lIndex) return false;
+    if (lIndex < 0 || static_cast<size_t>(lIndex) >= m_groups.size()) return false;
     str = m_groups[lIndex++].name;
     return true;
 }
@@ -144,7 +144,7 @@ bool wxDatabaseConfig::GetFirstEntry(wxString& str, long& lIndex) const
 
 bool wxDatabaseConfig::GetNextEntry(wxString& str, long& lIndex) const
 {
-    if (static_cast<long>(m_entries.size()) <= lIndex) return false;
+    if (lIndex < 0 || static_cast<size_t>(lIndex) >= m_entries.size()) return false;
     str = m_entries[lIndex++].name;
     return true;
 }

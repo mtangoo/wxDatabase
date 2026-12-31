@@ -1,5 +1,12 @@
 #include "wx/database/wxprec.h"
 
+void wxDatabaseResultSet::IntegerOutOfRange()
+{
+    SetErrorCode(wxDATABASE_INCOMPATIBLE_FIELD_TYPE);
+    SetErrorMessage(_("Integer is outside the range of the requested type"));
+    ThrowDatabaseException();
+}
+
 // dtor()
 wxDatabaseResultSet::~wxDatabaseResultSet()
 {

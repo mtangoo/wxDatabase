@@ -79,42 +79,33 @@ bool wxSqliteResultSet::Next()
 // get field
 int wxSqliteResultSet::GetResultInt(const int nField)
 {
-    int nValue = -1;
     if (m_pSqliteStatement == nullptr)
         m_pSqliteStatement = m_pStatement->GetLastStatement();
-    nValue = sqlite3_column_int(m_pSqliteStatement, nField - 1);
-
-    return nValue;
+    return CheckedInteger<int>(sqlite3_column_int64(m_pSqliteStatement, nField - 1));
 }
 
 wxString wxSqliteResultSet::GetResultString(const int nField)
 {
-    wxString strValue = wxT("");
     if (m_pSqliteStatement == nullptr)
         m_pSqliteStatement = m_pStatement->GetLastStatement();
-    strValue = ConvertFromUnicodeStream((const char*)(sqlite3_column_text(m_pSqliteStatement, nField - 1)));
-
-    return strValue;
+    const auto* text = sqlite3_column_text(m_pSqliteStatement, nField - 1);
+    if (!text) return {};
+    const auto length = static_cast<size_t>(sqlite3_column_bytes(m_pSqliteStatement, nField - 1));
+    return wxString::FromUTF8(reinterpret_cast<const char*>(text), length);
 }
 
 long wxSqliteResultSet::GetResultLong(const int nField)
 {
-    long nValue = -1;
     if (m_pSqliteStatement == nullptr)
         m_pSqliteStatement = m_pStatement->GetLastStatement();
-    nValue = sqlite3_column_int(m_pSqliteStatement, nField - 1);
-
-    return nValue;
+    return CheckedInteger<long>(sqlite3_column_int64(m_pSqliteStatement, nField - 1));
 }
 
 bool wxSqliteResultSet::GetResultBool(const int nField)
 {
-    int nValue = 0;
     if (m_pSqliteStatement == nullptr)
         m_pSqliteStatement = m_pStatement->GetLastStatement();
-    nValue = sqlite3_column_int(m_pSqliteStatement, nField - 1);
-
-    return (nValue != 0);
+    return sqlite3_column_int64(m_pSqliteStatement, nField - 1) != 0;
 }
 
 wxDateTime wxSqliteResultSet::GetResultDate(const int nField)

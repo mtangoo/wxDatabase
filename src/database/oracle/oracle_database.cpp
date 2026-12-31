@@ -203,7 +203,7 @@ public:
         GetResultString(i).ToLong(&value);
         return value;
     }
-    int GetResultInt(int i) override { return static_cast<int>(GetResultLong(i)); }
+    int GetResultInt(int i) override { return CheckedInteger<int>(GetResultLong(i)); }
     bool GetResultBool(int i) override { return GetResultLong(i) != 0; }
     double GetResultDouble(int i) override
     {
@@ -280,9 +280,14 @@ public:
     }
     void SetParamString(int i, const wxString& value) override
     {
-        auto bytes = value.utf8_str();
+        wxCharBuffer bytes = value.utf8_str();
+        if (bytes.length() > UINT32_MAX)
+        {
+            Fail(wxDATABASE_ERROR, "Oracle string parameter exceeds the maximum length");
+            return;
+        }
         dpiData d{};
-        dpiData_setBytes(&d, const_cast<char*>(bytes.data()), bytes.length());
+        dpiData_setBytes(&d, bytes.data(), static_cast<uint32_t>(bytes.length()));
         Bind(i, DPI_NATIVE_TYPE_BYTES, d);
     }
     void SetParamNull(int i) override
@@ -457,8 +462,15 @@ wxPreparedStatement* wxOracleDatabase::NewStatement(const wxString& sql)
     if (!Check(IsOpen() ? DPI_SUCCESS : DPI_FAILURE)) return nullptr;
     const wxString converted = BindSQL(sql);
     auto bytes = converted.utf8_str();
+    if (bytes.length() > UINT32_MAX)
+    {
+        SetErrorCode(wxDATABASE_ERROR);
+        SetErrorMessage("Oracle statement exceeds the maximum length");
+        ThrowDatabaseException();
+        return nullptr;
+    }
     dpiStmt* handle = nullptr;
-    if (!Check(dpiConn_prepareStmt(session->conn, 0, bytes.data(), bytes.length(),
+    if (!Check(dpiConn_prepareStmt(session->conn, 0, bytes.data(), static_cast<uint32_t>(bytes.length()),
                                    nullptr, 0, &handle))) return nullptr;
     return new Statement(session->context, session->conn, handle, session->transaction);
 }

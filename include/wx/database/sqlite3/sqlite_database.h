@@ -1,6 +1,7 @@
 #ifndef _WX_DATABASE_SQLITE_DATABASE_H_
 #define _WX_DATABASE_SQLITE_DATABASE_H_
 
+struct sqlite3;
 class wxPreparedStatement;
 
 class WXDLLIMPEXP_DATABASE wxSqliteDatabase : public wxDatabase
@@ -9,7 +10,7 @@ public:
     // ctor()
     wxSqliteDatabase();
     explicit wxSqliteDatabase(const wxString& strDatabase, bool mustExist = false);
-    explicit wxSqliteDatabase(void* pDatabase) { m_pDatabase = pDatabase; }
+    explicit wxSqliteDatabase(void* pDatabase) : m_pDatabase(static_cast<sqlite3*>(pDatabase)) {}
 
     // dtor()
     ~wxSqliteDatabase() override;
@@ -48,8 +49,7 @@ public:
     static int TranslateErrorCode(int nCode);
 
 private:
-    //sqlite3* m_pDatabase;
-    void* m_pDatabase;
+    sqlite3* m_pDatabase;
 };
 
 #endif //_WX_DATABASE_SQLITE_DATABASE_H_

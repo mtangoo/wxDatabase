@@ -30,7 +30,7 @@ public:
     long unsigned int GetDataLength();
     long unsigned int* GetDataLengthPtr();
 
-    const void* GetDataPtr();
+    void* GetDataPtr();
     int GetParameterType();
 
     enum_field_types GetBufferType() const;

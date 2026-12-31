@@ -10,7 +10,7 @@ public:
     virtual ~wxPostgresPreparedStatementParameterCollection();
 
     int GetSize() const;
-    char** GetParamValues() const;
+    const char** GetParamValues() const;
     int* GetParamLengths() const;
     int* GetParamFormats() const;
 

@@ -11,9 +11,10 @@ wxArrayString ParseQueries(const wxString& strQuery)
 {
     wxArrayString returnArray;
     bool bInQuote = false;
-    int nLast = 0;
+    size_t nLast = 0;
+    const size_t length = strQuery.length();
 
-    for (int i = 0; i < static_cast<int>(strQuery.Length()); i++)
+    for (size_t i = 0; i < length; ++i)
     {
         if (strQuery.SubString(i, i) == _T("'"))
             bInQuote = !bInQuote;
@@ -26,10 +27,10 @@ wxArrayString ParseQueries(const wxString& strQuery)
         }
     }
 
-    if (nLast < static_cast<int>(strQuery.Length()) - 1)
+    if (nLast < length)
     {
         wxString str;
-        str << strQuery.SubString(nLast, strQuery.Length() - 1) << _T(";");
+        str << strQuery.SubString(nLast, length - 1) << _T(";");
         if (!IsEmptyQuery(str)) returnArray.Add(str);
     }
 

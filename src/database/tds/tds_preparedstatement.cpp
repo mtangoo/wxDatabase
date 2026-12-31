@@ -175,7 +175,7 @@ void wxTdsPreparedStatement::SetParamBlob(int nPosition, const void* pData, long
 
     AllocateParameter(nPosition);
     CONV_RESULT cr;
-    const int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBBINARY, (TDS_CHAR*)pData, nDataLength, SYBVARBINARY,
+    const int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBBINARY, pData, nDataLength, SYBVARBINARY,
                                 &cr);
     TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
     tds_set_param_type(m_pDatabase->conn, curcol, SYBVARBINARY, nDataLength);
@@ -205,7 +205,7 @@ void wxTdsPreparedStatement::SetParamDate(int nPosition, const wxDateTime& dateV
     CONV_RESULT cr;
     wxCharBuffer dateCharBuffer = ConvertToUnicodeStream(dateAsString);
     int bufferLength = GetEncodedStreamLength(dateAsString);
-    int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBVARCHAR, (TDS_CHAR*)(const char*)dateCharBuffer,
+    int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBVARCHAR, dateCharBuffer.data(),
                           bufferLength, SYBDATETIME, &cr);
 
     int valueSize = (ret < 0) ? sizeof(TDS_DATETIME) : ret;

@@ -54,12 +54,11 @@ wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND*
 
     // Set the binding properties
     m_pBind->buffer_type = pField->type;
+    m_pBind->is_unsigned = (pField->flags & UNSIGNED_FLAG) != 0;
+    // Display widths can be smaller than the native binary representation.
     m_pBind->buffer_length = pField->length + 1;
-    //int nType = m_pBind->buffer_type;
-    //if (nType == MYSQL_TYPE_STRING || nType == MYSQL_TYPE_VAR_STRING || nType == MYSQL_TYPE_BLOB
-    //  || nType == MYSQL_TYPE_TINY_BLOB || nType == MYSQL_TYPE_MEDIUM_BLOB || nType == MYSQL_TYPE_LONG_BLOB)
-    //{
-    //wxLogDebug(_("Allocating %ld bytes in the MYSQL_BIND buffer\n"), pField->length);
+    if (m_pBind->buffer_length < sizeof(MYSQL_TIME))
+        m_pBind->buffer_length = sizeof(MYSQL_TIME);
     void* pBuffer = m_Data.bufferValue.GetWriteBuf(m_pBind->buffer_length);
     if (pBuffer == 0)
     {
@@ -69,16 +68,9 @@ wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND*
     }
     m_pBind->buffer = pBuffer;
     ClearBuffer();
-    //  }
-    //  else
-    //  {
-    //  pCurrentBinding->buffer = malloc(1);
-    //  }
 
-    int nType = m_pBind->buffer_type;
-    if (nType == MYSQL_TYPE_BLOB || nType == MYSQL_TYPE_TINY_BLOB || nType == MYSQL_TYPE_MEDIUM_BLOB
-        || nType == MYSQL_TYPE_LONG_BLOB)
-        m_pBind->length = &m_Data.nBufferLength;
+    m_Data.nBufferLength = 0;
+    m_pBind->length = &m_Data.nBufferLength;
 }
 
 // dtor
@@ -98,14 +90,14 @@ void wxMysqlPreparedStatementParameter::SetInt(int nValue)
 {
     m_Data.nValue = nValue;
     m_pBind->buffer_type = MYSQL_TYPE_LONG;
-    m_pBind->buffer = static_cast<void*>(&m_Data.nValue);
+    m_pBind->buffer = &m_Data.nValue;
 }
 
 void wxMysqlPreparedStatementParameter::SetDouble(double dblValue)
 {
     m_Data.dblValue = dblValue;
     m_pBind->buffer_type = MYSQL_TYPE_DOUBLE;
-    m_pBind->buffer = static_cast<void*>(&m_Data.dblValue);
+    m_pBind->buffer = &m_Data.dblValue;
 }
 
 void wxMysqlPreparedStatementParameter::SetString(const wxString& strValue)
@@ -114,7 +106,7 @@ void wxMysqlPreparedStatementParameter::SetString(const wxString& strValue)
     m_Data.strValue = strValue;
     m_pBind->buffer_type = MYSQL_TYPE_STRING;
     m_Data.charBufferValue = ConvertToUnicodeStream(m_Data.strValue);
-    m_pBind->buffer = (void*)static_cast<const char*>(m_Data.charBufferValue);
+    m_pBind->buffer = m_Data.charBufferValue.data();
     m_Data.nBufferLength = GetEncodedStreamLength(m_Data.strValue);
     m_pBind->length = &(m_Data.nBufferLength);
     m_pBind->buffer_length = m_Data.nBufferLength;
@@ -145,14 +137,14 @@ void wxMysqlPreparedStatementParameter::SetDate(const wxDateTime& dateValue)
     m_Data.dateValue.second = dateValue.GetSecond();
 
     m_pBind->buffer_type = MYSQL_TYPE_DATETIME;
-    m_pBind->buffer = static_cast<void*>(&m_Data.dateValue);
+    m_pBind->buffer = &m_Data.dateValue;
 }
 
 void wxMysqlPreparedStatementParameter::SetBool(bool bValue)
 {
     m_Data.bValue = bValue;
     m_pBind->buffer_type = MYSQL_TYPE_TINY;
-    m_pBind->buffer = static_cast<void*>(&m_Data.bValue);
+    m_pBind->buffer = &m_Data.bValue;
 }
 
 #endif //wxUSE_DATABASE_MYSQL

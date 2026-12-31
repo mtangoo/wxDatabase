@@ -174,7 +174,7 @@ bool wxMysqlDatabase::Open(const wxString& strDatabase)
     connectFlags |= CLIENT_MULTI_STATEMENTS;
 #endif
     if (m_pInterface->GetMysqlRealConnect()(
-        static_cast<MYSQL*>(m_pDatabase), serverCharBuffer, userCharBuffer, passwordCharBuffer,
+        m_pDatabase, serverCharBuffer, userCharBuffer, passwordCharBuffer,
         databaseNameCharBuffer, m_iPort, nullptr/*socket*/, connectFlags) != nullptr)
     {
 #if wxUSE_UNICODE
@@ -182,7 +182,7 @@ bool wxMysqlDatabase::Open(const wxString& strDatabase)
                 "CHARACTER_SET_CONNECTION=utf8, "
                 "CHARACTER_SET_RESULTS=utf8;";
 
-        m_pInterface->GetMysqlRealQuery()(static_cast<MYSQL*>(m_pDatabase), sqlStatement, strlen(sqlStatement));
+        m_pInterface->GetMysqlRealQuery()(m_pDatabase, sqlStatement, strlen(sqlStatement));
         const wxCSConv conv(_("UTF-8"));
         SetEncoding(&conv);
 #endif
@@ -190,8 +190,8 @@ bool wxMysqlDatabase::Open(const wxString& strDatabase)
         return true;
     }
 
-    SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
-    SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+    SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
+    SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
     ThrowDatabaseException();
     return false;
 }
@@ -220,7 +220,7 @@ bool wxMysqlDatabase::Close()
     ResetErrorCodes();
     if (m_pDatabase)
     {
-        m_pInterface->GetMysqlClose()(static_cast<MYSQL*>(m_pDatabase));
+        m_pInterface->GetMysqlClose()(m_pDatabase);
         m_pDatabase = nullptr;
     }
     //  m_pInterface->GetMysqlServerEnd()();
@@ -238,7 +238,7 @@ bool wxMysqlDatabase::IsOpen()
 bool wxMysqlDatabase::ChangeDatabase(const wxString& database)
 {
     const char* dbCstr = database.c_str();
-    const int res = m_pInterface->GetMysqlSelectDatabase()(static_cast<MYSQL*>(m_pDatabase), dbCstr);
+    const int res = m_pInterface->GetMysqlSelectDatabase()(m_pDatabase, dbCstr);
     return res == 0;
 }
 
@@ -247,11 +247,11 @@ void wxMysqlDatabase::BeginTransaction()
 {
     ResetErrorCodes();
 
-    const int nReturn = m_pInterface->GetMysqlAutoCommit()(static_cast<MYSQL*>(m_pDatabase), false);
+    const int nReturn = m_pInterface->GetMysqlAutoCommit()(m_pDatabase, false);
     if (nReturn != 0)
     {
-        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
-        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
         ThrowDatabaseException();
     }
 }
@@ -260,18 +260,18 @@ void wxMysqlDatabase::Commit()
 {
     ResetErrorCodes();
 
-    int nReturn = m_pInterface->GetMysqlCommit()(static_cast<MYSQL*>(m_pDatabase));
+    int nReturn = m_pInterface->GetMysqlCommit()(m_pDatabase);
     if (nReturn != 0)
     {
-        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
-        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
         ThrowDatabaseException();
     }
-    nReturn = m_pInterface->GetMysqlAutoCommit()(static_cast<MYSQL*>(m_pDatabase), true);
+    nReturn = m_pInterface->GetMysqlAutoCommit()(m_pDatabase, true);
     if (nReturn != 0)
     {
-        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
-        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
         ThrowDatabaseException();
     }
 }
@@ -280,18 +280,18 @@ void wxMysqlDatabase::RollBack()
 {
     ResetErrorCodes();
 
-    int nReturn = m_pInterface->GetMysqlRollback()(static_cast<MYSQL*>(m_pDatabase));
+    int nReturn = m_pInterface->GetMysqlRollback()(m_pDatabase);
     if (nReturn != 0)
     {
-        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
-        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
         ThrowDatabaseException();
     }
-    nReturn = m_pInterface->GetMysqlAutoCommit()(static_cast<MYSQL*>(m_pDatabase), 1);
+    nReturn = m_pInterface->GetMysqlAutoCommit()(m_pDatabase, 1);
     if (nReturn != 0)
     {
-        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
-        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+        SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
         ThrowDatabaseException();
     }
 }
@@ -315,18 +315,18 @@ int wxMysqlDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
     {
         wxCharBuffer sqlBuffer = ConvertToUnicodeStream(*start);
         //puts(sqlBuffer);
-        const int nReturn = m_pInterface->GetMysqlQuery()(static_cast<MYSQL*>(m_pDatabase), sqlBuffer);
+        const int nReturn = m_pInterface->GetMysqlQuery()(m_pDatabase, sqlBuffer);
         if (nReturn != 0)
         {
-            SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
-            SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+            SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
+            SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
             ThrowDatabaseException();
             return wxDATABASE_QUERY_RESULT_ERROR;
         }
         ++start;
     }
 
-    return m_pInterface->GetMysqlAffectedRows()(static_cast<MYSQL*>(m_pDatabase));
+    return m_pInterface->GetMysqlAffectedRows()(m_pDatabase);
 }
 
 wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQuery)
@@ -340,7 +340,7 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
     for (int i = 0; i < nArraySize; i++)
     {
         const wxString& strCurrentQuery = QueryArray[i];
-        MYSQL_STMT* pMysqlStatement = m_pInterface->GetMysqlStmtInit()(static_cast<MYSQL*>(m_pDatabase));
+        MYSQL_STMT* pMysqlStatement = m_pInterface->GetMysqlStmtInit()(m_pDatabase);
         if (pMysqlStatement != nullptr)
         {
             wxCharBuffer sqlBuffer = ConvertToUnicodeStream(strCurrentQuery);
@@ -364,9 +364,9 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
             }
             else
             {
-                SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
+                SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
                 SetErrorMessage(
-                    ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+                    ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
                 ThrowDatabaseException();
             }
             if (i == nArraySize - 1)
@@ -387,8 +387,8 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
         }
         else
         {
-            SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
-            SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+            SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
+            SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
             ThrowDatabaseException();
             return nullptr;
         }
@@ -412,7 +412,7 @@ wxPreparedStatement* wxMysqlDatabase::PrepareStatement(const wxString& strQuery)
 
     while (start != stop)
     {
-        MYSQL_STMT* pMysqlStatement = m_pInterface->GetMysqlStmtInit()(static_cast<MYSQL*>(m_pDatabase));
+        MYSQL_STMT* pMysqlStatement = m_pInterface->GetMysqlStmtInit()(m_pDatabase);
         if (pMysqlStatement != nullptr)
         {
             wxCharBuffer sqlBuffer = ConvertToUnicodeStream(*start);
@@ -423,16 +423,16 @@ wxPreparedStatement* wxMysqlDatabase::PrepareStatement(const wxString& strQuery)
             }
             else
             {
-                SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
+                SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
                 SetErrorMessage(
-                    ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+                    ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
                 ThrowDatabaseException();
             }
         }
         else
         {
-            SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(static_cast<MYSQL*>(m_pDatabase))));
-            SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(static_cast<MYSQL*>(m_pDatabase))));
+            SetErrorCode(TranslateErrorCode(m_pInterface->GetMysqlErrno()(m_pDatabase)));
+            SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
             ThrowDatabaseException();
             return nullptr;
         }
@@ -607,7 +607,7 @@ wxArrayString wxMysqlDatabase::GetTables()
 {
     wxArrayString returnArray;
 
-    if (m_pInterface->GetMysqlGetServerVersion()(static_cast<MYSQL*>(m_pDatabase)) >= 50010)
+    if (m_pInterface->GetMysqlGetServerVersion()(m_pDatabase) >= 50010)
     {
         wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
@@ -648,7 +648,7 @@ wxArrayString wxMysqlDatabase::GetTables()
     //  This may pick up VIEWS as well as tables unfortunately
     if (returnArray.IsEmpty())
     {
-        MYSQL_RES* pResults = m_pInterface->GetMysqlListTables()(static_cast<MYSQL*>(m_pDatabase), nullptr);
+        MYSQL_RES* pResults = m_pInterface->GetMysqlListTables()(m_pDatabase, nullptr);
         if (pResults != nullptr)
         {
             MYSQL_ROW currentRow = nullptr;
@@ -668,7 +668,7 @@ wxArrayString wxMysqlDatabase::GetViews()
 {
     wxArrayString returnArray;
 
-    if (m_pInterface->GetMysqlGetServerVersion()(static_cast<MYSQL*>(m_pDatabase)) >= 50010)
+    if (m_pInterface->GetMysqlGetServerVersion()(m_pDatabase) >= 50010)
     {
         wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS

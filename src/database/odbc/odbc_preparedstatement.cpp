@@ -54,7 +54,7 @@ void wxOdbcPreparedStatement::Close()
     {
         if ((*start) != nullptr)
         {
-            const SQLRETURN nRet = m_pInterface->GetSQLFreeHandle()(SQL_HANDLE_STMT, (SQLHSTMT)*start);
+            const SQLRETURN nRet = m_pInterface->GetSQLFreeHandle()(SQL_HANDLE_STMT, *start);
             if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
             {
                 InterpretErrorCodes(nRet, *start);
@@ -158,10 +158,10 @@ int wxOdbcPreparedStatement::GetParameterCount()
     while (start != stop)
     {
         SQLSMALLINT num = 0;
-        SQLRETURN nRet = m_pInterface->GetSQLNumParams()(((SQLHSTMT)(*start)), &num);
+        SQLRETURN nRet = m_pInterface->GetSQLNumParams()(*start, &num);
         if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
         {
-            InterpretErrorCodes(nRet, (SQLHSTMT)(*start));
+            InterpretErrorCodes(nRet, *start);
             ThrowDatabaseException();
             return -1;
         }
@@ -184,19 +184,19 @@ int wxOdbcPreparedStatement::RunQuery()
     {
         SQLRETURN nRet = 0;
         // Free any previous statement handles
-        nRet = m_pInterface->GetSQLFreeStmt()((SQLHSTMT)(*start), SQL_CLOSE);
+        nRet = m_pInterface->GetSQLFreeStmt()(*start, SQL_CLOSE);
         if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
         {
-            InterpretErrorCodes(nRet, (SQLHSTMT)(*start));
+            InterpretErrorCodes(nRet, *start);
             ThrowDatabaseException();
             return wxDATABASE_QUERY_RESULT_ERROR;
         }
 
         // Execute the current statement
-        nRet = m_pInterface->GetSQLExecute()((SQLHSTMT)(*start));
+        nRet = m_pInterface->GetSQLExecute()(*start);
         if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO && nRet != SQL_NO_DATA && nRet != SQL_NEED_DATA)
         {
-            InterpretErrorCodes(nRet, (SQLHSTMT)(*start));
+            InterpretErrorCodes(nRet, *start);
             ThrowDatabaseException();
             return wxDATABASE_QUERY_RESULT_ERROR;
         }
@@ -204,7 +204,7 @@ int wxOdbcPreparedStatement::RunQuery()
         if (nRet == SQL_NEED_DATA)
         {
             PTR pParmID;
-            nRet = m_pInterface->GetSQLParamData()((SQLHSTMT)(*start), &pParmID);
+            nRet = m_pInterface->GetSQLParamData()(*start, &pParmID);
             while (nRet == SQL_NEED_DATA)
             {
                 // Find the parameter
@@ -214,30 +214,30 @@ int wxOdbcPreparedStatement::RunQuery()
                     if (pParmID == pParameter->GetDataPtr())
                     {
                         // We found it.  Store the parameter.
-                        nRet = m_pInterface->GetSQLPutData()((SQLHSTMT)(*start), pParmID, pParameter->GetDataLength());
+                        nRet = m_pInterface->GetSQLPutData()(*start, pParmID, pParameter->GetDataLength());
                         if (nRet != SQL_SUCCESS)
                         {
-                            InterpretErrorCodes(nRet, (SQLHSTMT)(*start));
+                            InterpretErrorCodes(nRet, *start);
                             ThrowDatabaseException();
                             return wxDATABASE_QUERY_RESULT_ERROR;
                         }
                         break;
                     }
                 }
-                nRet = m_pInterface->GetSQLParamData()((SQLHSTMT)(*start), &pParmID);
+                nRet = m_pInterface->GetSQLParamData()(*start, &pParmID);
             }
 
             // Check the last return code
             if (nRet != SQL_SUCCESS && nRet != SQL_NO_DATA_FOUND && nRet != SQL_SUCCESS_WITH_INFO)
             {
-                InterpretErrorCodes(nRet, (SQLHSTMT)(*start));
+                InterpretErrorCodes(nRet, *start);
                 ThrowDatabaseException();
                 return wxDATABASE_QUERY_RESULT_ERROR;
             }
         }
 
         // Get the affected record count
-        if (SQL_SUCCESS != m_pInterface->GetSQLRowCount()((SQLHSTMT)(*start), &nRows))
+        if (SQL_SUCCESS != m_pInterface->GetSQLRowCount()(*start, &nRows))
         {
             nRows = wxDATABASE_QUERY_RESULT_ERROR;
         }
@@ -292,7 +292,7 @@ wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults(bool bLogForCl
     }
 
     // Work off the assumption that only the last statement will return result
-    wxDatabaseResultSet* pResultSet = new wxOdbcResultSet(m_pInterface, this, m_bOneTimeStatement, (int)ncol);
+    wxDatabaseResultSet* pResultSet = new wxOdbcResultSet(m_pInterface, this, m_bOneTimeStatement, static_cast<int>(ncol));
     if (bLogForCleanup)
         LogResultSetForCleanup(pResultSet);
     return pResultSet;
@@ -359,7 +359,7 @@ int wxOdbcPreparedStatement::FindStatementAndAdjustPositionIndex(int* pPosition)
             return -1;
         }
 
-        int nParametersInThisStatement = (int)num;
+        int nParametersInThisStatement = static_cast<int>(num);
         if (*pPosition > nParametersInThisStatement)
         {
             *pPosition -= nParametersInThisStatement;
@@ -376,18 +376,17 @@ int wxOdbcPreparedStatement::FindStatementAndAdjustPositionIndex(int* pPosition)
 
 void wxOdbcPreparedStatement::SetParam(int nPosition, wxOdbcParameter* pParameter)
 {
-    // First make sure that there are enough elements in the collection
-    while (m_Parameters.size() < (unsigned int)(nPosition))
+    if (nPosition <= 0)
     {
-        m_Parameters.push_back(nullptr); //EmptyParameter);
+        delete pParameter;
+        return;
     }
-    // Free up any data that is being replaced so the allocated memory isn't lost
-    if (m_Parameters[nPosition - 1] != nullptr)
-    {
-        delete (m_Parameters[nPosition - 1]);
-    }
-    // Now set the new data
-    m_Parameters[nPosition - 1] = pParameter;
+    const auto position = static_cast<size_t>(nPosition);
+    while (m_Parameters.size() < position)
+        m_Parameters.push_back(nullptr);
+
+    delete m_Parameters[position - 1];
+    m_Parameters[position - 1] = pParameter;
 }
 
 void wxOdbcPreparedStatement::InterpretErrorCodes(long WXUNUSED(nCode), SQLHSTMT stmth_ptr)
@@ -397,12 +396,12 @@ void wxOdbcPreparedStatement::InterpretErrorCodes(long WXUNUSED(nCode), SQLHSTMT
     //if ((nCode != SQL_SUCCESS) ) // && (nCode != SQL_SUCCESS_WITH_INFO))
     {
         SQLINTEGER iNativeCode;
-        SQLTCHAR strState[ERR_STATE_LEN];
-        SQLTCHAR strBuffer[ERR_BUFFER_LEN];
+        SQLCHAR strState[ERR_STATE_LEN];
+        SQLCHAR strBuffer[ERR_BUFFER_LEN];
         SQLSMALLINT iMsgLen;
 
-        memset(strState, 0, ERR_STATE_LEN * sizeof(SQLTCHAR));
-        memset(strBuffer, 0, ERR_BUFFER_LEN * sizeof(SQLTCHAR));
+        memset(strState, 0, ERR_STATE_LEN * sizeof(SQLCHAR));
+        memset(strBuffer, 0, ERR_BUFFER_LEN * sizeof(SQLCHAR));
 
         if (stmth_ptr)
             m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_STMT, stmth_ptr, 1, strState, &iNativeCode,
@@ -411,9 +410,8 @@ void wxOdbcPreparedStatement::InterpretErrorCodes(long WXUNUSED(nCode), SQLHSTMT
             m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_DBC, m_sqlHDBC, 1, strState, &iNativeCode,
                                              strBuffer, ERR_BUFFER_LEN, &iMsgLen);
 
-        SetErrorCode((int)iNativeCode);
-        SetErrorMessage(ConvertFromUnicodeStream((char*)strBuffer)); //AML
-        //AML SetErrorMessage(wxString((wxChar*)strBuffer));
+        SetErrorCode(static_cast<int>(iNativeCode));
+        SetErrorMessage(ConvertFromUnicodeStream(reinterpret_cast<const char*>(strBuffer))); //AML
     }
 }
 

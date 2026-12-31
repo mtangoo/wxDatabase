@@ -30,7 +30,7 @@ bool wxOdbcInterface::Init()
     wxString symbol = wxT("SQLAllocHandle");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLAllocHandle = (SQLAllocHandleType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLAllocHandle = reinterpret_cast<SQLAllocHandleType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -40,7 +40,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLSetEnvAttr");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLSetEnvAttr = (SQLSetEnvAttrType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLSetEnvAttr = reinterpret_cast<SQLSetEnvAttrType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -50,7 +50,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLFreeHandle");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLFreeHandle = (SQLFreeHandleType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLFreeHandle = reinterpret_cast<SQLFreeHandleType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -60,7 +60,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLConnect");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLConnect = (SQLConnectType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLConnect = reinterpret_cast<SQLConnectType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -70,7 +70,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLDriverConnect");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLDriverConnect = (SQLDriverConnectType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLDriverConnect = reinterpret_cast<SQLDriverConnectType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -80,7 +80,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLDisconnect");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLDisconnect = (SQLDisconnectType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLDisconnect = reinterpret_cast<SQLDisconnectType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -90,7 +90,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLSetConnectAttr");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLSetConnectAttr = (SQLSetConnectAttrType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLSetConnectAttr = reinterpret_cast<SQLSetConnectAttrType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -100,7 +100,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLEndTran");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLEndTran = (SQLEndTranType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLEndTran = reinterpret_cast<SQLEndTranType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -110,7 +110,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLPrepare");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLPrepare = (SQLPrepareType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLPrepare = reinterpret_cast<SQLPrepareType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -120,7 +120,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLFreeStmt");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLFreeStmt = (SQLFreeStmtType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLFreeStmt = reinterpret_cast<SQLFreeStmtType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -130,7 +130,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLTables");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLTables = (SQLTablesType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLTables = reinterpret_cast<SQLTablesType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -140,7 +140,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLFetch");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLFetch = (SQLFetchType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLFetch = reinterpret_cast<SQLFetchType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -150,7 +150,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLGetData");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLGetData = (SQLGetDataType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLGetData = reinterpret_cast<SQLGetDataType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -160,7 +160,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLColumns");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLColumns = (SQLColumnsType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLColumns = reinterpret_cast<SQLColumnsType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -170,7 +170,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLPrimaryKeys");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLPKColumns = (SQLColumnsType)m_OdbcDLL.GetSymbol(symbol); // AML
+        m_pSQLPKColumns = reinterpret_cast<SQLColumnsType>(m_OdbcDLL.GetSymbol(symbol)); // AML
     }
     else
     {
@@ -180,7 +180,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLGetDiagRec");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLGetDiagRec = (SQLGetDiagRecType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLGetDiagRec = reinterpret_cast<SQLGetDiagRecType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -190,7 +190,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLNumParams");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLNumParams = (SQLNumParamsType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLNumParams = reinterpret_cast<SQLNumParamsType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -200,7 +200,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLExecute");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLExecute = (SQLExecuteType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLExecute = reinterpret_cast<SQLExecuteType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -210,7 +210,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLParamData");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLParamData = (SQLParamDataType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLParamData = reinterpret_cast<SQLParamDataType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -220,7 +220,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLPutData");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLPutData = (SQLPutDataType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLPutData = reinterpret_cast<SQLPutDataType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -230,7 +230,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLRowCount");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLRowCount = (SQLRowCountType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLRowCount = reinterpret_cast<SQLRowCountType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -240,7 +240,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLNumResultCols");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLNumResultCols = (SQLNumResultColsType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLNumResultCols = reinterpret_cast<SQLNumResultColsType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -250,7 +250,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLDescribeParam");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLDescribeParam = (SQLDescribeParamType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLDescribeParam = reinterpret_cast<SQLDescribeParamType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -260,7 +260,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLBindParameter");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLBindParameter = (SQLBindParameterType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLBindParameter = reinterpret_cast<SQLBindParameterType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -270,7 +270,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLColAttributes");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLColAttributes = (SQLColAttributesType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLColAttributes = reinterpret_cast<SQLColAttributesType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -280,7 +280,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLColAttribute");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLColAttribute = (SQLColAttributeType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLColAttribute = reinterpret_cast<SQLColAttributeType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {
@@ -290,7 +290,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLDescribeCol");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLDescribeCol = (SQLDescribeColType)m_OdbcDLL.GetSymbol(symbol);
+        m_pSQLDescribeCol = reinterpret_cast<SQLDescribeColType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {

@@ -182,17 +182,17 @@ bool wxPostgresDatabase::Open()
     }
 
     m_pDatabase = m_pInterface->GetPQsetdbLogin()(pHost, pPort, pOptions, pTty, pDatabase, pUser, pPassword);
-    if (m_pInterface->GetPQstatus()(static_cast<PGconn*>(m_pDatabase)) == CONNECTION_BAD)
+    if (m_pInterface->GetPQstatus()(m_pDatabase) == CONNECTION_BAD)
     {
-        SetErrorCode(TranslateErrorCode(m_pInterface->GetPQstatus()(static_cast<PGconn*>(m_pDatabase))));
-        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetPQerrorMessage()(static_cast<PGconn*>(m_pDatabase))));
+        SetErrorCode(TranslateErrorCode(m_pInterface->GetPQstatus()(m_pDatabase)));
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetPQerrorMessage()(m_pDatabase)));
         ThrowDatabaseException();
         return false;
     }
 
-    m_pInterface->GetPQsetClientEncoding()(static_cast<PGconn*>(m_pDatabase), "UTF-8");
+    m_pInterface->GetPQsetClientEncoding()(m_pDatabase, "UTF-8");
     const wxCSConv conv(m_pInterface->GetPQencodingToChar()(
-        m_pInterface->GetPQclientEncoding()(static_cast<PGconn*>(m_pDatabase))));
+        m_pInterface->GetPQclientEncoding()(m_pDatabase)));
     SetEncoding(&conv);
 
     return true;
@@ -254,7 +254,7 @@ bool wxPostgresDatabase::Close()
 
     if (m_pDatabase)
     {
-        m_pInterface->GetPQfinish()(static_cast<PGconn*>(m_pDatabase));
+        m_pInterface->GetPQfinish()(m_pDatabase);
         m_pDatabase = nullptr;
     }
 
@@ -269,7 +269,7 @@ void wxPostgresDatabase::SetPort(const int nPort)
 bool wxPostgresDatabase::IsOpen()
 {
     return m_pDatabase
-               ? m_pInterface->GetPQstatus()(static_cast<PGconn*>(m_pDatabase)) != CONNECTION_BAD
+               ? m_pInterface->GetPQstatus()(m_pDatabase) != CONNECTION_BAD
                : false;
 }
 
@@ -298,11 +298,11 @@ int wxPostgresDatabase::RunQuery(const wxString& strQuery, bool WXUNUSED(bParseQ
     ResetErrorCodes();
 
     const wxCharBuffer sqlBuffer = ConvertToUnicodeStream(strQuery);
-    PGresult* pResultCode = m_pInterface->GetPQexec()(static_cast<PGconn*>(m_pDatabase), sqlBuffer);
+    PGresult* pResultCode = m_pInterface->GetPQexec()(m_pDatabase, sqlBuffer);
     if (pResultCode == nullptr || m_pInterface->GetPQresultStatus()(pResultCode) != PGRES_COMMAND_OK)
     {
         SetErrorCode(TranslateErrorCode(m_pInterface->GetPQresultStatus()(pResultCode)));
-        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetPQerrorMessage()(static_cast<PGconn*>(m_pDatabase))));
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetPQerrorMessage()(m_pDatabase)));
         m_pInterface->GetPQclear()(pResultCode);
         ThrowDatabaseException();
         return wxDATABASE_QUERY_RESULT_ERROR;
@@ -320,11 +320,11 @@ wxDatabaseResultSet* wxPostgresDatabase::RunQueryWithResults(const wxString& str
     ResetErrorCodes();
 
     const wxCharBuffer sqlBuffer = ConvertToUnicodeStream(strQuery);
-    PGresult* pResultCode = m_pInterface->GetPQexec()(static_cast<PGconn*>(m_pDatabase), sqlBuffer);
+    PGresult* pResultCode = m_pInterface->GetPQexec()(m_pDatabase, sqlBuffer);
     if ((pResultCode == nullptr) || (m_pInterface->GetPQresultStatus()(pResultCode) != PGRES_TUPLES_OK))
     {
-        SetErrorCode(TranslateErrorCode(m_pInterface->GetPQstatus()(static_cast<PGconn*>(m_pDatabase))));
-        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetPQerrorMessage()(static_cast<PGconn*>(m_pDatabase))));
+        SetErrorCode(TranslateErrorCode(m_pInterface->GetPQstatus()(m_pDatabase)));
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetPQerrorMessage()(m_pDatabase)));
         m_pInterface->GetPQclear()(pResultCode);
         ThrowDatabaseException();
         return nullptr;
@@ -342,7 +342,7 @@ wxPreparedStatement* wxPostgresDatabase::PrepareStatement(const wxString& strQue
     ResetErrorCodes();
 
     wxPostgresPreparedStatement* pStatement = wxPostgresPreparedStatement::CreateStatement(
-        m_pInterface, static_cast<PGconn*>(m_pDatabase), strQuery);
+        m_pInterface, m_pDatabase, strQuery);
     LogStatementForCleanup(pStatement);
     return pStatement;
 }
