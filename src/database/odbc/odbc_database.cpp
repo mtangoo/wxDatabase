@@ -26,7 +26,8 @@ wxOdbcDatabase::wxOdbcDatabase() : wxDatabase()
         ThrowDatabaseException();
     }
 
-    nRet = m_pInterface->GetSQLSetEnvAttr()(m_sqlEnvHandle, SQL_ATTR_ODBC_VERSION, reinterpret_cast<SQLPOINTER>(SQL_OV_ODBC3),
+    nRet = m_pInterface->GetSQLSetEnvAttr()(m_sqlEnvHandle, SQL_ATTR_ODBC_VERSION,
+                                            reinterpret_cast<SQLPOINTER>(SQL_OV_ODBC3),
                                             0);
     if (nRet != SQL_SUCCESS)
     {
@@ -84,10 +85,10 @@ bool wxOdbcDatabase::Open()
         wxCharBuffer userCharBuffer = ConvertToUnicodeStream(m_strUser);
         wxCharBuffer passwordCharBuffer = ConvertToUnicodeStream(m_strPassword);
 
-        SQLRETURN nRet;
-        nRet = m_pInterface->GetSQLConnect()(m_sqlHDBC, reinterpret_cast<SQLCHAR*>(dsnCharBuffer.data()),
-                                             SQL_NTS, reinterpret_cast<SQLCHAR*>(userCharBuffer.data()), SQL_NTS,
-                                             reinterpret_cast<SQLCHAR*>(passwordCharBuffer.data()), SQL_NTS);
+        const SQLRETURN nRet = m_pInterface->GetSQLConnect()(
+            m_sqlHDBC, reinterpret_cast<SQLCHAR*>(dsnCharBuffer.data()),
+            SQL_NTS, reinterpret_cast<SQLCHAR*>(userCharBuffer.data()), SQL_NTS,
+            reinterpret_cast<SQLCHAR*>(passwordCharBuffer.data()), SQL_NTS);
         if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
         {
             InterpretErrorCodes(nRet);
@@ -103,17 +104,16 @@ bool wxOdbcDatabase::Open()
 
         wxCharBuffer connectionCharBuffer = ConvertToUnicodeStream(m_strConnection); //AML
 #if wxUSE_GUI
-        SQLRETURN nRet = m_pInterface->GetSQLDriverConnect()(m_sqlHDBC,
-                                                             m_pParent ? reinterpret_cast<SQLHWND>(m_pParent->GetHandle()) : nullptr,
-                                                             reinterpret_cast<SQLCHAR*>(connectionCharBuffer.data()),
-                                                             SQL_NTS, buff,
-                                                             8192, &iLen,
-                                                             m_bPrompt ? SQL_DRIVER_PROMPT : SQL_DRIVER_NOPROMPT);
+        const SQLRETURN nRet = m_pInterface->GetSQLDriverConnect()(
+            m_sqlHDBC,
+            m_pParent ? reinterpret_cast<SQLHWND>(m_pParent->GetHandle()) : nullptr,
+            reinterpret_cast<SQLCHAR*>(connectionCharBuffer.data()),
+            SQL_NTS, buff, 8192, &iLen,
+            m_bPrompt ? SQL_DRIVER_PROMPT : SQL_DRIVER_NOPROMPT);
 #else
-        SQLRETURN nRet = m_pInterface->GetSQLDriverConnect()(m_sqlHDBC, nullptr,
-                                                             reinterpret_cast<SQLCHAR*>(connectionCharBuffer.data()),
-                                                             SQL_NTS, buff,
-                                                             8192, &iLen, SQL_DRIVER_NOPROMPT);
+        const SQLRETURN nRet = m_pInterface->GetSQLDriverConnect()(
+            m_sqlHDBC, nullptr, reinterpret_cast<SQLCHAR*>(connectionCharBuffer.data()),
+            SQL_NTS, buff, 8192, &iLen, SQL_DRIVER_NOPROMPT);
 #endif
 
         if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
@@ -147,7 +147,7 @@ bool wxOdbcDatabase::Open(const wxString& strConnection)
 }
 
 #if wxUSE_GUI
-bool wxOdbcDatabase::Open(const wxString& strConnection, bool bPromptForInfo, wxWindow* parent)
+bool wxOdbcDatabase::Open(const wxString& strConnection, const bool bPromptForInfo, wxWindow* parent)
 {
     m_strConnection = strConnection;
     m_bPrompt = bPromptForInfo;
@@ -183,7 +183,7 @@ bool wxOdbcDatabase::Close()
 
     if (m_bIsConnected)
     {
-        SQLRETURN nRet = m_pInterface->GetSQLDisconnect()(m_sqlHDBC);
+        const SQLRETURN nRet = m_pInterface->GetSQLDisconnect()(m_sqlHDBC);
         if (nRet != SQL_SUCCESS)
         {
             InterpretErrorCodes(nRet);
@@ -205,8 +205,8 @@ void wxOdbcDatabase::BeginTransaction()
 {
     ResetErrorCodes();
 
-    SQLRETURN nRet = m_pInterface->GetSQLSetConnectAttr()(m_sqlHDBC, SQL_ATTR_AUTOCOMMIT,
-                                                          reinterpret_cast<SQLPOINTER>(SQL_AUTOCOMMIT_OFF), 0);
+    const SQLRETURN nRet = m_pInterface->GetSQLSetConnectAttr()(
+        m_sqlHDBC, SQL_ATTR_AUTOCOMMIT, reinterpret_cast<SQLPOINTER>(SQL_AUTOCOMMIT_OFF), 0);
     if (nRet != SQL_SUCCESS)
     {
         InterpretErrorCodes(nRet);
@@ -225,7 +225,8 @@ void wxOdbcDatabase::Commit()
         ThrowDatabaseException();
     }
 
-    nRet = m_pInterface->GetSQLSetConnectAttr()(m_sqlHDBC, SQL_ATTR_AUTOCOMMIT, reinterpret_cast<SQLPOINTER>(SQL_AUTOCOMMIT_ON),
+    nRet = m_pInterface->GetSQLSetConnectAttr()(m_sqlHDBC, SQL_ATTR_AUTOCOMMIT,
+                                                reinterpret_cast<SQLPOINTER>(SQL_AUTOCOMMIT_ON),
                                                 SQL_IS_INTEGER);
     if (nRet != SQL_SUCCESS)
     {
@@ -245,7 +246,8 @@ void wxOdbcDatabase::RollBack()
         ThrowDatabaseException();
     }
 
-    nRet = m_pInterface->GetSQLSetConnectAttr()(m_sqlHDBC, SQL_ATTR_AUTOCOMMIT, reinterpret_cast<SQLPOINTER>(SQL_AUTOCOMMIT_ON),
+    nRet = m_pInterface->GetSQLSetConnectAttr()(m_sqlHDBC, SQL_ATTR_AUTOCOMMIT,
+                                                reinterpret_cast<SQLPOINTER>(SQL_AUTOCOMMIT_ON),
                                                 SQL_IS_INTEGER);
     if (nRet != SQL_SUCCESS)
     {
@@ -258,14 +260,12 @@ int wxOdbcDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 {
     ResetErrorCodes();
 
-    //wxPrintf("Running: '%s'\n", strQuery.c_str());
-    wxOdbcPreparedStatement* pStatement = static_cast<wxOdbcPreparedStatement*>(PrepareStatement(strQuery, bParseQuery));
-
+    auto* pStatement = dynamic_cast<wxOdbcPreparedStatement*>(PrepareStatement(strQuery, bParseQuery));
     if (pStatement)
     {
         try
         {
-            int nRows = pStatement->RunQuery();
+            const int nRows = pStatement->RunQuery();
             wxDELETE(pStatement);
             return nRows;
         }
@@ -278,16 +278,15 @@ int wxOdbcDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
             return wxDATABASE_QUERY_RESULT_ERROR;
         }
     }
-    else
-        return wxDATABASE_QUERY_RESULT_ERROR;
+
+    return wxDATABASE_QUERY_RESULT_ERROR;
 }
 
 wxDatabaseResultSet* wxOdbcDatabase::RunQueryWithResults(const wxString& strQuery)
 {
     ResetErrorCodes();
 
-    wxOdbcPreparedStatement* pStatement = static_cast<wxOdbcPreparedStatement*>(PrepareStatement(strQuery, true));
-
+    auto* pStatement = dynamic_cast<wxOdbcPreparedStatement*>(PrepareStatement(strQuery, true));
     if (pStatement)
     {
         try
@@ -307,8 +306,8 @@ wxDatabaseResultSet* wxOdbcDatabase::RunQueryWithResults(const wxString& strQuer
             return nullptr;
         }
     }
-    else
-        return nullptr;
+
+    return nullptr;
 }
 
 void* wxOdbcDatabase::allocStmth()
@@ -317,12 +316,13 @@ void* wxOdbcDatabase::allocStmth()
 
     SQLHANDLE handle = nullptr;
 
-    SQLRETURN nRet = m_pInterface->GetSQLAllocHandle()(SQL_HANDLE_STMT, m_sqlHDBC, &handle);
+    const SQLRETURN nRet = m_pInterface->GetSQLAllocHandle()(SQL_HANDLE_STMT, m_sqlHDBC, &handle);
     if (nRet != SQL_SUCCESS)
     {
         InterpretErrorCodes(nRet);
         ThrowDatabaseException();
     }
+
     return handle;
 }
 
@@ -343,17 +343,19 @@ wxPreparedStatement* wxOdbcDatabase::PrepareStatement(const wxString& strQuery, 
     else
         QueryArray.push_back(strQuery);
 
-    wxOdbcPreparedStatement* pReturnStatement = new wxOdbcPreparedStatement(
+    auto* pReturnStatement = new wxOdbcPreparedStatement(
         m_pInterface, m_sqlEnvHandle, m_sqlHDBC);
 
     if (pReturnStatement)
         pReturnStatement->SetEncoding(GetEncoding());
 
-    for (unsigned int i = 0; i < (QueryArray.size()); i++)
+    for (const auto& i : QueryArray)
     {
-        wxCharBuffer sqlBuffer = ConvertToUnicodeStream(QueryArray[i]);
-        SQLHSTMT pSqlStatement = allocStmth();
-        SQLRETURN nRet = m_pInterface->GetSQLPrepare()(pSqlStatement, reinterpret_cast<SQLCHAR*>(sqlBuffer.data()), SQL_NTS);
+        wxCharBuffer sqlBuffer = ConvertToUnicodeStream(i);
+        const SQLHSTMT pSqlStatement = allocStmth();
+        const SQLRETURN nRet = m_pInterface->GetSQLPrepare()(
+            pSqlStatement, reinterpret_cast<SQLCHAR*>(sqlBuffer.data()), SQL_NTS);
+
         if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
         {
             InterpretErrorCodes(nRet);
@@ -373,9 +375,9 @@ bool wxOdbcDatabase::TableExists(const wxString& table)
 {
     bool bReturn = false;
     // Use SQLTables
-    SQLHSTMT pStatement = allocStmth();
+    const SQLHSTMT pStatement = allocStmth();
     wxCharBuffer tableBuffer = ConvertToUnicodeStream(table);
-    wxString tableType = _("TABLE");
+    const wxString tableType = _("TABLE");
     wxCharBuffer tableTypeBuffer = ConvertToUnicodeStream(tableType);
     SQLRETURN nRet = m_pInterface->GetSQLTables()(pStatement,
                                                   nullptr, 0,
@@ -404,9 +406,9 @@ bool wxOdbcDatabase::ViewExists(const wxString& view)
 {
     bool bReturn = false;
     // Use SQLTables
-    SQLHSTMT pStatement = allocStmth();
+    const SQLHSTMT pStatement = allocStmth();
     wxCharBuffer viewBuffer = ConvertToUnicodeStream(view);
-    wxString tableType = _("VIEW");
+    const wxString tableType = _("VIEW");
     wxCharBuffer tableTypeBuffer = ConvertToUnicodeStream(tableType);
     SQLRETURN nRet = m_pInterface->GetSQLTables()(pStatement,
                                                   nullptr, 0,
@@ -434,8 +436,8 @@ bool wxOdbcDatabase::ViewExists(const wxString& view)
 wxArrayString wxOdbcDatabase::GetTables()
 {
     wxArrayString returnArray;
-    SQLHSTMT pStatement = allocStmth();
-    wxString tableType = _("TABLE");
+    const SQLHSTMT pStatement = allocStmth();
+    const wxString tableType = _("TABLE");
     wxCharBuffer tableTypeBuffer = ConvertToUnicodeStream(tableType);
     SQLRETURN nRet = m_pInterface->GetSQLTables()(pStatement,
                                                   nullptr, 0,
@@ -454,16 +456,13 @@ wxArrayString wxOdbcDatabase::GetTables()
     nRet = m_pInterface->GetSQLFetch()(pStatement);
     while (nRet == SQL_SUCCESS || nRet == SQL_SUCCESS_WITH_INFO)
     {
-        SQLCHAR buff[8192];
-
-        memset(buff, 0, 8192 * sizeof(SQLCHAR));
-
-        SQLINTEGER col_size = 8192;
+        constexpr SQLINTEGER col_size = 8192;
+        constexpr int nField = 3;
+        SQLCHAR buff[col_size] = {};
         SQLLEN real_size = 0;
-        int nField = 3;
 
-        SQLRETURN nGetDataReturn = m_pInterface->GetSQLGetData()(pStatement, nField, SQL_C_CHAR, buff,
-                                                                 col_size, &real_size);
+        const SQLRETURN nGetDataReturn = m_pInterface->GetSQLGetData()(
+            pStatement, nField, SQL_C_CHAR, buff, col_size, &real_size);
         if (nGetDataReturn != SQL_SUCCESS && nGetDataReturn != SQL_SUCCESS_WITH_INFO)
         {
             InterpretErrorCodes(nRet);
@@ -471,6 +470,7 @@ wxArrayString wxOdbcDatabase::GetTables()
             ThrowDatabaseException();
             return returnArray;
         }
+
         wxString strTable = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff));
         returnArray.Add(strTable);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
@@ -484,8 +484,8 @@ wxArrayString wxOdbcDatabase::GetTables()
 wxArrayString wxOdbcDatabase::GetViews()
 {
     wxArrayString returnArray;
-    SQLHSTMT pStatement = allocStmth();
-    wxString tableType = _("VIEW");
+    const SQLHSTMT pStatement = allocStmth();
+    const wxString tableType = _("VIEW");
     wxCharBuffer tableTypeBuffer = ConvertToUnicodeStream(tableType);
     SQLRETURN nRet = m_pInterface->GetSQLTables()(pStatement,
                                                   nullptr, 0,
@@ -504,16 +504,13 @@ wxArrayString wxOdbcDatabase::GetViews()
     nRet = m_pInterface->GetSQLFetch()(pStatement);
     while (nRet == SQL_SUCCESS || nRet == SQL_SUCCESS_WITH_INFO)
     {
-        SQLCHAR buff[8192];
-
-        memset(buff, 0, 8192 * sizeof(SQLCHAR));
-
-        SQLINTEGER col_size = 8192;
+        constexpr SQLINTEGER col_size = 8192;
+        constexpr int nField = 3;
+        SQLCHAR buff[col_size] = {};
         SQLLEN real_size = 0;
-        int nField = 3;
 
-        SQLRETURN nGetDataReturn = m_pInterface->GetSQLGetData()(pStatement, nField, SQL_C_CHAR, buff,
-                                                                 col_size, &real_size);
+        const SQLRETURN nGetDataReturn = m_pInterface->GetSQLGetData()(
+            pStatement, nField, SQL_C_CHAR, buff, col_size, &real_size);
         if (nGetDataReturn != SQL_SUCCESS && nGetDataReturn != SQL_SUCCESS_WITH_INFO)
         {
             InterpretErrorCodes(nRet);
@@ -521,6 +518,7 @@ wxArrayString wxOdbcDatabase::GetViews()
             ThrowDatabaseException();
             return returnArray;
         }
+
         wxString strView = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff));
         returnArray.Add(strView);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
@@ -535,7 +533,7 @@ wxArrayString wxOdbcDatabase::GetColumns(const wxString& table)
 {
     wxArrayString returnArray;
     // Use SQLColumns
-    SQLHSTMT pStatement = allocStmth();
+    const SQLHSTMT pStatement = allocStmth();
     wxCharBuffer tableBuffer = ConvertToUnicodeStream(table);
     SQLRETURN nRet = m_pInterface->GetSQLColumns()(pStatement,
                                                    nullptr, 0,
@@ -554,16 +552,13 @@ wxArrayString wxOdbcDatabase::GetColumns(const wxString& table)
     nRet = m_pInterface->GetSQLFetch()(pStatement);
     while (nRet == SQL_SUCCESS || nRet == SQL_SUCCESS_WITH_INFO)
     {
-        SQLCHAR buff[8192];
-
-        memset(buff, 0, 8192 * sizeof(SQLCHAR));
-
-        SQLINTEGER col_size = 8192;
+        constexpr SQLINTEGER col_size = 8192;
+        constexpr int nField = 3;
+        SQLCHAR buff[col_size] = {};
         SQLLEN real_size = 0;
-        int nField = 4;
 
-        SQLRETURN nGetDataReturn = m_pInterface->GetSQLGetData()(pStatement, nField, SQL_C_CHAR, buff,
-                                                                 col_size, &real_size);
+        const SQLRETURN nGetDataReturn = m_pInterface->GetSQLGetData()(
+            pStatement, nField, SQL_C_CHAR, buff, col_size, &real_size);
         if (nGetDataReturn != SQL_SUCCESS && nGetDataReturn != SQL_SUCCESS_WITH_INFO)
         {
             InterpretErrorCodes(nRet);
@@ -571,6 +566,7 @@ wxArrayString wxOdbcDatabase::GetColumns(const wxString& table)
             ThrowDatabaseException();
             return returnArray;
         }
+
         wxString strColumn = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff));
         returnArray.Add(strColumn);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
@@ -586,7 +582,7 @@ wxArrayString wxOdbcDatabase::GetPKColumns(const wxString& table)
 {
     wxArrayString returnArray;
     // Use SQLColumns
-    SQLHSTMT pStatement = allocStmth();
+    const SQLHSTMT pStatement = allocStmth();
     wxCharBuffer tableBuffer = ConvertToUnicodeStream(table);
     SQLRETURN nRet = m_pInterface->GetSQLPKColumns()(pStatement,
                                                      nullptr, 0,
@@ -605,16 +601,13 @@ wxArrayString wxOdbcDatabase::GetPKColumns(const wxString& table)
     nRet = m_pInterface->GetSQLFetch()(pStatement);
     while (nRet == SQL_SUCCESS || nRet == SQL_SUCCESS_WITH_INFO)
     {
-        SQLCHAR buff[8192];
-
-        memset(buff, 0, 8192 * sizeof(SQLCHAR));
-
-        SQLINTEGER col_size = 8192;
+        constexpr SQLINTEGER col_size = 8192;
+        constexpr int nField = 3;
+        SQLCHAR buff[col_size] = {};
         SQLLEN real_size = 0;
-        int nField = 4;
 
-        SQLRETURN nGetDataReturn = m_pInterface->GetSQLGetData()(pStatement, nField, SQL_C_CHAR, buff,
-                                                                 col_size, &real_size);
+        const SQLRETURN nGetDataReturn = m_pInterface->GetSQLGetData()(
+            pStatement, nField, SQL_C_CHAR, buff, col_size, &real_size);
         if (nGetDataReturn != SQL_SUCCESS && nGetDataReturn != SQL_SUCCESS_WITH_INFO)
         {
             InterpretErrorCodes(nRet);
@@ -622,6 +615,7 @@ wxArrayString wxOdbcDatabase::GetPKColumns(const wxString& table)
             ThrowDatabaseException();
             return returnArray;
         }
+
         wxString strColumn = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff));
         returnArray.Add(strColumn);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
@@ -632,21 +626,14 @@ wxArrayString wxOdbcDatabase::GetPKColumns(const wxString& table)
     return returnArray;
 }
 
-
-//void wxOdbcDatabase::InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr )
 void wxOdbcDatabase::InterpretErrorCodes(long WXUNUSED(nCode), void* stmth_ptr)
 {
     wxLogDebug(_("wxOdbcDatabase::InterpretErrorCodes()\n"));
 
-    //if ((nCode != SQL_SUCCESS) ) // && (nCode != SQL_SUCCESS_WITH_INFO))
-    //{
+    SQLCHAR strState[ERR_STATE_LEN] = {};
+    SQLCHAR strBuffer[ERR_BUFFER_LEN] = {};
     SQLINTEGER iNativeCode;
-    SQLCHAR strState[ERR_STATE_LEN];
-    SQLCHAR strBuffer[ERR_BUFFER_LEN];
     SQLSMALLINT iMsgLen;
-
-    memset(strState, 0, ERR_STATE_LEN * sizeof(SQLCHAR));
-    memset(strBuffer, 0, ERR_BUFFER_LEN * sizeof(SQLCHAR));
 
     if (stmth_ptr)
         m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_STMT, stmth_ptr, 1, strState, &iNativeCode,
@@ -656,8 +643,7 @@ void wxOdbcDatabase::InterpretErrorCodes(long WXUNUSED(nCode), void* stmth_ptr)
                                          strBuffer, ERR_BUFFER_LEN, &iMsgLen);
 
     SetErrorCode(static_cast<int>(iNativeCode));
-    SetErrorMessage(ConvertFromUnicodeStream(reinterpret_cast<const char*>(strBuffer))); //AML
-    //}
+    SetErrorMessage(ConvertFromUnicodeStream(reinterpret_cast<const char*>(strBuffer)));
 }
 
 bool wxOdbcDatabase::IsAvailable()

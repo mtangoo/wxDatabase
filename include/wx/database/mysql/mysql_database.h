@@ -7,7 +7,6 @@
 class wxMysqlDynamicInterface;
 #endif
 
-
 WX_DECLARE_VOIDPTR_HASH_MAP(void*, PointerLookupMap);
 
 class WXDLLIMPEXP_DATABASE wxMysqlDatabase : public wxDatabase

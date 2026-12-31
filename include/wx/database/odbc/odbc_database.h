@@ -6,7 +6,6 @@ class wxOdbcInterface;
 #define ERR_BUFFER_LEN 1024
 #define ERR_STATE_LEN 10
 
-
 class WXDLLIMPEXP_DATABASE wxOdbcDatabase : public wxDatabase
 {
 public:
@@ -55,9 +54,7 @@ public:
 private:
     virtual wxPreparedStatement* PrepareStatement(const wxString& strQuery, bool bParseQuery);
 
-    //SQLHENV m_sqlEnvHandle;
     void* m_sqlEnvHandle;
-    //SQLHDBC m_sqlHDBC;
     void* m_sqlHDBC;
 
     wxString m_strDSN;
@@ -75,10 +72,8 @@ private:
 
 public:
     // error handling
-    //void InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr = nullptr );
     void InterpretErrorCodes(long nCode, void* stmth_ptr = nullptr);
 
-    //SQLHANDLE allocStmth();
     void* allocStmth();
 };
 
