@@ -48,7 +48,7 @@ wxOdbcDatabase::wxOdbcDatabase(): wxDatabase()
    m_strConnection = wxEmptyString;
 #if wxUSE_GUI
    m_bPrompt = false;
-   m_pParent = NULL;
+   m_pParent = nullptr;
 #endif
 }
 
@@ -109,10 +109,10 @@ bool wxOdbcDatabase::Open( )
      wxCharBuffer connectionCharBuffer = ConvertToUnicodeStream(m_strConnection); //AML
      //AMLvoid* connectionCharBuffer = (void*)m_strConnection.c_str();
 #if wxUSE_GUI
-     SQLRETURN nRet = m_pInterface->GetSQLDriverConnect()((SQLHDBC)m_sqlHDBC, m_pParent ? (SQLHWND)m_pParent->GetHandle() : NULL, (SQLTCHAR*)(const char*)connectionCharBuffer,
+     SQLRETURN nRet = m_pInterface->GetSQLDriverConnect()((SQLHDBC)m_sqlHDBC, m_pParent ? (SQLHWND)m_pParent->GetHandle() : nullptr, (SQLTCHAR*)(const char*)connectionCharBuffer,
          (SQLSMALLINT)m_strConnection.Length(), (SQLTCHAR*)buff, 8192, &iLen, m_bPrompt ? SQL_DRIVER_PROMPT : SQL_DRIVER_NOPROMPT);
 #else
-     SQLRETURN nRet = m_pInterface->GetSQLDriverConnect()((SQLHDBC)m_sqlHDBC, NULL, (SQLTCHAR*)(const char*)connectionCharBuffer,
+     SQLRETURN nRet = m_pInterface->GetSQLDriverConnect()((SQLHDBC)m_sqlHDBC, nullptr, (SQLTCHAR*)(const char*)connectionCharBuffer,
          (SQLSMALLINT)m_strConnection.Length(), (SQLTCHAR*)buff, 8192, &iLen, SQL_DRIVER_NOPROMPT);
 #endif
 
@@ -140,7 +140,7 @@ bool wxOdbcDatabase::Open( const wxString& strConnection )
     m_strConnection = strConnection;
 #if wxUSE_GUI
     m_bPrompt = false;
-    m_pParent = NULL;
+    m_pParent = nullptr;
 #endif
 
     return Open();
@@ -168,7 +168,7 @@ bool wxOdbcDatabase::Open( const wxString& strDSN, const wxString& strUser, cons
     m_strConnection = wxEmptyString;
 #if wxUSE_GUI
     m_bPrompt = false;
-    m_pParent = NULL;
+    m_pParent = nullptr;
 #endif
         
     return Open();
@@ -300,18 +300,18 @@ wxDatabaseResultSet* wxOdbcDatabase::RunQueryWithResults(const wxString& strQuer
        SetErrorMessage(pStatement->GetErrorMessage());
        wxDELETE( pStatement );
        ThrowDatabaseException();
-       return NULL;
+       return nullptr;
      }
    }
    else
-     return NULL;
+     return nullptr;
 }
 
 void* wxOdbcDatabase::allocStmth()
 {
     ResetErrorCodes();
 
-    SQLHANDLE handle = NULL;
+    SQLHANDLE handle = nullptr;
         
     SQLRETURN nRet = m_pInterface->GetSQLAllocHandle()(SQL_HANDLE_STMT, (SQLHDBC)m_sqlHDBC, &handle);
     if ( nRet != SQL_SUCCESS )
@@ -360,7 +360,7 @@ wxPreparedStatement* wxOdbcDatabase::PrepareStatement( const wxString& strQuery,
             InterpretErrorCodes( nRet );
             m_pInterface->GetSQLFreeStmt()(pSqlStatement, SQL_CLOSE);
             ThrowDatabaseException();
-            return NULL;
+            return nullptr;
         }
 
         if ( pSqlStatement )
@@ -380,8 +380,8 @@ bool wxOdbcDatabase::TableExists(const wxString& table)
   wxCharBuffer tableTypeBuffer = ConvertToUnicodeStream(tableType);
   int tableTypeBufferLength = GetEncodedStreamLength(tableType);
   SQLRETURN nRet = m_pInterface->GetSQLTables()(pStatement,
-      NULL, 0,
-      NULL, 0,
+      nullptr, 0,
+      nullptr, 0,
       (SQLTCHAR*)(const char*)tableBuffer, SQL_NTS,
       (SQLTCHAR*)(const char*)tableTypeBuffer, tableTypeBufferLength);
 
@@ -412,8 +412,8 @@ bool wxOdbcDatabase::ViewExists(const wxString& view)
   wxCharBuffer tableTypeBuffer = ConvertToUnicodeStream(tableType);
   int tableTypeBufferLength = GetEncodedStreamLength(tableType);
   SQLRETURN nRet = m_pInterface->GetSQLTables()(pStatement,
-      NULL, 0,
-      NULL, 0,
+      nullptr, 0,
+      nullptr, 0,
       (SQLTCHAR*)(const char*)viewBuffer, SQL_NTS,
       (SQLTCHAR*)(const char*)tableTypeBuffer, tableTypeBufferLength);
 
@@ -442,9 +442,9 @@ wxArrayString wxOdbcDatabase::GetTables()
   wxCharBuffer tableTypeBuffer = ConvertToUnicodeStream(tableType);
   int tableTypeBufferLength = GetEncodedStreamLength(tableType);
   SQLRETURN nRet = m_pInterface->GetSQLTables()(pStatement,
-      NULL, 0,
-      NULL, 0,
-      NULL, 0,
+      nullptr, 0,
+      nullptr, 0,
+      nullptr, 0,
       (SQLTCHAR*)(const char*)tableTypeBuffer, tableTypeBufferLength);
 
   if (nRet != SQL_SUCCESS)
@@ -493,9 +493,9 @@ wxArrayString wxOdbcDatabase::GetViews()
   wxCharBuffer tableTypeBuffer = ConvertToUnicodeStream(tableType);
   int tableTypeBufferLength = GetEncodedStreamLength(tableType);
   SQLRETURN nRet = m_pInterface->GetSQLTables()(pStatement,
-      NULL, 0,
-      NULL, 0,
-      NULL, 0,
+      nullptr, 0,
+      nullptr, 0,
+      nullptr, 0,
       (SQLTCHAR*)(const char*)tableTypeBuffer, tableTypeBufferLength);
 
   if (nRet != SQL_SUCCESS)
@@ -544,10 +544,10 @@ wxArrayString wxOdbcDatabase::GetColumns(const wxString& table)
   wxCharBuffer tableBuffer = ConvertToUnicodeStream(table);
   int tableBufferLength = GetEncodedStreamLength(table);
   SQLRETURN nRet = m_pInterface->GetSQLColumns()(pStatement,
-      NULL, 0,
-      NULL, 0,
+      nullptr, 0,
+      nullptr, 0,
       (SQLTCHAR*)(const char*)tableBuffer, tableBufferLength,
-      NULL, 0);
+      nullptr, 0);
 
   if (nRet != SQL_SUCCESS)
   {
@@ -596,10 +596,10 @@ wxArrayString wxOdbcDatabase::GetPKColumns(const wxString& table)
   wxCharBuffer tableBuffer = ConvertToUnicodeStream(table);
   int tableBufferLength = GetEncodedStreamLength(table);
   SQLRETURN nRet = m_pInterface->GetSQLPKColumns()(pStatement,
-      NULL, 0,
-      NULL, 0,
+      nullptr, 0,
+      nullptr, 0,
       (SQLTCHAR*)(const char*)tableBuffer, tableBufferLength,
-      NULL, 0);
+      nullptr, 0);
 
   if (nRet != SQL_SUCCESS)
   {

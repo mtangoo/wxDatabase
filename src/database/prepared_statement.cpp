@@ -1,11 +1,5 @@
 #include "wx/database/wxprec.h"
 
-// ctor()
-wxPreparedStatement::wxPreparedStatement()
- : wxDatabaseErrorReporter()
-{
-}
-
 // dtor()
 wxPreparedStatement::~wxPreparedStatement()
 {
@@ -16,21 +10,21 @@ wxPreparedStatement::~wxPreparedStatement()
 void wxPreparedStatement::CloseResultSets()
 {
   // Iterate through all of the result sets and close them all
-  StatementResultSetHashSet::iterator start = m_ResultSets.begin();
-  StatementResultSetHashSet::iterator stop = m_ResultSets.end();
+  auto start = m_ResultSets.begin();
+  const auto stop = m_ResultSets.end();
   while (start != stop)
   {
     //wxPrintf(_("Deleting statement result set %d\n"), (*start));
     wxLogDebug(_("ResultSet NOT closed and cleaned up by the wxPreparedStatement dtor"));
     delete (*start);
-    start++;
+    ++start;
   }
   m_ResultSets.clear();
 }
 
 bool wxPreparedStatement::CloseResultSet(wxDatabaseResultSet* pResultSet)
 {
-  if (pResultSet != NULL)
+  if (pResultSet != nullptr)
   {
     // Check if we have this result set in our list
     if (m_ResultSets.find(pResultSet) != m_ResultSets.end())
@@ -45,7 +39,7 @@ bool wxPreparedStatement::CloseResultSet(wxDatabaseResultSet* pResultSet)
   }
   else
   {
-    // Return false on NULL pointer
+    // Return false on nullptr pointer
     return false;
   }
 }

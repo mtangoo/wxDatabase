@@ -41,7 +41,7 @@ public:
 
 private:
   void RetrieveFieldData(int nField);
-  void InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr=NULL );
+  void InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr=nullptr );
   virtual int LookupField(const wxString& strField);
   bool IsBlob(int nField);
   
@@ -52,7 +52,7 @@ private:
   ValuesArray m_fieldValues;
   // List of values that have been retrieved
   IntegerSet m_RetrievedValues;
-  // List of values that are NULL
+  // List of values that are nullptr
   IntegerSet m_NullValues;
 
   bool m_bManageStatement;

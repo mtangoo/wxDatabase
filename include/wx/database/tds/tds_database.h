@@ -83,7 +83,7 @@ public:
 	//AML end
 private:
 	static int TranslateErrorCode(int nCode);
-	void FreeAllocatedResultSets(/*AML start*/status_t* status = NULL/*AML end*/);
+	void FreeAllocatedResultSets(/*AML start*/status_t* status = nullptr/*AML end*/);
 	static void AddTdsLayer(TDSCONTEXT* pContext, wxTdsDatabase* pLayer);
 	static void RemoveTdsLayer(TDSCONTEXT* pContext);
 

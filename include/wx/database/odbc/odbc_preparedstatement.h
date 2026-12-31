@@ -37,11 +37,11 @@ public:
     virtual wxDatabaseResultSet* RunQueryWithResults();
     virtual wxDatabaseResultSet* RunQueryWithResults(bool bLogForCleanup);
 
-    SQLHSTMT GetLastStatement() { return (m_Statements.size() > 0) ? m_Statements[m_Statements.size()-1] : NULL; }
+    SQLHSTMT GetLastStatement() { return (m_Statements.size() > 0) ? m_Statements[m_Statements.size()-1] : nullptr; }
     void SetOneTimer(bool bOneTimer = true) { m_bOneTimeStatement = bOneTimer; }
 
 private:
-    void InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr=NULL );
+    void InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr=nullptr );
     void FreeParameters();
     void BindParameters();
     void SetParam(int nPosition, wxOdbcParameter* pParameter);

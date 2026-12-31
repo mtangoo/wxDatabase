@@ -13,8 +13,8 @@ WX_DEFINE_OBJARRAY(ValuesArray);
 wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface): wxDatabaseResultSet()
 {
     m_pInterface = pInterface;
-    m_pStatement = NULL;
-    m_pOdbcStatement = NULL;
+    m_pStatement = nullptr;
+    m_pOdbcStatement = nullptr;
     m_bManageStatement = false;
 }
 
@@ -73,7 +73,7 @@ void wxOdbcResultSet::Close()
 
     if (m_bManageStatement)
     {
-        if (m_pStatement != NULL)
+        if (m_pStatement != nullptr)
         {
             //m_pStatement->Close();
             wxDELETE(m_pStatement);
@@ -89,7 +89,7 @@ bool wxOdbcResultSet::Next()
 
     m_BlobMap.clear();
 
-    if (m_pOdbcStatement == NULL)
+    if (m_pOdbcStatement == nullptr)
         m_pOdbcStatement = m_pStatement->GetLastStatement();
 
     long nReturn = m_pInterface->GetSQLFetch()( m_pOdbcStatement );
@@ -143,7 +143,7 @@ bool wxOdbcResultSet::IsFieldNull(int nField)
   {
     wxMemoryBuffer buffer;
     void* pBlob = GetResultBlob(nField, buffer);
-    if (pBlob == NULL)
+    if (pBlob == nullptr)
       m_NullValues.insert(nField);
   }
 
@@ -188,7 +188,7 @@ void wxOdbcResultSet::RetrieveFieldData(int nField)
       SQLRETURN rc;
       SQLSMALLINT buflen;
       unsigned long int colType;
-      rc = m_pInterface->GetSQLColAttribute()(m_pOdbcStatement, nField, SQL_DESC_TYPE, NULL, 0,
+      rc = m_pInterface->GetSQLColAttribute()(m_pOdbcStatement, nField, SQL_DESC_TYPE, nullptr, 0,
         &buflen, &colType);
 
       if (SQL_FLOAT == colType || SQL_DOUBLE == colType)
@@ -204,7 +204,7 @@ void wxOdbcResultSet::RetrieveFieldData(int nField)
         }
         // Mark this field as retrieved
         m_RetrievedValues.insert(nField);
-        // Record whether this field is NULL
+        // Record whether this field is nullptr
         if (sqlPtr == SQL_NULL_DATA)
         {
           m_NullValues.insert(nField);
@@ -231,7 +231,7 @@ void wxOdbcResultSet::RetrieveFieldData(int nField)
         }
         // Mark this field as retrieved
         m_RetrievedValues.insert(nField);
-        // Record whether this field is NULL
+        // Record whether this field is nullptr
         if (sqlPtr == SQL_NULL_DATA)
         {
           m_NullValues.insert(nField);
@@ -249,7 +249,7 @@ void wxOdbcResultSet::RetrieveFieldData(int nField)
       }
       else
       {
-        if (m_pOdbcStatement == NULL)
+        if (m_pOdbcStatement == nullptr)
             m_pOdbcStatement = m_pStatement->GetLastStatement();
 
         // Decode only after joining chunks, since a UTF-8 character can span two reads.
@@ -364,11 +364,11 @@ void* wxOdbcResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 {
     if (m_BlobMap.find(nField) == m_BlobMap.end())
     {
-      if (m_pOdbcStatement == NULL)
+      if (m_pOdbcStatement == nullptr)
           m_pOdbcStatement = m_pStatement->GetLastStatement();
 
       if (m_NullValues.find(nField) != m_NullValues.end())
-        return NULL;
+        return nullptr;
 
       SQLINTEGER iLength = 8192;
       SQLLEN iSize = 0;
@@ -381,11 +381,11 @@ void* wxOdbcResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 
       // Mark this field as retrieved
       m_RetrievedValues.insert(nField);
-      // Record whether this field is NULL
+      // Record whether this field is nullptr
       if (iSize == SQL_NULL_DATA)
       {
         m_NullValues.insert(nField);
-        return NULL;
+        return nullptr;
       }
 
       nReturn = m_pInterface->GetSQLGetData()( m_pOdbcStatement, nField, SQL_C_BINARY, &buff, iLength, &iSize );
@@ -396,7 +396,7 @@ void* wxOdbcResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
           ThrowDatabaseException();
       }
 
-      // NULL data
+      // nullptr data
       if (iSize < 0)
       {
         wxMemoryBuffer tempBuffer(0);
@@ -406,7 +406,7 @@ void* wxOdbcResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 
         // Add null blobs to the map as well
         m_BlobMap[nField] = tempBuffer;
-        return NULL;
+        return nullptr;
       }
 
       size_t dataLength = (iLength < iSize) ? iLength : iSize;
@@ -452,7 +452,7 @@ void* wxOdbcResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
         tempBuffer.SetDataLen(0);
         tempBuffer.SetBufSize(0);
         Buffer = tempBuffer;
-        return NULL;
+        return nullptr;
       }
       else
       {

@@ -33,7 +33,7 @@ wxDatabaseConfig::wxDatabaseConfig
  ) 
  : wxConfigBase(appName, vendorName), 
  m_viewName(viewName), 
- m_pDatabase(NULL),
+ m_pDatabase(nullptr),
  m_self(wx_const_cast(wxDatabaseConfig*, this))
 {
 	wxStringInputStream inStream(settingsConf);
@@ -53,7 +53,7 @@ wxDatabaseConfig::wxDatabaseConfig
  ) 
  : wxConfigBase(), 
  m_viewName(viewName), 
- m_pDatabase(NULL),
+ m_pDatabase(nullptr),
  m_self(wx_const_cast(wxDatabaseConfig*, this))
 { 
 	wxString warning(" configuration stream");
@@ -122,7 +122,7 @@ void wxDatabaseConfig::SetPath(const wxString& strPath)
 bool wxDatabaseConfig::GetFirstGroup(wxString& str, long& lIndex) const 
 { 
 	m_self->m_groups.clear();
-	m_self->GetChildren(m_self->m_entry, &m_self->m_groups, NULL);
+	m_self->GetChildren(m_self->m_entry, &m_self->m_groups, nullptr);
 	lIndex = 0; 
 	return m_groups.size() == 0 ? false : GetNextGroup(str, lIndex); 
 } 
@@ -137,7 +137,7 @@ bool wxDatabaseConfig::GetNextGroup(wxString& str, long& lIndex) const
 bool wxDatabaseConfig::GetFirstEntry(wxString& str, long& lIndex) const 
 { 
 	m_self->m_entries.clear();
-	m_self->GetChildren(m_self->m_entry, NULL, &m_self->m_entries);
+	m_self->GetChildren(m_self->m_entry, nullptr, &m_self->m_entries);
 	lIndex = 0; 
 	return m_entries.size() == 0 ? false : GetNextEntry(str, lIndex); 
 } 
@@ -160,12 +160,12 @@ void wxDatabaseConfig::GetChildren(dbentry& parent, dbentries* groups, dbentries
 		if (!recursive && wxStrchr(localpath, wxCONFIG_PATH_SEPARATOR)) continue;
 		if (it->isgroup)
 		{
-			if (groups == NULL) continue;
+			if (groups == nullptr) continue;
 			groups->push_back(*it);
 		}
 		else
 		{
-			if (entries == NULL) continue;
+			if (entries == nullptr) continue;
 			entries->push_back(*it);
 		}
 	}
@@ -174,14 +174,14 @@ void wxDatabaseConfig::GetChildren(dbentry& parent, dbentries* groups, dbentries
 size_t wxDatabaseConfig::GetNumberOfEntries(bool bRecursive) const 
 { 
 	dbentries entries;
-	m_self->GetChildren(m_self->m_entry, NULL, &entries, bRecursive);
+	m_self->GetChildren(m_self->m_entry, nullptr, &entries, bRecursive);
 	return entries.size();
 } 
 
 size_t wxDatabaseConfig::GetNumberOfGroups(bool bRecursive) const 
 { 
 	dbentries groups;
-	m_self->GetChildren(m_self->m_entry, &groups, NULL, bRecursive);
+	m_self->GetChildren(m_self->m_entry, &groups, nullptr, bRecursive);
 	return groups.size();
 } 
 
@@ -252,7 +252,7 @@ bool wxDatabaseConfig::AddEntry(dbentry& parent, const wxString& name, const wxS
 
 	m_pStatementSqlAddEntry->SetParamInt(1, parent.id);
 	m_pStatementSqlAddEntry->SetParamString(2, name);
-	if (value == NULL)
+	if (value == nullptr)
 	{
 		m_pStatementSqlAddEntry->SetParamNull(3);
 	}
@@ -316,7 +316,7 @@ bool wxDatabaseConfig::DeleteEntry(const wxString& key, bool bGroupIfEmptyAlso)
 	}
 
 	entries.clear();
-	m_self->GetChildren(parent, NULL, &entries);
+	m_self->GetChildren(parent, nullptr, &entries);
 
 	if (bGroupIfEmptyAlso && entries.size() == 0)
 	{
@@ -408,7 +408,7 @@ bool wxDatabaseConfig::DoWriteLong(const wxString& key, long lValue)
 #if wxCHECK_VERSION(2,9,0) && wxUSE_BASE64
 bool wxDatabaseConfig::DoReadBinary(const wxString& key, wxMemoryBuffer* buf) const
 {
-	wxCHECK_MSG(buf, false, wxT("NULL buffer"));
+	wxCHECK_MSG(buf, false, wxT("nullptr buffer"));
 
 	wxString str;
 	if (!Read(key, &str)) return false;
@@ -488,8 +488,8 @@ bool wxDatabaseConfig::LoadStream(wxInputStream& inStream, wxString* err)
 		"AND NOT EXISTS (SELECT * FROM sys.objects WHERE type IN ('U') AND name = '" << tablename_path << "') EXECUTE('"
 		"CREATE TABLE " << tablename_path <<
 		"("
-		"pid INT NOT NULL,"
-		"id  INT NOT NULL,"
+		"pid INT NOT nullptr,"
+		"id  INT NOT nullptr,"
 		"PRIMARY KEY (pid, id),"
 		"FOREIGN KEY (pid) REFERENCES " << tablename_entry << "(id),"
 		"FOREIGN KEY (id)  REFERENCES " << tablename_entry << "(id)"
@@ -502,8 +502,8 @@ bool wxDatabaseConfig::LoadStream(wxInputStream& inStream, wxString* err)
 		"CREATE TABLE " << tablename_entry <<
 		"("
 		"id INT IDENTITY PRIMARY KEY,"
-		"name VARCHAR(255) NOT NULL,"
-		"value VARCHAR(255) NULL"
+		"name VARCHAR(255) NOT nullptr,"
+		"value VARCHAR(255) nullptr"
 		")"
 		"')"
 		;
@@ -548,7 +548,7 @@ bool wxDatabaseConfig::LoadStream(wxInputStream& inStream, wxString* err)
 		"BEGIN\n"
 		"\tUPDATE " << tablename_entry <<" SET\n"
 		"\t\t" << tablename_entry <<".name = i.name,\n"
-		"\t\t" << tablename_entry <<".value = CASE WHEN " << tablename_entry <<".value IS NULL THEN NULL ELSE i.value END\n"
+		"\t\t" << tablename_entry <<".value = CASE WHEN " << tablename_entry <<".value IS nullptr THEN nullptr ELSE i.value END\n"
 		"\tFROM\n"
 		"\t\tinserted i\n"
 		"\tWHERE\n"
@@ -577,7 +577,7 @@ bool wxDatabaseConfig::LoadStream(wxInputStream& inStream, wxString* err)
 		;
 
 	m_pDatabase = wxDatabase::GetDatabase(config, err);
-	if (m_pDatabase == NULL)
+	if (m_pDatabase == nullptr)
 	{
 		if (err) err->Append("cannot establish database connection from"); 
 		return false;
@@ -624,7 +624,7 @@ bool wxDatabaseConfig::LoadStream(wxInputStream& inStream, wxString* err)
 			"\t\tGROUP BY\n"
 			"\t\t\tic.id\n"
 			"\t)) AS [path],\n"
-			"\tCASE WHEN e.value IS NULL THEN 1 ELSE 0 END AS [isgroup]\n"
+			"\tCASE WHEN e.value IS nullptr THEN 1 ELSE 0 END AS [isgroup]\n"
 			"FROM\n"
 			"\t" << tablename_path <<" c\n"
 			"\tJOIN " << tablename_entry <<" e ON e.id = c.id\n"
@@ -674,7 +674,7 @@ bool wxDatabaseConfig::LoadStream(wxInputStream& inStream, wxString* err)
 			"\t\t\tp.id = c.pid\n"
 			"\t\tFOR XML PATH('''')\n"
 			"\t)) AS [path],\n"
-			"\tCASE WHEN e.value IS NULL THEN 1 ELSE 0 END AS [isgroup]\n"
+			"\tCASE WHEN e.value IS nullptr THEN 1 ELSE 0 END AS [isgroup]\n"
 			"FROM\n"
 			"\t" << tablename_path <<" c\n"
 			"\tJOIN " << tablename_entry <<" e ON e.id = c.id\n"
@@ -718,7 +718,7 @@ wxPreparedStatement* wxDatabaseConfig::ExecuteStatement(wxPreparedStatement* pSt
 	try
 	{
 #endif
-		if (pEntries == NULL)
+		if (pEntries == nullptr)
 		{
 			pStatement->RunQuery();
 			m_self->DatabaseErrorCheck(pStatement);

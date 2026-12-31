@@ -9,7 +9,7 @@
 wxSqliteDatabase::wxSqliteDatabase()
  : wxDatabase()
 {
-  m_pDatabase = NULL; //&m_Database; //new sqlite3;
+  m_pDatabase = nullptr; //&m_Database; //new sqlite3;
   wxCSConv conv(_("UTF-8"));
   SetEncoding(&conv);
 }
@@ -17,7 +17,7 @@ wxSqliteDatabase::wxSqliteDatabase()
 wxSqliteDatabase::wxSqliteDatabase(const wxString& strDatabase, bool mustExist /*= false*/)
  : wxDatabase()
 {
-  m_pDatabase = NULL; //new sqlite3;
+  m_pDatabase = nullptr; //new sqlite3;
   wxCSConv conv(_("UTF-8"));
   SetEncoding(&conv);
   Open(strDatabase, mustExist);
@@ -49,7 +49,7 @@ bool wxSqliteDatabase::Open(const wxString& strDatabase)
 {
   ResetErrorCodes();
 
-  //if (m_pDatabase == NULL)
+  //if (m_pDatabase == nullptr)
   //  m_pDatabase = new sqlite3;
 
   wxCharBuffer databaseNameBuffer = ConvertToUnicodeStream(strDatabase);
@@ -74,7 +74,7 @@ bool wxSqliteDatabase::Close()
   CloseResultSets();
   CloseStatements();
 
-  if (m_pDatabase != NULL)
+  if (m_pDatabase != nullptr)
   {
     int nReturn = sqlite3_close((sqlite3*)m_pDatabase);
     if (nReturn != SQLITE_OK)
@@ -84,7 +84,7 @@ bool wxSqliteDatabase::Close()
       ThrowDatabaseException();
       return false;
     }
-    m_pDatabase = NULL;
+    m_pDatabase = nullptr;
   }
 
   return true;
@@ -92,7 +92,7 @@ bool wxSqliteDatabase::Close()
 
 bool wxSqliteDatabase::IsOpen()
 {
-  return (m_pDatabase != NULL);
+  return (m_pDatabase != nullptr);
 }
 
 void wxSqliteDatabase::BeginTransaction()
@@ -118,7 +118,7 @@ int wxSqliteDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 {
   ResetErrorCodes();
 
-  if (m_pDatabase == NULL)
+  if (m_pDatabase == nullptr)
     return false;
 
   wxArrayString QueryArray;
@@ -132,12 +132,12 @@ int wxSqliteDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 
   while (start != stop)
   {
-    char* szErrorMessage = NULL;
+    char* szErrorMessage = nullptr;
     wxString strErrorMessage = wxT("");
     wxCharBuffer sqlBuffer = ConvertToUnicodeStream(*start);
     int nReturn = sqlite3_exec((sqlite3*)m_pDatabase, sqlBuffer, 0, 0, &szErrorMessage);
   
-    if (szErrorMessage != NULL)
+    if (szErrorMessage != nullptr)
     {
       strErrorMessage = ConvertFromUnicodeStream(szErrorMessage);
       sqlite3_free(szErrorMessage);
@@ -160,23 +160,23 @@ wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQu
 {
   ResetErrorCodes();
 
-  if (m_pDatabase != NULL)
+  if (m_pDatabase != nullptr)
   {
     wxArrayString QueryArray = ParseQueries(strQuery);
      
     for (unsigned int i=0; i<(QueryArray.size()-1); i++)
     {
-      char* szErrorMessage = NULL;
+      char* szErrorMessage = nullptr;
       wxString strErrorMessage = wxT("");
       wxCharBuffer sqlBuffer = ConvertToUnicodeStream(QueryArray[i]);
       int nReturn = sqlite3_exec((sqlite3*)m_pDatabase, sqlBuffer, 0, 0, &szErrorMessage);
   
-      if (szErrorMessage != NULL)
+      if (szErrorMessage != nullptr)
       {
         SetErrorCode(wxSqliteDatabase::TranslateErrorCode(sqlite3_errcode((sqlite3*)m_pDatabase)));
         strErrorMessage = ConvertFromUnicodeStream(szErrorMessage);
         sqlite3_free(szErrorMessage);
-        return NULL;
+        return nullptr;
       }
 
       if (nReturn != SQLITE_OK)
@@ -184,7 +184,7 @@ wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQu
         SetErrorCode(wxSqliteDatabase::TranslateErrorCode(sqlite3_errcode((sqlite3*)m_pDatabase)));
         SetErrorMessage(strErrorMessage);
         ThrowDatabaseException();
-        return NULL;
+        return nullptr;
       }
     }
 
@@ -199,7 +199,7 @@ wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQu
   }
   else
   {
-    return NULL;
+    return nullptr;
   }
 }
 
@@ -212,7 +212,7 @@ wxPreparedStatement* wxSqliteDatabase::PrepareStatement(const wxString& strQuery
 {
   ResetErrorCodes();
 
-  if (m_pDatabase != NULL)
+  if (m_pDatabase != nullptr)
   {
     wxSqlitePreparedStatement* pReturnStatement = new wxSqlitePreparedStatement((sqlite3*)m_pDatabase);
     if (pReturnStatement)
@@ -252,7 +252,7 @@ wxPreparedStatement* wxSqliteDatabase::PrepareStatement(const wxString& strQuery
           SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg((sqlite3*)m_pDatabase)));
           wxDELETE(pReturnStatement);
           ThrowDatabaseException();
-          return NULL;
+          return nullptr;
         }
         pReturnStatement->AddPreparedStatement(pStatement);
 
@@ -271,7 +271,7 @@ wxPreparedStatement* wxSqliteDatabase::PrepareStatement(const wxString& strQuery
   }
   else
   {
-    return NULL;
+    return nullptr;
   }
 }
 
@@ -281,8 +281,8 @@ bool wxSqliteDatabase::TableExists(const wxString& table)
   bool bReturn = false;
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxPreparedStatement* pStatement = NULL;
-  wxDatabaseResultSet* pResult = NULL;
+  wxPreparedStatement* pStatement = nullptr;
+  wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -309,32 +309,32 @@ bool wxSqliteDatabase::TableExists(const wxString& table)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
-    if (pStatement != NULL)
+    if (pStatement != nullptr)
     {
       CloseStatement(pStatement);
-      pStatement = NULL;
+      pStatement = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
-  if (pStatement != NULL)
+  if (pStatement != nullptr)
   {
     CloseStatement(pStatement);
-    pStatement = NULL;
+    pStatement = nullptr;
   }
 
   return bReturn;
@@ -346,8 +346,8 @@ bool wxSqliteDatabase::ViewExists(const wxString& view)
   bool bReturn = false;
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxPreparedStatement* pStatement = NULL;
-  wxDatabaseResultSet* pResult = NULL;
+  wxPreparedStatement* pStatement = nullptr;
+  wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -374,32 +374,32 @@ bool wxSqliteDatabase::ViewExists(const wxString& view)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
-    if (pStatement != NULL)
+    if (pStatement != nullptr)
     {
       CloseStatement(pStatement);
-      pStatement = NULL;
+      pStatement = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
-  if (pStatement != NULL)
+  if (pStatement != nullptr)
   {
     CloseStatement(pStatement);
-    pStatement = NULL;
+    pStatement = nullptr;
   }
 
   return bReturn;
@@ -409,7 +409,7 @@ wxArrayString wxSqliteDatabase::GetTables()
 {
   wxArrayString returnArray;
 
-  wxDatabaseResultSet* pResult = NULL;
+  wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
   try
   {
@@ -425,20 +425,20 @@ wxArrayString wxSqliteDatabase::GetTables()
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
   return returnArray;
@@ -448,7 +448,7 @@ wxArrayString wxSqliteDatabase::GetViews()
 {
   wxArrayString returnArray;
 
-  wxDatabaseResultSet* pResult = NULL;
+  wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
   try
   {
@@ -464,20 +464,20 @@ wxArrayString wxSqliteDatabase::GetViews()
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
   return returnArray;
@@ -489,8 +489,8 @@ wxArrayString wxSqliteDatabase::GetColumns(const wxString& table)
 
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxDatabaseResultSet* pResult = NULL;
-  wxResultSetMetaData* pMetaData = NULL;
+  wxDatabaseResultSet* pResult = nullptr;
+  wxResultSetMetaData* pMetaData = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -512,32 +512,32 @@ wxArrayString wxSqliteDatabase::GetColumns(const wxString& table)
   }
   catch (wxDatabaseException& e)
   {
-    if (pMetaData != NULL)
+    if (pMetaData != nullptr)
     {
       pResult->CloseMetaData(pMetaData);
-      pMetaData = NULL;
+      pMetaData = nullptr;
     }
 
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pMetaData != NULL)
+  if (pMetaData != nullptr)
   {
     pResult->CloseMetaData(pMetaData);
-    pMetaData = NULL;
+    pMetaData = nullptr;
   }
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
   return returnArray;
@@ -550,8 +550,8 @@ wxArrayString wxSqliteDatabase::GetPKColumns(const wxString& table)
 
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxDatabaseResultSet* pResult = NULL;
-  wxResultSetMetaData* pMetaData = NULL;
+  wxDatabaseResultSet* pResult = nullptr;
+  wxResultSetMetaData* pMetaData = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -572,32 +572,32 @@ wxArrayString wxSqliteDatabase::GetPKColumns(const wxString& table)
   }
   catch (wxDatabaseException& e)
   {
-    if (pMetaData != NULL)
+    if (pMetaData != nullptr)
     {
       pResult->CloseMetaData(pMetaData);
-      pMetaData = NULL;
+      pMetaData = nullptr;
     }
 
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pMetaData != NULL)
+  if (pMetaData != nullptr)
   {
     pResult->CloseMetaData(pMetaData);
-    pMetaData = NULL;
+    pMetaData = nullptr;
   }
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
   return returnArray;

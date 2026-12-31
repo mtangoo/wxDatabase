@@ -9,7 +9,7 @@ class WXDLLIMPEXP_DATABASE wxPreparedStatement : public wxDatabaseErrorReporter,
 {
 public:
   /// Constructor
-  wxPreparedStatement();
+  wxPreparedStatement() = default;
 
   /// Destructor
   virtual ~wxPreparedStatement();
@@ -24,7 +24,7 @@ public:
   virtual void SetParamDouble(int nPosition, double dblValue) = 0;
   /// Set the parameter at the 1-based position to a wxString value
   virtual void SetParamString(int nPosition, const wxString& strValue) = 0;
-  /// Set the parameter at the 1-based position to a NULL  value
+  /// Set the parameter at the 1-based position to a nullptr  value
   virtual void SetParamNull(int nPosition) = 0;
   /// Set the parameter at the 1-based position to a Blob value
   virtual void SetParamBlob(int nPosition, const wxMemoryBuffer& buffer);

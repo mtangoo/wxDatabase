@@ -82,13 +82,13 @@ long* wxOdbcParameter::GetDataLengthPointer()
   }
   else
   {
-    return NULL;
+    return nullptr;
   }
 }
 
 void* wxOdbcParameter::GetDataPtr()
 {
-  const void *pReturn = NULL;
+  const void *pReturn = nullptr;
   
   switch (m_nParameterType)
   {
@@ -114,10 +114,10 @@ void* wxOdbcParameter::GetDataPtr()
       pReturn = m_BufferValue.GetData();
       break;
     case wxOdbcParameter::PARAM_NULL:
-      pReturn = NULL;
+      pReturn = nullptr;
       break;
     default:
-      pReturn = NULL;
+      pReturn = nullptr;
       break;
   };
   return (void*)pReturn;

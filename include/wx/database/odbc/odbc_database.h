@@ -23,7 +23,7 @@ public:
   virtual bool Open(const wxString& strConnection);
   virtual bool Open(const wxString& strDSN, const wxString& strUser, const wxString& strPassword);
 #if wxUSE_GUI
-  virtual bool Open(const wxString& strConnection, bool bPromptForInfo, wxWindow* parent = NULL);
+  virtual bool Open(const wxString& strConnection, bool bPromptForInfo, wxWindow* parent = nullptr);
 #endif
 
   // close database  
@@ -78,8 +78,8 @@ private:
 public:
 
   // error handling
-  //void InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr = NULL );
-  void InterpretErrorCodes( long nCode, void* stmth_ptr = NULL );
+  //void InterpretErrorCodes( long nCode, SQLHSTMT stmth_ptr = nullptr );
+  void InterpretErrorCodes( long nCode, void* stmth_ptr = nullptr );
 
   //SQLHANDLE allocStmth();
   void* allocStmth();

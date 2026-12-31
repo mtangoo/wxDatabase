@@ -18,7 +18,7 @@ class wxMysqlPreparedStatementParameter : public wxDatabaseErrorReporter, public
 {
 public:
   // ctor
-  wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind);  // Default to NULL
+  wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind);  // Default to nullptr
   wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, const wxString& strValue);
   wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, int nValue);
   wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, double dblValue);

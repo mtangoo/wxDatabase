@@ -7,7 +7,7 @@ TdsContextToDatabaseLayerMap wxTdsDatabase::m_ContextLookupMap;
 //AML start
 static int tsql_handle_common(const TDSCONTEXT * pContext, TDSSOCKET * WXUNUSED(pTdsSocket), TDSMESSAGE * pMessage, bool error)
 {
-	if (pMessage != NULL && pMessage->msgno != 5701 && pMessage->msgno != 5703)
+	if (pMessage != nullptr && pMessage->msgno != 5701 && pMessage->msgno != 5703)
 	{
 		char message[1024];
 		snprintf(message, sizeof(message), "%s %d, Level %d, State %d, Server %s, Line %d\n%s",
@@ -15,7 +15,7 @@ static int tsql_handle_common(const TDSCONTEXT * pContext, TDSSOCKET * WXUNUSED(
 			pMessage->server ? pMessage->server : "", pMessage->line_number,
 			pMessage->message ? pMessage->message : "");
 		wxTdsDatabase* pLayer = wxTdsDatabase::LookupTdsLayer(pContext);
-		if (pLayer == NULL)
+		if (pLayer == nullptr)
 		{
 			fprintf(stderr, "%s\n", message);
 		}
@@ -36,7 +36,7 @@ static int tsql_handle_message(const TDSCONTEXT * pContext, TDSSOCKET * pTdsSock
 	if (pMessage->msgno != 5701 && pMessage->msgno != 5703 && pMessage->msgno != 20018)
 	{
 		wxTdsDatabase* pLayer = wxTdsDatabase::LookupTdsLayer(pContext);
-		if (pLayer != NULL)
+		if (pLayer != nullptr)
 		{
 			pLayer->SetError(pMessage->msgno, wxDatabaseStringConverter::ConvertFromUnicodeStream(pMessage->message, "UTF-8"));
 		}
@@ -63,7 +63,7 @@ static int tsql_handle_error(const TDSCONTEXT * pContext, TDSSOCKET * pTdsSocket
 	if (pMessage->msgno != 5701 && pMessage->msgno != 5703 && pMessage->msgno != 20018)
 	{
 		wxTdsDatabase* pLayer = wxTdsDatabase::LookupTdsLayer(pContext);
-		if (pLayer != NULL)
+		if (pLayer != nullptr)
 		{
 			pLayer->SetError(pMessage->msgno, wxDatabaseStringConverter::ConvertFromUnicodeStream(pMessage->message, "UTF-8"));
 		}
@@ -102,9 +102,9 @@ wxString RemoveLastSemiColon(const wxString& strvalue)
 wxTdsDatabase::wxTdsDatabase()
 : wxDatabase()
 {
-	m_pDatabase = NULL;
-	m_pLogin = NULL;
-	m_pContext = NULL;
+	m_pDatabase = nullptr;
+	m_pLogin = nullptr;
+	m_pContext = nullptr;
 	m_nTdsVersion = TDS_80;
 	wxCSConv conv(_("UTF-8"));
 	SetEncoding(&conv);
@@ -113,9 +113,9 @@ wxTdsDatabase::wxTdsDatabase()
 wxTdsDatabase::wxTdsDatabase(const wxString& strFreeTDS, const wxString& strServer, const wxString& strDatabase, const wxString& strUser, const wxString& strPassword, int nTdsVersion)
 : wxDatabase()
 {
-	m_pDatabase = NULL;
-	m_pLogin = NULL;
-	m_pContext = NULL;
+	m_pDatabase = nullptr;
+	m_pLogin = nullptr;
+	m_pContext = nullptr;
 	wxCSConv conv(_("UTF-8"));
 	SetEncoding(&conv);
 	m_strFreeTDS = strFreeTDS;
@@ -161,17 +161,17 @@ bool wxTdsDatabase::Open(const wxString& strDatabase)
 bool wxTdsDatabase::Connect()
 {
 	m_pLogin = tds_alloc_login(/*AML*/1);
-	if (m_pLogin == NULL)
+	if (m_pLogin == nullptr)
 	{
 		//fprintf(stderr, "tds_alloc_login() failed.\n");
 		SetError(wxDATABASE_ERROR, wxT("Failed to allocate login"));
 		// Reset the variables so there are not mistaken as initialized
-		m_pDatabase = NULL;
-		m_pLogin = NULL;
+		m_pDatabase = nullptr;
+		m_pLogin = nullptr;
 		if (m_pContext)
 		{
 			tds_free_context(m_pContext);
-			m_pContext = NULL;
+			m_pContext = nullptr;
 		}
 		ThrowDatabaseException();
 		return false;
@@ -219,22 +219,22 @@ bool wxTdsDatabase::Connect()
 		break;
 	};
 
-	m_pContext = tds_alloc_context(NULL);
-	if (m_pContext == NULL)
+	m_pContext = tds_alloc_context(nullptr);
+	if (m_pContext == nullptr)
 	{
 		//fprintf(stderr, "tds_alloc_context() failed.\n");
 		SetError(wxDATABASE_ERROR, wxT("Failed to allocate context"));
 		// Reset the variables so there are not mistaken as initialized
-		m_pDatabase = NULL;
+		m_pDatabase = nullptr;
 		if (m_pLogin)
 		{
 			tds_free_login(m_pLogin);
-			m_pLogin = NULL;
+			m_pLogin = nullptr;
 		}
 		if (m_pContext)
 		{
 			tds_free_context(m_pContext);
-			m_pContext = NULL;
+			m_pContext = nullptr;
 		}
 		ThrowDatabaseException();
 		return false;
@@ -247,35 +247,35 @@ bool wxTdsDatabase::Connect()
 	wxTdsDatabase::AddTdsLayer(m_pContext, this);
 
 	m_pDatabase = tds_alloc_socket(m_pContext, 512);
-	if (m_pDatabase == NULL)
+	if (m_pDatabase == nullptr)
 	{
 		//fprintf(stderr, "tds_alloc_socket() failed.\n");
 		SetError(wxDATABASE_ERROR, wxT("Failed to allocate socket"));
 		// Reset the variables so there are not mistaken as initialized
-		m_pDatabase = NULL;
+		m_pDatabase = nullptr;
 		if (m_pLogin)
 		{
 			tds_free_login(m_pLogin);
-			m_pLogin = NULL;
+			m_pLogin = nullptr;
 		}
 		if (m_pContext)
 		{
 			tds_free_context(m_pContext);
-			m_pContext = NULL;
+			m_pContext = nullptr;
 		}
 		ThrowDatabaseException();
 		return false;
 	}
-	tds_set_parent(m_pDatabase, NULL);
+	tds_set_parent(m_pDatabase, nullptr);
 
-	TDSLOGIN* pConnection = tds_read_config_info(NULL, m_pLogin, m_pContext->locale);
+	TDSLOGIN* pConnection = tds_read_config_info(nullptr, m_pLogin, m_pContext->locale);
 
 	if (!pConnection || tds_connect_and_login(m_pDatabase, pConnection) == TDS_FAIL)
 	{
 		if (pConnection)
 		{
 			tds_free_socket(m_pDatabase);
-			//m_pDatabase = NULL;
+			//m_pDatabase = nullptr;
 			tds_free_login(pConnection);
 		}
 		//fprintf(stderr, "tds_connect() failed\n");
@@ -284,16 +284,16 @@ bool wxTdsDatabase::Connect()
 			SetError(wxDATABASE_ERROR, wxT("Database connection failed"));
 		}
 		// Reset the variables so there are not mistaken as initialized
-		m_pDatabase = NULL;
+		m_pDatabase = nullptr;
 		if (m_pLogin)
 		{
 			tds_free_login(m_pLogin);
-			m_pLogin = NULL;
+			m_pLogin = nullptr;
 		}
 		if (m_pContext)
 		{
 			tds_free_context(m_pContext);
-			m_pContext = NULL;
+			m_pContext = nullptr;
 		}
 		ThrowDatabaseException();
 		return false;
@@ -314,19 +314,19 @@ bool wxTdsDatabase::Close()
 	//puts("Closing statements");
 	CloseStatements();
 
-	if (m_pDatabase != NULL)
+	if (m_pDatabase != nullptr)
 	{
 		//puts("Freeing socket");
 		tds_free_socket(m_pDatabase);
-		m_pDatabase = NULL;
+		m_pDatabase = nullptr;
 	}
-	if (m_pLogin != NULL)
+	if (m_pLogin != nullptr)
 	{
 		//puts("Freeing login");
 		tds_free_login(m_pLogin);
-		m_pLogin = NULL;
+		m_pLogin = nullptr;
 	}
-	if (m_pContext != NULL)
+	if (m_pContext != nullptr)
 	{
 		// Remove the context (and this databaselayer) from the lookup map
 		//  used by the error handler
@@ -336,7 +336,7 @@ bool wxTdsDatabase::Close()
 		// Free the context
 		//puts("Freeing context");
 		tds_free_context(m_pContext);
-		m_pContext = NULL;
+		m_pContext = nullptr;
 	}
 
 	return true;
@@ -344,7 +344,7 @@ bool wxTdsDatabase::Close()
 
 bool wxTdsDatabase::IsOpen()
 {
-	return (m_pDatabase != NULL);
+	return (m_pDatabase != nullptr);
 }
 
 void wxTdsDatabase::FreeAllocatedResultSets(/*AML start*/status_t* status/*AML end*/)
@@ -352,8 +352,8 @@ void wxTdsDatabase::FreeAllocatedResultSets(/*AML start*/status_t* status/*AML e
 	//fprintf(stderr, "In FreeAllocatedResultSets\n");
 	int rc;
 	int result_type;
-	//while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_TOKEN_RESULTS)) == TDS_SUCCESS)
-	while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_RETURN_DONE|TDS_RETURN_ROW|TDS_RETURN_COMPUTE)) == TDS_SUCCESS)
+	//while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_TOKEN_RESULTS)) == TDS_SUCCESS)
+	while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_RETURN_DONE|TDS_RETURN_ROW|TDS_RETURN_COMPUTE)) == TDS_SUCCESS)
 	{
 		switch (result_type)
 		{
@@ -369,7 +369,7 @@ void wxTdsDatabase::FreeAllocatedResultSets(/*AML start*/status_t* status/*AML e
 			//fprintf(stderr, "Warning (%d):  wxTdsDatabase query should not return results.  Type: %d\n", result_type, result_type);
 			if (m_pDatabase->current_results && m_pDatabase->current_results->num_cols > 0)
 			{
-				while (tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_STOPAT_ROWFMT|TDS_RETURN_DONE|TDS_RETURN_ROW) == /*AML TDS_SUCCEED*/TDS_SUCCESS)
+				while (tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_STOPAT_ROWFMT|TDS_RETURN_DONE|TDS_RETURN_ROW) == /*AML TDS_SUCCEED*/TDS_SUCCESS)
 				{
 					//fprintf(stderr, "Warning:  wxTdsDatabase TDS_ROW_RESULT query should not return results.  Type: %d\n", result_type);
 					if (result_type != TDS_ROW_RESULT)
@@ -379,7 +379,7 @@ void wxTdsDatabase::FreeAllocatedResultSets(/*AML start*/status_t* status/*AML e
 						continue;
 				}
 			}
-			if (m_pDatabase != NULL)
+			if (m_pDatabase != nullptr)
 				tds_free_all_results(m_pDatabase);
 			return;
 			break;
@@ -391,7 +391,7 @@ void wxTdsDatabase::FreeAllocatedResultSets(/*AML start*/status_t* status/*AML e
 	}
 
 	//AML start
-	if (m_pDatabase != NULL && status != NULL)
+	if (m_pDatabase != nullptr && status != nullptr)
 	{
 		status->has = m_pDatabase->has_status;
 		status->ret = m_pDatabase->ret_status;
@@ -399,7 +399,7 @@ void wxTdsDatabase::FreeAllocatedResultSets(/*AML start*/status_t* status/*AML e
 	//AML end
 
 	// Make sure to clean up after ourselves
-	if (m_pDatabase != NULL)
+	if (m_pDatabase != nullptr)
 		tds_free_all_results(m_pDatabase);
 
 	if (rc == TDS_FAIL)
@@ -439,7 +439,7 @@ int wxTdsDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 {
 	ResetErrorCodes();
 
-	if (m_pDatabase == NULL)
+	if (m_pDatabase == nullptr)
 		return false;
 
 	FreeAllocatedResultSets();
@@ -461,7 +461,7 @@ int wxTdsDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 
 	while (start != stop)
 	{
-		//char* szErrorMessage = NULL;
+		//char* szErrorMessage = nullptr;
 		wxString strErrorMessage = _("");
 		wxString sql = RemoveLastSemiColon(*start);
 		wxCharBuffer sqlBuffer = ConvertToUnicodeStream(sql);
@@ -490,7 +490,7 @@ wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery
 {
 	ResetErrorCodes();
 
-	if (m_pDatabase != NULL)
+	if (m_pDatabase != nullptr)
 	{
 		FreeAllocatedResultSets();
 
@@ -498,7 +498,7 @@ wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery
 
 		for (unsigned int i=0; i<(QueryArray.size()-1); i++)
 		{
-			//char* szErrorMessage = NULL;
+			//char* szErrorMessage = nullptr;
 			wxString strErrorMessage = _("");
 			wxString sql = RemoveLastSemiColon(QueryArray[i]);
 			wxCharBuffer sqlBuffer = ConvertToUnicodeStream(sql);
@@ -510,7 +510,7 @@ wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery
 				//fprintf(stderr, "tds_submit_query() failed for query '%s'\n", sql.c_str());
 				FreeAllocatedResultSets();
 				ThrowDatabaseException();
-				return NULL;
+				return nullptr;
 			}
 			FreeAllocatedResultSets();
 		}
@@ -526,7 +526,7 @@ wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery
 			//fprintf(stderr, "tds_submit_query() failed for query '%s'\n", strQuery.c_str());
 			FreeAllocatedResultSets();
 			ThrowDatabaseException();
-			return NULL;
+			return nullptr;
 		}
 		wxTdsResultSet* pResultSet = new wxTdsResultSet(m_pDatabase);
 		if (pResultSet)
@@ -538,7 +538,7 @@ wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery
 	}
 	else
 	{
-		return NULL;
+		return nullptr;
 	}
 }
 
@@ -546,26 +546,26 @@ wxPreparedStatement* wxTdsDatabase::PrepareStatement(const wxString& strQuery)
 {
 	ResetErrorCodes();
 
-	if (m_pDatabase != NULL)
+	if (m_pDatabase != nullptr)
 	{
 		wxString sql = RemoveLastSemiColon(strQuery);	
 
 		wxCharBuffer sqlBuffer = ConvertToUnicodeStream(sql);
-		TDSDYNAMIC* pStatement = NULL;
+		TDSDYNAMIC* pStatement = nullptr;
 		TDSPARAMINFO* pParameters = GetParameters(strQuery);
-		int nReturn = tds_submit_prepare(m_pDatabase, sqlBuffer, NULL, &pStatement, pParameters);
+		int nReturn = tds_submit_prepare(m_pDatabase, sqlBuffer, nullptr, &pStatement, pParameters);
 		if (nReturn != TDS_SUCCESS)
 		{
 			//fprintf(stderr, "tds_submit_prepare() failed for query '%s'\n", strQuery.c_str());
 
-			if (pStatement != NULL)
+			if (pStatement != nullptr)
 				tds_release_dynamic(&pStatement);
 
 			FreeAllocatedResultSets();
 			ThrowDatabaseException();
-			return NULL;
+			return nullptr;
 		}
-		if (pParameters != NULL)
+		if (pParameters != nullptr)
 			tds_free_param_results(pParameters);
 		FreeAllocatedResultSets();
 
@@ -573,13 +573,13 @@ wxPreparedStatement* wxTdsDatabase::PrepareStatement(const wxString& strQuery)
 		if (pReturnStatement)
 			pReturnStatement->SetEncoding(GetEncoding());
 
-		if (pReturnStatement != NULL)
+		if (pReturnStatement != nullptr)
 			LogStatementForCleanup(pReturnStatement);
 		return pReturnStatement;
 	}
 	else
 	{
-		return NULL;
+		return nullptr;
 	}
 }
 
@@ -589,14 +589,14 @@ bool wxTdsDatabase::TableExists(const wxString& table)
 	bool bReturn = false;
 	// Keep these variables outside of scope so that we can clean them up
 	//  in case of an error
-	wxPreparedStatement* pStatement = NULL;
-	wxDatabaseResultSet* pResult = NULL;
+	wxPreparedStatement* pStatement = nullptr;
+	wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
 	try
 	{
 #endif
-		wxString query = _("exec sp_tables ?, NULL, NULL, '''TABLE'''");
+		wxString query = _("exec sp_tables ?, nullptr, nullptr, '''TABLE'''");
 		pStatement = PrepareStatement(query);
 		if (pStatement)
 		{
@@ -618,32 +618,32 @@ bool wxTdsDatabase::TableExists(const wxString& table)
 	}
 	catch (wxDatabaseException& e)
 	{
-		if (pResult != NULL)
+		if (pResult != nullptr)
 		{
 			CloseResultSet(pResult);
-			pResult = NULL;
+			pResult = nullptr;
 		}
 
-		if (pStatement != NULL)
+		if (pStatement != nullptr)
 		{
 			CloseStatement(pStatement);
-			pStatement = NULL;
+			pStatement = nullptr;
 		}
 
 		throw e;
 	}
 #endif
 
-	if (pResult != NULL)
+	if (pResult != nullptr)
 	{
 		CloseResultSet(pResult);
-		pResult = NULL;
+		pResult = nullptr;
 	}
 
-	if (pStatement != NULL)
+	if (pStatement != nullptr)
 	{
 		CloseStatement(pStatement);
-		pStatement = NULL;
+		pStatement = nullptr;
 	}
 
 	return bReturn;
@@ -654,14 +654,14 @@ bool wxTdsDatabase::ViewExists(const wxString& view)
 	bool bReturn = false;
 	// Keep these variables outside of scope so that we can clean them up
 	//  in case of an error
-	wxPreparedStatement* pStatement = NULL;
-	wxDatabaseResultSet* pResult = NULL;
+	wxPreparedStatement* pStatement = nullptr;
+	wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
 	try
 	{
 #endif
-		wxString query = _("exec sp_tables ?, NULL, NULL, '''VIEW'''");
+		wxString query = _("exec sp_tables ?, nullptr, nullptr, '''VIEW'''");
 		pStatement = PrepareStatement(query);
 		if (pStatement)
 		{
@@ -683,32 +683,32 @@ bool wxTdsDatabase::ViewExists(const wxString& view)
 	}
 	catch (wxDatabaseException& e)
 	{
-		if (pResult != NULL)
+		if (pResult != nullptr)
 		{
 			CloseResultSet(pResult);
-			pResult = NULL;
+			pResult = nullptr;
 		}
 
-		if (pStatement != NULL)
+		if (pStatement != nullptr)
 		{
 			CloseStatement(pStatement);
-			pStatement = NULL;
+			pStatement = nullptr;
 		}
 
 		throw e;
 	}
 #endif
 
-	if (pResult != NULL)
+	if (pResult != nullptr)
 	{
 		CloseResultSet(pResult);
-		pResult = NULL;
+		pResult = nullptr;
 	}
 
-	if (pStatement != NULL)
+	if (pStatement != nullptr)
 	{
 		CloseStatement(pStatement);
-		pStatement = NULL;
+		pStatement = nullptr;
 	}
 
 	return bReturn;
@@ -718,12 +718,12 @@ wxArrayString wxTdsDatabase::GetTables()
 {
 	wxArrayString returnArray;
 
-	wxDatabaseResultSet* pResult = NULL;
+	wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
 	try
 	{
 #endif
-		wxString query = _("sp_tables NULL, NULL, NULL, '''TABLE'''");
+		wxString query = _("sp_tables nullptr, nullptr, nullptr, '''TABLE'''");
 		pResult = ExecuteQuery(query);
 
 		while (pResult->Next())
@@ -735,20 +735,20 @@ wxArrayString wxTdsDatabase::GetTables()
 	}
 	catch (wxDatabaseException& e)
 	{
-		if (pResult != NULL)
+		if (pResult != nullptr)
 		{
 			CloseResultSet(pResult);
-			pResult = NULL;
+			pResult = nullptr;
 		}
 
 		throw e;
 	}
 #endif
 
-	if (pResult != NULL)
+	if (pResult != nullptr)
 	{
 		CloseResultSet(pResult);
-		pResult = NULL;
+		pResult = nullptr;
 	}
 
 	return returnArray;
@@ -758,12 +758,12 @@ wxArrayString wxTdsDatabase::GetViews()
 {
 	wxArrayString returnArray;
 
-	wxDatabaseResultSet* pResult = NULL;
+	wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
 	try
 	{
 #endif
-		wxString query = _("sp_tables NULL, NULL, NULL, '''VIEW'''");
+		wxString query = _("sp_tables nullptr, nullptr, nullptr, '''VIEW'''");
 		pResult = ExecuteQuery(query);
 
 		while (pResult->Next())
@@ -775,20 +775,20 @@ wxArrayString wxTdsDatabase::GetViews()
 	}
 	catch (wxDatabaseException& e)
 	{
-		if (pResult != NULL)
+		if (pResult != nullptr)
 		{
 			CloseResultSet(pResult);
-			pResult = NULL;
+			pResult = nullptr;
 		}
 
 		throw e;
 	}
 #endif
 
-	if (pResult != NULL)
+	if (pResult != nullptr)
 	{
 		CloseResultSet(pResult);
-		pResult = NULL;
+		pResult = nullptr;
 	}
 
 	return returnArray;
@@ -798,7 +798,7 @@ wxArrayString wxTdsDatabase::GetColumns(const wxString& table)
 {
 	wxArrayString returnArray;
 
-	wxDatabaseResultSet* pResult = NULL;
+	wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
 	try
 	{
@@ -815,20 +815,20 @@ wxArrayString wxTdsDatabase::GetColumns(const wxString& table)
 	}
 	catch (wxDatabaseException& e)
 	{
-		if (pResult != NULL)
+		if (pResult != nullptr)
 		{
 			CloseResultSet(pResult);
-			pResult = NULL;
+			pResult = nullptr;
 		}
 
 		throw e;
 	}
 #endif
 
-	if (pResult != NULL)
+	if (pResult != nullptr)
 	{
 		CloseResultSet(pResult);
-		pResult = NULL;
+		pResult = nullptr;
 	}
 
 	return returnArray;
@@ -840,7 +840,7 @@ wxArrayString wxTdsDatabase::GetPKColumns(const wxString& table)
 
 	// Keep these variables outside of scope so that we can clean them up
 	//  in case of an error
-	wxDatabaseResultSet* pResult = NULL;
+	wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
 	try
 	{
@@ -857,20 +857,20 @@ wxArrayString wxTdsDatabase::GetPKColumns(const wxString& table)
 	}
 	catch (wxDatabaseException& e)
 	{
-		if (pResult != NULL)
+		if (pResult != nullptr)
 		{
 			CloseResultSet(pResult);
-			pResult = NULL;
+			pResult = nullptr;
 		}
 
 		throw e;
 	}
 #endif
 
-	if (pResult != NULL)
+	if (pResult != nullptr)
 	{
 		CloseResultSet(pResult);
-		pResult = NULL;
+		pResult = nullptr;
 	}
 
 	return returnArray;
@@ -906,7 +906,7 @@ int wxTdsDatabase::TranslateErrorCode(int nCode)
 
 wxTdsDatabase* wxTdsDatabase::LookupTdsLayer(const TDSCONTEXT* pContext)
 {
-	wxTdsDatabase* pLayer = NULL;
+	wxTdsDatabase* pLayer = nullptr;
 	TdsContextToDatabaseLayerMap::iterator finder = wxTdsDatabase::m_ContextLookupMap.find(pContext);
 	if (finder != wxTdsDatabase::m_ContextLookupMap.end())
 		pLayer = finder->second;
@@ -926,7 +926,7 @@ void wxTdsDatabase::RemoveTdsLayer(TDSCONTEXT* pContext)
 
 TDSPARAMINFO* wxTdsDatabase::GetParameters(const wxString& strQuery)
 {
-	TDSPARAMINFO* params = NULL;
+	TDSPARAMINFO* params = nullptr;
 	wxChar previous = '\0';
 	bool bUnicode = false;
 	bool bInStringLiteral = false;

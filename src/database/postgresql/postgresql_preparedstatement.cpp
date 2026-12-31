@@ -57,11 +57,11 @@ wxPostgresPreparedStatement* wxPostgresPreparedStatement::CreateStatement(wxDyna
     pStatement->AddStatement(pDatabase, (*start), strName);
     wxCharBuffer nameBuffer = wxDatabaseStringConverter::ConvertToUnicodeStream(strName, strEncoding);
     wxCharBuffer sqlBuffer = wxDatabaseStringConverter::ConvertToUnicodeStream(TranslateSQL((*start)), strEncoding);
-    PGresult* pResult = pInterface->GetPQprepare()(pDatabase, nameBuffer, sqlBuffer, 0, NULL);
-    if (pResult == NULL)
+    PGresult* pResult = pInterface->GetPQprepare()(pDatabase, nameBuffer, sqlBuffer, 0, nullptr);
+    if (pResult == nullptr)
     {
       delete pStatement;
-      return NULL;
+      return nullptr;
     }
 
     if (pInterface->GetPQresultStatus()(pResult) != PGRES_COMMAND_OK)
@@ -186,7 +186,7 @@ wxDatabaseResultSet* wxPostgresPreparedStatement::RunQueryWithResults()
       SetErrorCode(m_Statements[i].GetErrorCode());
       SetErrorMessage(m_Statements[i].GetErrorMessage());
       ThrowDatabaseException();
-      return NULL;
+      return nullptr;
     }
   }
   wxPostgresPreparedStatementWrapper* pLastStatement = &(m_Statements[m_Statements.size()-1]);

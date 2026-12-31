@@ -7,7 +7,7 @@ wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND*
  : wxDatabaseErrorReporter()
 {
   m_pBind = pBind;
-  // Default to NULL
+  // Default to nullptr
   SetNull();
 }
 

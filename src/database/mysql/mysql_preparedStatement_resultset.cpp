@@ -6,8 +6,8 @@ wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDyna
  : wxDatabaseResultSet()
 {
   m_pInterface = pInterface;
-  m_pStatement = NULL;
-  m_pResultBindings = NULL;
+  m_pStatement = nullptr;
+  m_pResultBindings = nullptr;
   m_bManageStatement = false;
 }
 
@@ -16,7 +16,7 @@ wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDyna
 {
   m_pInterface = pInterface;
   m_pStatement = pStatement;
-  m_pResultBindings = NULL;
+  m_pResultBindings = nullptr;
   m_bManageStatement = bManageStatement;
   MYSQL_RES* pResultMetadata = m_pInterface->GetMysqlStmtResultMetadata()(m_pStatement);
   if (!pResultMetadata)
@@ -88,10 +88,10 @@ void wxMysqlPreparedStatementResultSet::Close()
 //          || nType == MYSQL_TYPE_TINY_BLOB || nType == MYSQL_TYPE_MEDIUM_BLOB || nType == MYSQL_TYPE_LONG_BLOB)
 //      {
 //      void* pData = m_pResultBindings[i].buffer;
-//      if (pData != NULL)
+//      if (pData != nullptr)
 //      {
 //        free(m_pResultBindings[i].buffer);
-//        m_pResultBindings[i].buffer = NULL;
+//        m_pResultBindings[i].buffer = nullptr;
 //      }
 //      }
     }
@@ -110,12 +110,12 @@ void wxMysqlPreparedStatementResultSet::Close()
 
   wxDELETEA(m_pResultBindings);
 
-  if (m_pStatement != NULL)
+  if (m_pStatement != nullptr)
   {
     m_pInterface->GetMysqlStmtFreeResult()(m_pStatement);
     if (m_bManageStatement)
       m_pInterface->GetMysqlStmtClose()(m_pStatement);
-    m_pStatement = NULL;
+    m_pStatement = nullptr;
   }
 }
 
@@ -129,7 +129,7 @@ wxString wxMysqlPreparedStatementResultSet::GetResultString(int nField)
 {
   wxString strValue = wxT("");
   MYSQL_BIND* pResultBinding = GetResultBinding(nField);
-  if (pResultBinding != NULL)
+  if (pResultBinding != nullptr)
   {
     if ((*(pResultBinding->is_null) == false))
     {
@@ -143,7 +143,7 @@ long wxMysqlPreparedStatementResultSet::GetResultLong(int nField)
 {
   long nValue = 0;
   MYSQL_BIND* pResultBinding = GetResultBinding(nField);
-  if (pResultBinding != NULL)
+  if (pResultBinding != nullptr)
   {
     if ((*(pResultBinding->is_null) == false))
     {
@@ -185,7 +185,7 @@ bool wxMysqlPreparedStatementResultSet::GetResultBool(int nField)
 {
   bool bValue = false;
   MYSQL_BIND* pResultBinding = GetResultBinding(nField);
-  if (pResultBinding != NULL)
+  if (pResultBinding != nullptr)
   {
     if ((*(pResultBinding->is_null) == false))
       bValue = (*((int*)(pResultBinding->buffer)) != 0);
@@ -197,7 +197,7 @@ wxDateTime wxMysqlPreparedStatementResultSet::GetResultDate(int nField)
 {
   wxDateTime returnDate = wxInvalidDateTime;
   MYSQL_BIND* pResultBinding = GetResultBinding(nField);
-  if (pResultBinding != NULL)
+  if (pResultBinding != nullptr)
   {
     if ((*(pResultBinding->is_null) == false))
     {
@@ -210,9 +210,9 @@ wxDateTime wxMysqlPreparedStatementResultSet::GetResultDate(int nField)
 
 void* wxMysqlPreparedStatementResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 {
-  void* pReturn = NULL;
+  void* pReturn = nullptr;
   MYSQL_BIND* pResultBinding = GetResultBinding(nField);
-  if (pResultBinding != NULL)
+  if (pResultBinding != nullptr)
   {
     if ((*(pResultBinding->is_null) == false))
     {
@@ -255,7 +255,7 @@ double wxMysqlPreparedStatementResultSet::GetResultDouble(int nField)
 {
   double dblValue = 0.0;
   MYSQL_BIND* pResultBinding = GetResultBinding(nField);
-  if (pResultBinding != NULL)
+  if (pResultBinding != nullptr)
   {
     if ((*(pResultBinding->is_null) == false))
     {
@@ -318,7 +318,7 @@ MYSQL_BIND* wxMysqlPreparedStatementResultSet::GetResultBinding(int nField)
     throw error;
 #else
     wxLogError(msg);
-    return NULL;
+    return nullptr;
 #endif
   }
   else

@@ -35,7 +35,7 @@ public:
   virtual int RunQuery();
   virtual wxDatabaseResultSet* RunQueryWithResults();
 
-  sqlite3_stmt* GetLastStatement() { return (m_Statements.size() > 0) ? m_Statements[m_Statements.size()-1] : NULL; }
+  sqlite3_stmt* GetLastStatement() { return (m_Statements.size() > 0) ? m_Statements[m_Statements.size()-1] : nullptr; }
 
 private:
   int FindStatementAndAdjustPositionIndex(int* pPosition);

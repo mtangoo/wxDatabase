@@ -47,7 +47,7 @@ void wxOdbcPreparedStatement::Close()
   wxOdbcStatementVector::iterator stop = m_Statements.end();
   while (start != stop)
   {
-    if ((*start) != NULL)
+    if ((*start) != nullptr)
     {
       SQLRETURN nRet = m_pInterface->GetSQLFreeHandle()(SQL_HANDLE_STMT, (SQLHSTMT)*start);
       if ( nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO )
@@ -56,7 +56,7 @@ void wxOdbcPreparedStatement::Close()
         ThrowDatabaseException();
         return;
       }
-      (*start) = NULL;
+      (*start) = nullptr;
     }
     start++;
   }
@@ -70,11 +70,11 @@ void wxOdbcPreparedStatement::FreeParameters()
 
   while (start != stop)
   {
-    if ((*start) != NULL)
+    if ((*start) != nullptr)
     {
       wxOdbcParameter* pParameter = *start;
       delete(pParameter);
-      (*start) = NULL;
+      (*start) = nullptr;
     }
     start++;
   }
@@ -265,7 +265,7 @@ wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults(bool bLogForCl
             {
                 InterpretErrorCodes(nRet, m_Statements[i]);
                 ThrowDatabaseException();
-                return NULL;
+                return nullptr;
             }
 
             nRet = m_pInterface->GetSQLExecute()(m_Statements[i]);
@@ -273,7 +273,7 @@ wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults(bool bLogForCl
             {
                 InterpretErrorCodes(nRet, m_Statements[i]);
                 ThrowDatabaseException();
-                return NULL;
+                return nullptr;
             }
 
             nRet = m_pInterface->GetSQLNumResultCols()(m_Statements[i], &ncol);
@@ -281,7 +281,7 @@ wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults(bool bLogForCl
             {
                 InterpretErrorCodes(nRet, m_Statements[i]);
                 ThrowDatabaseException();
-                return NULL;
+                return nullptr;
             }
         }
     }
@@ -302,7 +302,7 @@ void wxOdbcPreparedStatement::BindParameters()
     wxOdbcParameter* pParameter = m_Parameters[i-1];
     int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
 
-    if ((nIndex > -1) && (pParameter != NULL))
+    if ((nIndex > -1) && (pParameter != nullptr))
     {
       // Determine the data type (if supported by the ODBC driver)
       SQLSMALLINT dataType;
@@ -371,10 +371,10 @@ void wxOdbcPreparedStatement::SetParam(int nPosition, wxOdbcParameter* pParamete
   // First make sure that there are enough elements in the collection
   while (m_Parameters.size() < (unsigned int)(nPosition))
   {
-    m_Parameters.push_back(NULL);//EmptyParameter);
+    m_Parameters.push_back(nullptr);//EmptyParameter);
   }
   // Free up any data that is being replaced so the allocated memory isn't lost
-  if (m_Parameters[nPosition-1] != NULL)
+  if (m_Parameters[nPosition-1] != nullptr)
   {
     delete (m_Parameters[nPosition-1]);
   }

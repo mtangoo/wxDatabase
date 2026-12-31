@@ -21,8 +21,8 @@ wxTdsResultSet::wxTdsResultSet(TDSSOCKET* pDatabase)
  : wxDatabaseResultSet()
 {
   m_pDatabase = pDatabase;
-  m_pResultSetMetaData = NULL;
-  m_pResultInfo = NULL;
+  m_pResultSetMetaData = nullptr;
+  m_pResultInfo = nullptr;
 }
 
 // dtor
@@ -38,10 +38,10 @@ void wxTdsResultSet::Close()
 
   CloseMetaData();
 
-  //if (m_pResultInfo == NULL)
-    //fprintf(stderr, "m_pResultInfo is still NULL!!!\n");
+  //if (m_pResultInfo == nullptr)
+    //fprintf(stderr, "m_pResultInfo is still nullptr!!!\n");
   
-  //AML if (m_pResultInfo != NULL)
+  //AML if (m_pResultInfo != nullptr)
   //AML   tds_free_results(m_pResultInfo);
  
   FreeResultSets();
@@ -52,9 +52,9 @@ void wxTdsResultSet::FreeResultSets()
   //fprintf(stderr, "In wxTdsResultSet::FreeResultSets()\n");
 	int rc;
 	int result_type;
-	//while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_TOKEN_RESULTS)) == TDS_SUCCEED)
-	while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_RETURN_ROW|TDS_TOKEN_RESULTS|TDS_RETURN_COMPUTE)) == /*AML TDS_SUCCEED*/TDS_SUCCESS)
-	// while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_TOKEN_RESULTS|TDS_RETURN_ROWFMT|TDS_RETURN_ROW|TDS_RETURN_COMPUTE)) == TDS_SUCCEED)
+	//while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_TOKEN_RESULTS)) == TDS_SUCCEED)
+	while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_RETURN_ROW|TDS_TOKEN_RESULTS|TDS_RETURN_COMPUTE)) == /*AML TDS_SUCCEED*/TDS_SUCCESS)
+	// while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_TOKEN_RESULTS|TDS_RETURN_ROWFMT|TDS_RETURN_ROW|TDS_RETURN_COMPUTE)) == TDS_SUCCEED)
   {
 	switch (result_type)
     {
@@ -73,7 +73,7 @@ void wxTdsResultSet::FreeResultSets()
 //AML start/*
 			  if (m_pDatabase->current_results && m_pDatabase->current_results->num_cols > 0)
 			  {
-  					while (tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_RETURN_ROWFMT|TDS_RETURN_DONE|TDS_RETURN_ROW) == /*AML TDS_SUCCEED*/TDS_SUCCESS)
+  					while (tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_RETURN_ROWFMT|TDS_RETURN_DONE|TDS_RETURN_ROW) == /*AML TDS_SUCCEED*/TDS_SUCCESS)
 				{
 		  			  //fprintf(stderr, "Warning:  wxTdsResultSet TDS_ROW_RESULT query should not return results.  Type: %d\n", result_type);
 						if (result_type != TDS_ROW_RESULT)
@@ -84,21 +84,21 @@ void wxTdsResultSet::FreeResultSets()
 		  			}
 			  }
 //AML end*/
-	if (m_pDatabase != NULL)
+	if (m_pDatabase != nullptr)
         tds_free_all_results(m_pDatabase);
       return;
 //AML			  break;
 		default:
 			//fprintf(stderr, "Error:  wxTdsResultSet query should not return results.  Type: %d\n", result_type);
       // Clean up after ourselves
-      if (m_pDatabase != NULL)
+      if (m_pDatabase != nullptr)
         tds_free_all_results(m_pDatabase);
 			return;
 		}
 	}
 
   // Clean up after ourselves
-  if (m_pDatabase != NULL)
+  if (m_pDatabase != nullptr)
     tds_free_all_results(m_pDatabase);
 
 	if (rc == TDS_FAIL)
@@ -126,7 +126,7 @@ bool wxTdsResultSet::Next()
 
   for (;;)
   {
-    TDSRET nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, TDS_TOKEN_RESULTS);
+    TDSRET nReturn = tds_process_tokens(m_pDatabase, &nResultType, nullptr, TDS_TOKEN_RESULTS);
     if (nReturn == TDS_FAIL)
     {
       SetErrorInformationFromDatabaseLayer();
@@ -150,7 +150,7 @@ bool wxTdsResultSet::Next()
         ThrowDatabaseException();
         return false;
       }
-      if (m_pResultSetMetaData == NULL)
+      if (m_pResultSetMetaData == nullptr)
         CreateResultSetMetaData();
       continue;
     }
@@ -159,7 +159,7 @@ bool wxTdsResultSet::Next()
     {
       // TDS_TOKEN_RESULTS stops before the row token. Process it so the
       // current row's column data is populated before returning to the caller.
-      nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, stopAtRowMask);
+      nReturn = tds_process_tokens(m_pDatabase, &nResultType, nullptr, stopAtRowMask);
       if (nReturn == TDS_FAIL)
       {
         SetErrorInformationFromDatabaseLayer();
@@ -176,14 +176,14 @@ bool wxTdsResultSet::Next()
 
       if (nResultType == TDS_ROW_RESULT || nResultType == TDS_COMPUTE_RESULT)
       {
-        if (m_pResultInfo == NULL && !PopulateFieldMap())
+        if (m_pResultInfo == nullptr && !PopulateFieldMap())
         {
           SetErrorCode(wxDATABASE_ERROR);
           SetErrorMessage("FreeTDS returned a row without result metadata.");
           ThrowDatabaseException();
           return false;
         }
-        if (m_pResultSetMetaData == NULL)
+        if (m_pResultSetMetaData == nullptr)
           CreateResultSetMetaData();
         return true;
       }
@@ -200,8 +200,8 @@ bool wxTdsResultSet::PopulateFieldMap()
 
   m_pResultInfo = m_pDatabase
       ? (m_pDatabase->current_results ? m_pDatabase->current_results : m_pDatabase->res_info)
-      : NULL;
-  if (m_pResultInfo == NULL)
+      : nullptr;
+  if (m_pResultInfo == nullptr)
     return false;
 
   TDSCOLUMN* curcol;
@@ -347,7 +347,7 @@ void* wxTdsResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
   TDS_CHAR *src = (TDS_CHAR *) curcol->column_data;
 
   if (curcol->column_cur_size < 0)
-    return NULL;
+    return nullptr;
 
   if (wxTdsIsBlobType(curcol->column_type))
   {
@@ -358,7 +358,7 @@ void* wxTdsResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
   else
   {
     //fprintf(stderr, "Not a blob!!!\n");
-    return NULL;
+    return nullptr;
   }
 
   int nLength = curcol->column_cur_size;
@@ -378,7 +378,7 @@ void* wxTdsResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
   {
     //fprintf(stderr, "Error converting\n");
     free(cr.c);
-    return NULL;
+    return nullptr;
   }
   else
   {
@@ -386,7 +386,7 @@ void* wxTdsResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
     {
       //fprintf(stderr, "Failed! Is \n%s\nShould be\n%s\n", cr.c, data[i_row].result);
       free(cr.c);
-      return NULL;
+      return nullptr;
     }
     free(cr.c);
   }
@@ -398,7 +398,7 @@ void* wxTdsResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 bool wxTdsResultSet::IsFieldNull(int nField)
 {
   TDSCOLUMN *curcol = m_pDatabase->current_results->columns[nField-1];
-  if (curcol == NULL)
+  if (curcol == nullptr)
     return true;
   if (curcol->column_cur_size < 0)
     return true;
@@ -434,11 +434,11 @@ void wxTdsResultSet::CreateResultSetMetaData()
 
 wxResultSetMetaData* wxTdsResultSet::GetMetaData()
 {
-  if (m_pResultSetMetaData == NULL)
+  if (m_pResultSetMetaData == nullptr)
   {
     // Just grab the result set info
     int nResultType;
-    int nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, TDS_RETURN_ROWFMT);
+    int nReturn = tds_process_tokens(m_pDatabase, &nResultType, nullptr, TDS_RETURN_ROWFMT);
 
     if (nReturn == /*AML TDS_SUCCEED*/TDS_SUCCESS && nResultType == TDS_ROWFMT_RESULT)
     {
@@ -453,7 +453,7 @@ wxResultSetMetaData* wxTdsResultSet::GetMetaData()
 void wxTdsResultSet::SetErrorInformationFromDatabaseLayer()
 {
   wxTdsDatabase* pDatabase = wxTdsDatabase::LookupTdsLayer(/*AML m_pDatabase->tds_ctx*/tds_get_ctx(m_pDatabase));
-  if (pDatabase != NULL)
+  if (pDatabase != nullptr)
   {
     SetErrorCode(pDatabase->GetErrorCode());
     SetErrorMessage(pDatabase->GetErrorMessage());

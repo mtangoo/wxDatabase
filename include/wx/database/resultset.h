@@ -38,7 +38,7 @@ public:
   virtual void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) = 0;
   /// Retrieve a double from the result set by the 1-based field index
   virtual double GetResultDouble(int nField) = 0;
-  /// Check if a field in the current result set record is NULL
+  /// Check if a field in the current result set record is nullptr
   virtual bool IsFieldNull(int nField) = 0;
   
   /// Retrieve an integer from the result set by the result set column name
@@ -55,7 +55,7 @@ public:
   virtual void* GetResultBlob(const wxString& strField, wxMemoryBuffer& Buffer);
   /// Retrieve a double from the result set by the result set column name
   virtual double GetResultDouble(const wxString& strField);
-  /// Check if a field in the current result set record is NULL
+  /// Check if a field in the current result set record is nullptr
   virtual bool IsFieldNull(const wxString& strField);
 
   // get MetaData

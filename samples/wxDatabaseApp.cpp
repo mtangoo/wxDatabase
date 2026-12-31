@@ -189,8 +189,8 @@ void wxDatabaseApp::RunDatabaseTest(const std::unique_ptr<wxDatabase>& database,
 
     const wxString dropTestTable = "DROP TABLE IF EXISTS wxDatabaseAppTest";
     const wxString createTestTable = backendName == "Oracle"
-            ? "CREATE TABLE wxDatabaseAppTest (ID NUMBER(5) PRIMARY KEY, Name VARCHAR2(50) NOT NULL)"
-            : "CREATE TABLE wxDatabaseAppTest (ID INTEGER PRIMARY KEY, Name VARCHAR(50) NOT NULL)";
+            ? "CREATE TABLE wxDatabaseAppTest (ID NUMBER(5) PRIMARY KEY, Name VARCHAR2(50) NOT nullptr)"
+            : "CREATE TABLE wxDatabaseAppTest (ID INTEGER PRIMARY KEY, Name VARCHAR(50) NOT nullptr)";
     const std::vector<std::tuple<int, wxString>> testData = {
         {1, wxT("wxDatabase")},
         {2, wxT("backend test")},

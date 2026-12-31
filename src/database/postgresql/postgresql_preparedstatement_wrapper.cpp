@@ -82,7 +82,7 @@ int wxPostgresPreparedStatementWrapper::RunQuery()
   int nResultFormat = 0; // 0 = text, 1 = binary (all or none on the result set, not column based)
   wxCharBuffer statementNameBuffer = ConvertToUnicodeStream(m_strStatementName);
   PGresult* pResult = m_pInterface->GetPQexecPrepared()(m_pDatabase, statementNameBuffer, nParameters, paramValues, paramLengths, paramFormats, nResultFormat);
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     ExecStatusType status = m_pInterface->GetPQresultStatus()(pResult);
     if ((status != PGRES_COMMAND_OK) && (status != PGRES_TUPLES_OK))
@@ -120,7 +120,7 @@ wxDatabaseResultSet* wxPostgresPreparedStatementWrapper::RunQueryWithResults()
   int nResultFormat = 0; // 0 = text, 1 = binary (all or none on the result set, not column based)
   wxCharBuffer statementNameBuffer = ConvertToUnicodeStream(m_strStatementName);
   PGresult* pResult = m_pInterface->GetPQexecPrepared()(m_pDatabase, statementNameBuffer, nParameters, paramValues, paramLengths, paramFormats, nResultFormat);
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     ExecStatusType status = m_pInterface->GetPQresultStatus()(pResult);
     if ((status != PGRES_COMMAND_OK) && (status != PGRES_TUPLES_OK))
@@ -146,7 +146,7 @@ wxDatabaseResultSet* wxPostgresPreparedStatementWrapper::RunQueryWithResults()
 
   ThrowDatabaseException();
 
-  return NULL;
+  return nullptr;
 }
 
 #endif//wxUSE_DATABASE_POSTGRESQL

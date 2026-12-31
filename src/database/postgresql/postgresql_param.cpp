@@ -63,7 +63,7 @@ long* wxPostgresParameter::GetDataLengthPointer()
 
 const void* wxPostgresParameter::GetDataPtr()
 {
-  const void *pReturn = NULL;
+  const void *pReturn = nullptr;
   
   switch (m_nParameterType)
   {
@@ -92,10 +92,10 @@ const void* wxPostgresParameter::GetDataPtr()
       pReturn = m_BufferValue.GetData();
       break;
     case wxPostgresParameter::PARAM_NULL:
-      pReturn = NULL;
+      pReturn = nullptr;
       break;
     default:
-      pReturn = NULL;
+      pReturn = nullptr;
       break;
   };
   return pReturn;

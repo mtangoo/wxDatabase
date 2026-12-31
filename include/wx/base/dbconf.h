@@ -84,7 +84,7 @@ private:
 	void CleanUp(); 
 
 #ifdef wxUSE_STREAMS 
-	bool LoadStream(wxInputStream& inStream, wxString* err = NULL);
+	bool LoadStream(wxInputStream& inStream, wxString* err = nullptr);
 #endif
 
 	wxDatabase*				m_pDatabase; 
@@ -96,7 +96,7 @@ private:
 	wxPreparedStatement*	m_pStatementSqlDropAll;
 
 	wxPreparedStatement*	PrepareStatement(const wxString& strQuery);
-	wxPreparedStatement*	ExecuteStatement(wxPreparedStatement* pStatement, dbentries* pEntries = NULL);
+	wxPreparedStatement*	ExecuteStatement(wxPreparedStatement* pStatement, dbentries* pEntries = nullptr);
 
 	void DatabaseErrorCheck(wxDatabaseErrorReporter* reporter);
 	void ProcessException(wxDatabaseException& e, bool fail = true);
@@ -104,14 +104,14 @@ private:
 	void SetRootPath(dbentry& entry); 
 
 	bool FindEntries(const wxString& nameORpath, dbentries& entries); 
-	bool AddEntry(dbentry& parent, const wxString& name, const wxString* value = NULL); 
+	bool AddEntry(dbentry& parent, const wxString& name, const wxString* value = nullptr); 
 	bool WriteEntry(dbentry& entry, const wxString& name, const wxString& value); 
 
 	dbentry		m_entry; 
 	wxString	m_viewName; 
 	wxString	m_settingsConf; 
 
-	void GetChildren(dbentry& parent, dbentries* groups = NULL, dbentries* entries = NULL, bool recursive = false);
+	void GetChildren(dbentry& parent, dbentries* groups = nullptr, dbentries* entries = nullptr, bool recursive = false);
 
 	// following used to optimise/cache calls to Get[First|Next][Entry|Group]
 	dbentries m_groups;

@@ -25,7 +25,7 @@ void wxTdsPreparedStatement::Close()
 
 	tds_submit_unprepare(m_pDatabase, m_pStatement);
 
-	if (m_pStatement != NULL)
+	if (m_pStatement != nullptr)
 		tds_release_dynamic(&m_pStatement);
 
 	// Double check that result sets are de-allocated
@@ -37,7 +37,7 @@ void wxTdsPreparedStatement::FreeAllocatedResultSets()
 	int rc;
 	int result_type;
 	TDS_INT8 saved_rows_affected = 0; //AML
-	while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_TOKEN_RESULTS)) == TDS_SUCCESS)
+	while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_TOKEN_RESULTS)) == TDS_SUCCESS)
 	{
 		switch (result_type)
 		{
@@ -57,7 +57,7 @@ void wxTdsPreparedStatement::FreeAllocatedResultSets()
 			//fprintf(stderr, "Warning:  wxTdsPreparedStatement query should not return results.  Type: %d\n", result_type);
 			if (m_pDatabase->current_results && m_pDatabase->current_results->num_cols > 0)
 			{
-				while (tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_STOPAT_ROWFMT|TDS_RETURN_DONE|TDS_RETURN_ROW) == TDS_SUCCESS)
+				while (tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_STOPAT_ROWFMT|TDS_RETURN_DONE|TDS_RETURN_ROW) == TDS_SUCCESS)
 				{
 					//fprintf(stderr, "Warning:  wxTdsPreparedStatement TDS_ROW_RESULT query should not return results.  Type: %d\n", result_type);
 					if (result_type != TDS_ROW_RESULT)
@@ -73,11 +73,11 @@ void wxTdsPreparedStatement::FreeAllocatedResultSets()
 		}
 	}
 
-	if (m_pDatabase != NULL)
+	if (m_pDatabase != nullptr)
 		m_pDatabase->rows_affected = saved_rows_affected;
 
 	// Clean up after ourselves
-	if (m_pDatabase != NULL)
+	if (m_pDatabase != nullptr)
 		tds_free_all_results(m_pDatabase);
 
 	if (rc == TDS_FAIL)
@@ -99,10 +99,10 @@ void wxTdsPreparedStatement::FreeAllocatedResultSets()
 void wxTdsPreparedStatement::AllocateParameter(int nPosition)
 {
 	TDSPARAMINFO* pParameters = m_pStatement->params;
-	while ((pParameters == NULL) || (nPosition > (pParameters->num_cols)))
+	while ((pParameters == nullptr) || (nPosition > (pParameters->num_cols)))
 	{
 		pParameters = tds_alloc_param_result(pParameters);
-		if (pParameters == NULL)
+		if (pParameters == nullptr)
 		{
 			//fprintf(stderr, "out of memory!\n");
 			SetErrorCode(wxDATABASE_ALLOCATION_ERROR);
@@ -168,7 +168,7 @@ void wxTdsPreparedStatement::SetParamString(int nPosition, const wxString& strVa
 
 void wxTdsPreparedStatement::SetParamNull(int nPosition)
 {
-	//fprintf(stderr, "Setting param %d to NULL\n", nPosition);
+	//fprintf(stderr, "Setting param %d to nullptr\n", nPosition);
 	ResetErrorCodes();
 
 	AllocateParameter(nPosition);
@@ -325,7 +325,7 @@ wxDatabaseResultSet* wxTdsPreparedStatement::RunQueryWithResults()
 		SetErrorInformationFromDatabaseLayer();
 		FreeAllocatedResultSets();
 		ThrowDatabaseException();
-		return NULL;
+		return nullptr;
 	}
 	wxTdsResultSet* pResultSet = new wxTdsResultSet(m_pDatabase);
 	if (pResultSet)
@@ -344,7 +344,7 @@ int wxTdsPreparedStatement::FindStatementAndAdjustPositionIndex(int* WXUNUSED(pP
 void wxTdsPreparedStatement::SetErrorInformationFromDatabaseLayer()
 {
 	wxTdsDatabase* pDatabase = wxTdsDatabase::LookupTdsLayer(/*AML this->m_pDatabase->tds_ctx*/tds_get_ctx(this->m_pDatabase));
-	if (pDatabase != NULL)
+	if (pDatabase != nullptr)
 	{
 		SetErrorCode(pDatabase->GetErrorCode());
 		SetErrorMessage(pDatabase->GetErrorMessage());

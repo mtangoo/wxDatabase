@@ -16,10 +16,10 @@ wxMysqlPreparedStatementWrapper::~wxMysqlPreparedStatementWrapper()
 
 void wxMysqlPreparedStatementWrapper::Close()
 {
-  if (m_pStatement != NULL)
+  if (m_pStatement != nullptr)
   {
     m_pInterface->GetMysqlStmtClose()(m_pStatement);
-    m_pStatement = NULL;
+    m_pStatement = nullptr;
   }
 }
 
@@ -96,7 +96,7 @@ int wxMysqlPreparedStatementWrapper::RunQuery()
 
 wxDatabaseResultSet* wxMysqlPreparedStatementWrapper::RunQueryWithResults()
 {
-  wxMysqlPreparedStatementResultSet* pResultSet = NULL;
+  wxMysqlPreparedStatementResultSet* pResultSet = nullptr;
   MYSQL_BIND* pBoundParameters = m_Parameters.GetMysqlParameterBindings();
 
   if (m_pInterface->GetMysqlStmtBindParam()(m_pStatement, pBoundParameters))
@@ -105,7 +105,7 @@ wxDatabaseResultSet* wxMysqlPreparedStatementWrapper::RunQueryWithResults()
     SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
     wxDELETEA(pBoundParameters);
     ThrowDatabaseException();
-    return NULL;
+    return nullptr;
   }
   else
   {
@@ -115,7 +115,7 @@ wxDatabaseResultSet* wxMysqlPreparedStatementWrapper::RunQueryWithResults()
       SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
       wxDELETEA(pBoundParameters);
       ThrowDatabaseException();
-      return NULL;
+      return nullptr;
     }
     else
     {

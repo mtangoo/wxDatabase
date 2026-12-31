@@ -6,8 +6,8 @@
 wxSqliteResultSet::wxSqliteResultSet()
  : wxDatabaseResultSet()
 {
-  m_pStatement = NULL;
-  m_pSqliteStatement = NULL;
+  m_pStatement = nullptr;
+  m_pSqliteStatement = nullptr;
   m_bManageStatement = false;
 }
 
@@ -40,7 +40,7 @@ void wxSqliteResultSet::Close()
 
   if (m_bManageStatement)
   {
-    if (m_pStatement != NULL)
+    if (m_pStatement != nullptr)
     {
       m_pStatement->Close();
       wxDELETE(m_pStatement);
@@ -51,7 +51,7 @@ void wxSqliteResultSet::Close()
 
 bool wxSqliteResultSet::Next()
 {
-  if (m_pSqliteStatement == NULL)
+  if (m_pSqliteStatement == nullptr)
     m_pSqliteStatement = m_pStatement->GetLastStatement();
   int nReturn = sqlite3_step(m_pSqliteStatement);
  
@@ -80,7 +80,7 @@ bool wxSqliteResultSet::Next()
 int wxSqliteResultSet::GetResultInt(int nField)
 {
   int nValue = -1;
-  if (m_pSqliteStatement == NULL)
+  if (m_pSqliteStatement == nullptr)
     m_pSqliteStatement = m_pStatement->GetLastStatement();
   nValue = sqlite3_column_int(m_pSqliteStatement, nField-1);
 
@@ -90,7 +90,7 @@ int wxSqliteResultSet::GetResultInt(int nField)
 wxString wxSqliteResultSet::GetResultString(int nField)
 {
   wxString strValue = wxT("");
-  if (m_pSqliteStatement == NULL)
+  if (m_pSqliteStatement == nullptr)
     m_pSqliteStatement = m_pStatement->GetLastStatement();
   strValue = ConvertFromUnicodeStream((const char*)(sqlite3_column_text(m_pSqliteStatement, nField-1)));
 
@@ -100,7 +100,7 @@ wxString wxSqliteResultSet::GetResultString(int nField)
 long wxSqliteResultSet::GetResultLong(int nField)
 {
   long nValue = -1;
-  if (m_pSqliteStatement == NULL)
+  if (m_pSqliteStatement == nullptr)
     m_pSqliteStatement = m_pStatement->GetLastStatement();
   nValue = sqlite3_column_int(m_pSqliteStatement, nField-1);
 
@@ -110,7 +110,7 @@ long wxSqliteResultSet::GetResultLong(int nField)
 bool wxSqliteResultSet::GetResultBool(int nField)
 {
   int nValue = 0;
-  if (m_pSqliteStatement == NULL)
+  if (m_pSqliteStatement == nullptr)
     m_pSqliteStatement = m_pStatement->GetLastStatement();
   nValue = sqlite3_column_int(m_pSqliteStatement, nField-1);
 
@@ -144,7 +144,7 @@ wxDateTime wxSqliteResultSet::GetResultDate(int nField)
 double wxSqliteResultSet::GetResultDouble(int nField)
 {
   double dblValue = -1;
-  if (m_pSqliteStatement == NULL)
+  if (m_pSqliteStatement == nullptr)
     m_pSqliteStatement = m_pStatement->GetLastStatement();
   dblValue = sqlite3_column_double(m_pSqliteStatement, nField-1);
 
@@ -154,7 +154,7 @@ double wxSqliteResultSet::GetResultDouble(int nField)
 void* wxSqliteResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 {
   int nLength = 0;
-  if (m_pSqliteStatement == NULL)
+  if (m_pSqliteStatement == nullptr)
     m_pSqliteStatement = m_pStatement->GetLastStatement();
   nLength = sqlite3_column_bytes(m_pSqliteStatement, nField-1);
   if (nLength < 1)
@@ -164,7 +164,7 @@ void* wxSqliteResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
     tempBuffer.SetBufSize(0);
     Buffer = tempBuffer;
   
-    return NULL;
+    return nullptr;
   }
 
   const void* pBlob = sqlite3_column_blob(m_pSqliteStatement, nField-1);
@@ -183,9 +183,9 @@ void* wxSqliteResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 
 bool wxSqliteResultSet::IsFieldNull(int nField)
 {
-  if (m_pSqliteStatement == NULL)
+  if (m_pSqliteStatement == nullptr)
     m_pSqliteStatement = m_pStatement->GetLastStatement();
-  return (NULL == sqlite3_column_text(m_pSqliteStatement, nField-1));
+  return (nullptr == sqlite3_column_text(m_pSqliteStatement, nField-1));
 }
 
 int wxSqliteResultSet::LookupField(const wxString& strField)

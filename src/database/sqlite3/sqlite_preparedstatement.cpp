@@ -37,10 +37,10 @@ void wxSqlitePreparedStatement::Close()
   wxSqliteStatementVector::iterator stop = m_Statements.end();
   while (start != stop)
   {
-    if ((*start) != NULL)
+    if ((*start) != nullptr)
     {
       sqlite3_finalize((sqlite3_stmt*)(*start));
-      (*start) = NULL;
+      (*start) = nullptr;
       //wxDELETE(*start);
     }
     start++;
@@ -265,7 +265,7 @@ wxDatabaseResultSet* wxSqlitePreparedStatement::RunQueryWithResults()
         SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
         SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
         ThrowDatabaseException();
-        return NULL;
+        return nullptr;
       }
     }
   }

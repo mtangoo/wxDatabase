@@ -44,7 +44,7 @@ size_t wxDatabaseStringConverter::GetEncodedStreamLength(const wxString& inputSt
   if(inputString == _T(""))
     return 0;
 #if wxUSE_UNICODE
-  size_t length = wxConvUTF8.WC2MB(NULL, inputString.wc_str(), (unsigned int)0);
+  size_t length = wxConvUTF8.WC2MB(nullptr, inputString.wc_str(), (unsigned int)0);
 #else
   wxString str(inputString.wc_str(*wxConvCurrent), wxConvUTF8);
   size_t length = str.Length();
@@ -100,10 +100,10 @@ size_t wxDatabaseStringConverter::GetEncodedStreamLength(const wxString& inputSt
   if(inputString == _T(""))
     return 0;
 #if wxUSE_UNICODE
-  size_t length = wxConvUTF8.WC2MB(NULL, inputString.wc_str(), (unsigned int)0);
+  size_t length = wxConvUTF8.WC2MB(nullptr, inputString.wc_str(), (unsigned int)0);
 #else
   const wchar_t* str = inputString.wc_str(*wxConvCurrent);
-  size_t length = wxConvUTF8.WC2MB(NULL, str, (unsigned int)0);
+  size_t length = wxConvUTF8.WC2MB(nullptr, str, (unsigned int)0);
 #endif
   if (length == 0)
   {

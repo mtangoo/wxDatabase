@@ -141,17 +141,17 @@ bool wxPostgresDatabase::Open()
   ResetErrorCodes();
 
   wxCharBuffer serverCharBuffer;
-  const char* pHost = NULL;
+  const char* pHost = nullptr;
   wxCharBuffer pDatabaseBuffer = ConvertToUnicodeStream(m_strDatabase);
   const char* pDatabase = pDatabaseBuffer;
   wxCharBuffer userCharBuffer;
-  const char* pUser = NULL;
+  const char* pUser = nullptr;
   wxCharBuffer passwordCharBuffer;
-  const char* pPassword = NULL;
-  const char* pTty = NULL;
-  const char* pOptions = NULL;
+  const char* pPassword = nullptr;
+  const char* pTty = nullptr;
+  const char* pOptions = nullptr;
   wxCharBuffer portCharBuffer;
-  const char* pPort = NULL;
+  const char* pPort = nullptr;
   
   // An omitted host lets libpq choose its default. Explicit localhost requests TCP.
   if (!m_strServer.empty())
@@ -249,7 +249,7 @@ bool wxPostgresDatabase::Close()
   if (m_pDatabase)
   {
     m_pInterface->GetPQfinish()((PGconn*)m_pDatabase);
-    m_pDatabase = NULL;
+    m_pDatabase = nullptr;
   }
 
   return true;
@@ -294,7 +294,7 @@ int wxPostgresDatabase::RunQuery(const wxString& strQuery, bool WXUNUSED(bParseQ
 
   wxCharBuffer sqlBuffer = ConvertToUnicodeStream(strQuery);
   PGresult* pResultCode = m_pInterface->GetPQexec()((PGconn*)m_pDatabase, sqlBuffer);
-  if ((pResultCode == NULL) || (m_pInterface->GetPQresultStatus()(pResultCode) != PGRES_COMMAND_OK))
+  if ((pResultCode == nullptr) || (m_pInterface->GetPQresultStatus()(pResultCode) != PGRES_COMMAND_OK))
   {
     SetErrorCode(wxPostgresDatabase::TranslateErrorCode(m_pInterface->GetPQresultStatus()(pResultCode)));
     SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetPQerrorMessage()((PGconn*)m_pDatabase)));
@@ -318,13 +318,13 @@ wxDatabaseResultSet* wxPostgresDatabase::RunQueryWithResults(const wxString& str
 
   wxCharBuffer sqlBuffer = ConvertToUnicodeStream(strQuery);
   PGresult* pResultCode = m_pInterface->GetPQexec()((PGconn*)m_pDatabase, sqlBuffer);
-  if ((pResultCode == NULL) || (m_pInterface->GetPQresultStatus()(pResultCode) != PGRES_TUPLES_OK))
+  if ((pResultCode == nullptr) || (m_pInterface->GetPQresultStatus()(pResultCode) != PGRES_TUPLES_OK))
   {
     SetErrorCode(wxPostgresDatabase::TranslateErrorCode(m_pInterface->GetPQstatus()((PGconn*)m_pDatabase)));
     SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetPQerrorMessage()((PGconn*)m_pDatabase)));
     m_pInterface->GetPQclear()(pResultCode);
     ThrowDatabaseException();
-    return NULL;
+    return nullptr;
   }
   else
   {
@@ -351,8 +351,8 @@ bool wxPostgresDatabase::TableExists(const wxString& table)
   bool bReturn = false;
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxPreparedStatement* pStatement = NULL;
-  wxDatabaseResultSet* pResult = NULL;
+  wxPreparedStatement* pStatement = nullptr;
+  wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -379,32 +379,32 @@ bool wxPostgresDatabase::TableExists(const wxString& table)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
-    if (pStatement != NULL)
+    if (pStatement != nullptr)
     {
       CloseStatement(pStatement);
-      pStatement = NULL;
+      pStatement = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
-  if (pStatement != NULL)
+  if (pStatement != nullptr)
   {
     CloseStatement(pStatement);
-    pStatement = NULL;
+    pStatement = nullptr;
   }
 
   return bReturn;
@@ -416,8 +416,8 @@ bool wxPostgresDatabase::ViewExists(const wxString& view)
   bool bReturn = false;
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxPreparedStatement* pStatement = NULL;
-  wxDatabaseResultSet* pResult = NULL;
+  wxPreparedStatement* pStatement = nullptr;
+  wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -444,32 +444,32 @@ bool wxPostgresDatabase::ViewExists(const wxString& view)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
-    if (pStatement != NULL)
+    if (pStatement != nullptr)
     {
       CloseStatement(pStatement);
-      pStatement = NULL;
+      pStatement = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
-  if (pStatement != NULL)
+  if (pStatement != nullptr)
   {
     CloseStatement(pStatement);
-    pStatement = NULL;
+    pStatement = nullptr;
   }
 
   return bReturn;
@@ -485,7 +485,7 @@ wxArrayString wxPostgresDatabase::GetTables(const wxString& schema)
 {
   wxArrayString returnArray;
 
-  wxDatabaseResultSet* pResult = NULL;
+  wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
   try
   {
@@ -502,20 +502,20 @@ wxArrayString wxPostgresDatabase::GetTables(const wxString& schema)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
   return returnArray;
@@ -531,7 +531,7 @@ wxArrayString wxPostgresDatabase::GetViews(const wxString& schema)
 {
   wxArrayString returnArray;
 
-  wxDatabaseResultSet* pResult = NULL;
+  wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
   try
   {
@@ -548,20 +548,20 @@ wxArrayString wxPostgresDatabase::GetViews(const wxString& schema)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
   return returnArray;
@@ -580,8 +580,8 @@ wxArrayString wxPostgresDatabase::GetColumns(const wxString& table, const wxStri
 
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxPreparedStatement* pStatement = NULL;
-  wxDatabaseResultSet* pResult = NULL;
+  wxPreparedStatement* pStatement = nullptr;
+  wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -606,32 +606,32 @@ wxArrayString wxPostgresDatabase::GetColumns(const wxString& table, const wxStri
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
-    if (pStatement != NULL)
+    if (pStatement != nullptr)
     {
       CloseStatement(pStatement);
-      pStatement = NULL;
+      pStatement = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
-  if (pStatement != NULL)
+  if (pStatement != nullptr)
   {
     CloseStatement(pStatement);
-    pStatement = NULL;
+    pStatement = nullptr;
   }
 
   return returnArray;
@@ -651,8 +651,8 @@ wxArrayString wxPostgresDatabase::GetPKColumns(const wxString& table, const wxSt
 
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxPreparedStatement* pStatement = NULL;
-  wxDatabaseResultSet* pResult = NULL;
+  wxPreparedStatement* pStatement = nullptr;
+  wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -677,32 +677,32 @@ wxArrayString wxPostgresDatabase::GetPKColumns(const wxString& table, const wxSt
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
-    if (pStatement != NULL)
+    if (pStatement != nullptr)
     {
       CloseStatement(pStatement);
-      pStatement = NULL;
+      pStatement = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
-  if (pStatement != NULL)
+  if (pStatement != nullptr)
   {
     CloseStatement(pStatement);
-    pStatement = NULL;
+    pStatement = nullptr;
   }
 
   return returnArray;

@@ -6,7 +6,7 @@ wxPostgresResultSet::wxPostgresResultSet(wxDynamicPostgresInterface* pInterface)
  : wxDatabaseResultSet()
 {
   m_pInterface = pInterface;
-  m_pResult = NULL;
+  m_pResult = nullptr;
   m_FieldLookupMap.clear();
   m_nCurrentRow = -1;
   m_nTotalRows = 0;
@@ -50,10 +50,10 @@ void wxPostgresResultSet::Close()
 {
   CloseMetaData();
 
-  if (m_pResult != NULL)
+  if (m_pResult != nullptr)
   {
     m_pInterface->GetPQclear()(m_pResult);
-    m_pResult = NULL;
+    m_pResult = nullptr;
   }
   m_FieldLookupMap.clear();
 }
@@ -201,7 +201,7 @@ void* wxPostgresResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
   Buffer.UngetWriteBuf(nUnescapedLength);
 
   if (nUnescapedLength < 1)
-    return NULL;
+    return nullptr;
 
   return Buffer.GetData();
 }

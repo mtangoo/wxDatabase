@@ -129,8 +129,8 @@ void wxMysqlDatabase::InitDatabase()
   //m_pDatabase = new MYSQL();
   //m_pInterface->GetMysqlLibraryInit()();
   //m_pInterface->GetMysqlInit()(m_pDatabase);
-//  m_pInterface->GetMysqlServerInit()( 0, NULL, NULL );
-  m_pDatabase = m_pInterface->GetMysqlInit()(NULL);
+//  m_pInterface->GetMysqlServerInit()( 0, nullptr, nullptr );
+  m_pDatabase = m_pInterface->GetMysqlInit()(nullptr);
 }
 
 // open database
@@ -171,7 +171,7 @@ bool wxMysqlDatabase::Open(const wxString& strDatabase)
   connectFlags |= CLIENT_MULTI_RESULTS; 
   connectFlags |= CLIENT_MULTI_STATEMENTS; 
 #endif 
-   if (m_pInterface->GetMysqlRealConnect()((MYSQL*)m_pDatabase, serverCharBuffer, userCharBuffer, passwordCharBuffer, databaseNameCharBuffer, m_iPort, NULL/*socket*/, connectFlags) != NULL)   
+   if (m_pInterface->GetMysqlRealConnect()((MYSQL*)m_pDatabase, serverCharBuffer, userCharBuffer, passwordCharBuffer, databaseNameCharBuffer, m_iPort, nullptr/*socket*/, connectFlags) != nullptr)   
   {
 #if wxUSE_UNICODE
     const char* sqlStatement = "SET CHARACTER_SET_CLIENT=utf8, "
@@ -219,18 +219,18 @@ bool wxMysqlDatabase::Close()
   if (m_pDatabase)
   {
     m_pInterface->GetMysqlClose()((MYSQL*)m_pDatabase);
-    m_pDatabase = NULL;
+    m_pDatabase = nullptr;
   }
 //  m_pInterface->GetMysqlServerEnd()();
   //delete m_pDatabase;
-  //m_pDatabase = NULL;
+  //m_pDatabase = nullptr;
   return true;
 }
 
   
 bool wxMysqlDatabase::IsOpen()
 {
-  return (m_pDatabase != NULL);
+  return (m_pDatabase != nullptr);
 }
 
 bool  wxMysqlDatabase::ChangeDatabase(const wxString& database)
@@ -336,12 +336,12 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
   wxArrayString QueryArray = ParseQueries(strQuery);
 
   int nArraySize = QueryArray.size();
-  wxMysqlPreparedStatementResultSet* pResultSet = NULL;
+  wxMysqlPreparedStatementResultSet* pResultSet = nullptr;
   for (int i=0; i<nArraySize; i++)
   {
     wxString strCurrentQuery = QueryArray[i];
     MYSQL_STMT* pMysqlStatement = m_pInterface->GetMysqlStmtInit()((MYSQL*)m_pDatabase);
-    if (pMysqlStatement != NULL)
+    if (pMysqlStatement != nullptr)
     {
       wxCharBuffer sqlBuffer = ConvertToUnicodeStream(strCurrentQuery);
       //puts(sqlBuffer);
@@ -359,7 +359,7 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
           m_pInterface->GetMysqlStmtClose()(pMysqlStatement);
 
           ThrowDatabaseException();
-          return NULL;
+          return nullptr;
         }
       }
       else
@@ -389,7 +389,7 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
       SetErrorCode(wxMysqlDatabase::TranslateErrorCode(m_pInterface->GetMysqlErrno()((MYSQL*)m_pDatabase)));
       SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()((MYSQL*)m_pDatabase)));
       ThrowDatabaseException();
-      return NULL;
+      return nullptr;
     }
   }
   LogResultSetForCleanup(pResultSet);
@@ -412,7 +412,7 @@ wxPreparedStatement* wxMysqlDatabase::PrepareStatement(const wxString& strQuery)
   while (start != stop)
   {
     MYSQL_STMT* pMysqlStatement = m_pInterface->GetMysqlStmtInit()((MYSQL*)m_pDatabase);
-    if (pMysqlStatement != NULL)
+    if (pMysqlStatement != nullptr)
     {
       wxCharBuffer sqlBuffer = ConvertToUnicodeStream((*start));
       //puts(sqlBuffer);
@@ -432,7 +432,7 @@ wxPreparedStatement* wxMysqlDatabase::PrepareStatement(const wxString& strQuery)
       SetErrorCode(wxMysqlDatabase::TranslateErrorCode(m_pInterface->GetMysqlErrno()((MYSQL*)m_pDatabase)));
       SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlError()((MYSQL*)m_pDatabase)));
       ThrowDatabaseException();
-      return NULL;
+      return nullptr;
     }
     start++;
   }
@@ -449,10 +449,10 @@ bool wxMysqlDatabase::TableExists(const wxString& table)
   // So we have to try a SQL call (which may be MySQL version dependent)
   wxCharBuffer tableBuffer = ConvertToUnicodeStream(table);
   MYSQL_RES* pResults = m_pInterface->GetMysqlListTables()(m_pDatabase, tableBuffer);
-  if (pResults != NULL)
+  if (pResults != nullptr)
   {
-    MYSQL_ROW currentRow = NULL;
-    while ((currentRow = m_Interfce.GetMysqlFetchRow()(pResults)) != NULL)
+    MYSQL_ROW currentRow = nullptr;
+    while ((currentRow = m_Interfce.GetMysqlFetchRow()(pResults)) != nullptr)
     {
       wxString strTable = ConvertFromUnicodeStream(currentRow[0]);
       if (strTable == table)
@@ -463,8 +463,8 @@ bool wxMysqlDatabase::TableExists(const wxString& table)
 */
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxPreparedStatement* pStatement = NULL;
-  wxDatabaseResultSet* pResult = NULL;
+  wxPreparedStatement* pStatement = nullptr;
+  wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -490,32 +490,32 @@ bool wxMysqlDatabase::TableExists(const wxString& table)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
-    if (pStatement != NULL)
+    if (pStatement != nullptr)
     {
       CloseStatement(pStatement);
-      pStatement = NULL;
+      pStatement = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
-  if (pStatement != NULL)
+  if (pStatement != nullptr)
   {
     CloseStatement(pStatement);
-    pStatement = NULL;
+    pStatement = nullptr;
   }
 
   return bReturn;
@@ -530,10 +530,10 @@ bool wxMysqlDatabase::ViewExists(const wxString& view)
   // So we have to try a SQL call (which may be MySQL version dependent)
   wxCharBuffer viewBuffer = ConvertToUnicodeStream(view);
   MYSQL_RES* pResults = m_pInterface->GetMysqlListTables()(m_pDatabase, viewBuffer);
-  if (pResults != NULL)
+  if (pResults != nullptr)
   {
-    MYSQL_ROW currentRow = NULL;
-    while ((currentRow = m_pInterface->GetMysqlFetchRow()(pResults)) != NULL)
+    MYSQL_ROW currentRow = nullptr;
+    while ((currentRow = m_pInterface->GetMysqlFetchRow()(pResults)) != nullptr)
     {
       wxString strView = ConvertFromUnicodeStream(currentRow[0]);
       if (strView == view)
@@ -544,8 +544,8 @@ bool wxMysqlDatabase::ViewExists(const wxString& view)
 */
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxPreparedStatement* pStatement = NULL;
-  wxDatabaseResultSet* pResult = NULL;
+  wxPreparedStatement* pStatement = nullptr;
+  wxDatabaseResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
   try
@@ -571,32 +571,32 @@ bool wxMysqlDatabase::ViewExists(const wxString& view)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
-    if (pStatement != NULL)
+    if (pStatement != nullptr)
     {
       CloseStatement(pStatement);
-      pStatement = NULL;
+      pStatement = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
-  if (pStatement != NULL)
+  if (pStatement != nullptr)
   {
     CloseStatement(pStatement);
-    pStatement = NULL;
+    pStatement = nullptr;
   }
 
   return bReturn;
@@ -608,7 +608,7 @@ wxArrayString wxMysqlDatabase::GetTables()
 
   if (m_pInterface->GetMysqlGetServerVersion()((MYSQL*)m_pDatabase) >= 50010)
   {
-    wxDatabaseResultSet* pResult = NULL;
+    wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -626,20 +626,20 @@ wxArrayString wxMysqlDatabase::GetTables()
     }
     catch (wxDatabaseException& e)
     {
-      if (pResult != NULL)
+      if (pResult != nullptr)
       {
         CloseResultSet(pResult);
-        pResult = NULL;
+        pResult = nullptr;
       }
 
       throw e;
     }
 #endif
 
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
   }
 
@@ -647,11 +647,11 @@ wxArrayString wxMysqlDatabase::GetTables()
   //  This may pick up VIEWS as well as tables unfortunately
   if (returnArray.Count() == 0)
   {
-    MYSQL_RES* pResults = m_pInterface->GetMysqlListTables()((MYSQL*)m_pDatabase, NULL);
-    if (pResults != NULL)
+    MYSQL_RES* pResults = m_pInterface->GetMysqlListTables()((MYSQL*)m_pDatabase, nullptr);
+    if (pResults != nullptr)
     {
-      MYSQL_ROW currentRow = NULL;
-      while ((currentRow = m_pInterface->GetMysqlFetchRow()(pResults)) != NULL)
+      MYSQL_ROW currentRow = nullptr;
+      while ((currentRow = m_pInterface->GetMysqlFetchRow()(pResults)) != nullptr)
       {
         wxString strTable = ConvertFromUnicodeStream(currentRow[0]);
         returnArray.Add(strTable);
@@ -669,7 +669,7 @@ wxArrayString wxMysqlDatabase::GetViews()
 
   if (m_pInterface->GetMysqlGetServerVersion()((MYSQL*)m_pDatabase) >= 50010)
   {
-    wxDatabaseResultSet* pResult = NULL;
+    wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -685,20 +685,20 @@ wxArrayString wxMysqlDatabase::GetViews()
     }
     catch (wxDatabaseException& e)
     {
-      if (pResult != NULL)
+      if (pResult != nullptr)
       {
         CloseResultSet(pResult);
-        pResult = NULL;
+        pResult = nullptr;
       }
 
       throw e;
     }
 #endif
 
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
   }
 
@@ -710,7 +710,7 @@ wxArrayString wxMysqlDatabase::GetColumns(const wxString& table)
   wxArrayString returnArray;
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxDatabaseResultSet* pResult = NULL;
+  wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
   try
   {
@@ -726,20 +726,20 @@ wxArrayString wxMysqlDatabase::GetColumns(const wxString& table)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
  
@@ -753,7 +753,7 @@ wxArrayString wxMysqlDatabase::GetPKColumns(const wxString& table)
   wxArrayString returnArray;
   // Keep these variables outside of scope so that we can clean them up
   //  in case of an error
-  wxDatabaseResultSet* pResult = NULL;
+  wxDatabaseResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
   try
   {
@@ -769,20 +769,20 @@ wxArrayString wxMysqlDatabase::GetPKColumns(const wxString& table)
   }
   catch (wxDatabaseException& e)
   {
-    if (pResult != NULL)
+    if (pResult != nullptr)
     {
       CloseResultSet(pResult);
-      pResult = NULL;
+      pResult = nullptr;
     }
 
     throw e;
   }
 #endif
 
-  if (pResult != NULL)
+  if (pResult != nullptr)
   {
     CloseResultSet(pResult);
-    pResult = NULL;
+    pResult = nullptr;
   }
 
  

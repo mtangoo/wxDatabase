@@ -13,11 +13,11 @@ wxMysqlPreparedStatementParameterCollection::~wxMysqlPreparedStatementParameterC
 
   while (start != stop)
   {
-    if ((*start) != NULL)
+    if ((*start) != nullptr)
     {
       wxMysqlParameter* pParameter = (wxMysqlParameter*)(*start);
       wxDELETE(pParameter);
-      (*start) = NULL;
+      (*start) = nullptr;
     }
     start++;
   }
@@ -114,10 +114,10 @@ void wxMysqlPreparedStatementParameterCollection::SetParam(int nPosition, wxMysq
   while (m_Parameters.size() < (unsigned int)(nPosition))
   {
     //MysqlParameter EmptyParameter;
-    m_Parameters.push_back(NULL);//EmptyParameter);
+    m_Parameters.push_back(nullptr);//EmptyParameter);
   }
   // Free up any data that is being replaced so the allocated memory isn't lost
-  if (m_Parameters[nPosition-1] != NULL)
+  if (m_Parameters[nPosition-1] != nullptr)
   {
     delete (m_Parameters[nPosition-1]);
   }

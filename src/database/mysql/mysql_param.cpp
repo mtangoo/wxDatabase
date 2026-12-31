@@ -72,10 +72,10 @@ wxMysqlParameter::wxMysqlParameter(const void* pData, long nDataLength)
 
 wxMysqlParameter::~wxMysqlParameter()
 {
-  if ((m_nParameterType == wxMysqlParameter::PARAM_DATETIME) && (m_pDate != NULL))
+  if ((m_nParameterType == wxMysqlParameter::PARAM_DATETIME) && (m_pDate != nullptr))
   {
     delete m_pDate;
-    m_pDate = NULL;
+    m_pDate = nullptr;
   }
 }
 
@@ -91,7 +91,7 @@ long unsigned int* wxMysqlParameter::GetDataLengthPtr()
 
 const void* wxMysqlParameter::GetDataPtr()
 {
-  const void *pReturn = NULL;
+  const void *pReturn = nullptr;
   
   switch (m_nParameterType)
   {
@@ -114,10 +114,10 @@ const void* wxMysqlParameter::GetDataPtr()
       pReturn = m_BufferValue.GetData();
       break;
     case wxMysqlParameter::PARAM_NULL:
-      pReturn = NULL;
+      pReturn = nullptr;
       break;
     default:
-      pReturn = NULL;
+      pReturn = nullptr;
       break;
   };
   return pReturn;

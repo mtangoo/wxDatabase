@@ -162,22 +162,25 @@ public:
   /**
 	Get an instance of the first valid database specified in config.
   */
-  static wxDatabase* GetDatabase(wxConfigBase& config, wxString* err = NULL, const wxString& path = "/");
+  static wxDatabase* GetDatabase(wxConfigBase& config, wxString* err = nullptr, const wxString& path = "/");
 private:
-#if wxUSE_DATABASE_SQLITE
-  static wxDatabase* GetSqliteDatabase(wxConfigBase& config, wxString* err = NULL);
-#endif
-#if wxUSE_DATABASE_POSTGRESQL
-  static wxDatabase* GetPostgresDatabase(wxConfigBase& config, wxString* err = NULL);
-#endif
-#if wxUSE_DATABASE_MYSQL
-  static wxDatabase* GetMysqlDatabase(wxConfigBase& config, wxString* err = NULL);
-#endif
 #if wxUSE_DATABASE_ODBC
-  static wxDatabase* GetOdbcDatabase(wxConfigBase& config, wxString* err = NULL);
+  static wxDatabase* GetOdbcDatabase(wxConfigBase& config, wxString* err = nullptr);
+#endif
+#if wxUSE_DATABASE_SQLITE
+  static wxDatabase* GetSqliteDatabase(wxConfigBase& config, wxString* err = nullptr);
 #endif
 #if wxUSE_DATABASE_TDS
-  static wxDatabase* GetTdsDatabase(wxConfigBase& config, wxString* err = NULL);
+  static wxDatabase* GetTdsDatabase(wxConfigBase& config, wxString* err = nullptr);
+#endif
+#if wxUSE_DATABASE_MYSQL
+  static wxDatabase* GetMysqlDatabase(wxConfigBase& config, wxString* err = nullptr);
+#endif
+#if wxUSE_DATABASE_POSTGRESQL
+  static wxDatabase* GetPostgresDatabase(wxConfigBase& config, wxString* err = nullptr);
+#endif
+#if wxUSE_DATABASE_ORACLE
+  static wxDatabase* GetOracleDatabase(wxConfigBase& config, wxString* err = nullptr);
 #endif
   //AML end
 protected:

@@ -70,7 +70,7 @@ void* wxDatabaseResultSet::GetResultBlob(const wxString& strField, wxMemoryBuffe
   {
     return GetResultBlob(nIndex, Buffer);
   }
-  return NULL;
+  return nullptr;
 }
 
 double wxDatabaseResultSet::GetResultDouble(const wxString& strField)
@@ -108,7 +108,7 @@ void wxDatabaseResultSet::CloseMetaData()
 
 bool wxDatabaseResultSet::CloseMetaData(wxResultSetMetaData* pMetaData)
 {
-  if (pMetaData != NULL)
+  if (pMetaData != nullptr)
   {
     // Check if we have this meta data in our list
     if (m_MetaData.find(pMetaData) != m_MetaData.end())
@@ -125,7 +125,7 @@ bool wxDatabaseResultSet::CloseMetaData(wxResultSetMetaData* pMetaData)
   }
   else
   {
-    // Return false on NULL pointer
+    // Return false on nullptr pointer
     return false;
   }
 }

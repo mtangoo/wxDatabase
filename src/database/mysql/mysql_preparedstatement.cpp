@@ -32,11 +32,11 @@ void wxMysqlPreparedStatement::Close()
 
   while (start != stop)
   {
-    if ((*start) != NULL)
+    if ((*start) != nullptr)
     {
       wxMysqlPreparedStatementWrapper* pWrapper = (wxMysqlPreparedStatementWrapper*)(*start);
       wxDELETE(pWrapper);
-      (*start) = NULL;
+      (*start) = nullptr;
     }
     start++;
   }
@@ -162,7 +162,7 @@ wxDatabaseResultSet* wxMysqlPreparedStatement::RunQueryWithResults()
         SetErrorCode(pStatement->GetErrorCode());
         SetErrorMessage(pStatement->GetErrorMessage());
         ThrowDatabaseException();
-        return NULL;
+        return nullptr;
       }
     }
 
@@ -178,7 +178,7 @@ wxDatabaseResultSet* wxMysqlPreparedStatement::RunQueryWithResults()
     return pResults;
   }
   else
-    return NULL;
+    return nullptr;
 }
 
 int wxMysqlPreparedStatement::FindStatementAndAdjustPositionIndex(int* pPosition)
