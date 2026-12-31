@@ -1,21 +1,19 @@
 #ifndef _WX_DATABASE_SQLITE_RESULT_SET_METADATA_H_
 #define _WX_DATABASE_SQLITE_RESULT_SET_METADATA_H_
 
-#include "wx/database/wxprec.h"
-
 class wxSqliteResultSetMetaData : public wxResultSetMetaData
 {
 public:
-  // ctor
-  wxSqliteResultSetMetaData(sqlite3_stmt* pStmt);
+    // ctor
+    explicit wxSqliteResultSetMetaData(sqlite3_stmt* pStmt);
 
-  virtual int GetColumnType(int i);
-  virtual int GetColumnSize(int i);
-  virtual wxString GetColumnName(int i);
-  virtual int GetColumnCount();
-  
+    int GetColumnType(int i) override;
+    int GetColumnSize(int i) override;
+    wxString GetColumnName(int i) override;
+    int GetColumnCount() override;
+
 private:
-  sqlite3_stmt* m_pSqliteStatement;
+    sqlite3_stmt* m_pSqliteStatement;
 };
 
-#endif//_WX_DATABASE_SQLITE_RESULT_SET_METADATA_H_
+#endif //_WX_DATABASE_SQLITE_RESULT_SET_METADATA_H_

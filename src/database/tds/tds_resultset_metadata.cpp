@@ -6,34 +6,33 @@
 WX_DEFINE_OBJARRAY(ArrayOfTdsColumns);
 
 // ctor
-wxTdsResultSetMetaData::wxTdsResultSetMetaData(TDSRESULTINFO* pInfo)
+wxTdsResultSetMetaData::wxTdsResultSetMetaData(const TDSRESULTINFO* pInfo)
 {
-  for (int i=0; i<pInfo->num_cols; i++)
-  {
-    wxTdsColumnData column(pInfo->columns[i]);
-    m_Columns.push_back(column);
-  }
+    for (int i = 0; i < pInfo->num_cols; i++)
+    {
+        wxTdsColumnData column(pInfo->columns[i]);
+        m_Columns.push_back(column);
+    }
 }
 
-int wxTdsResultSetMetaData::GetColumnType(int i)
+int wxTdsResultSetMetaData::GetColumnType(const int i)
 {
-  return m_Columns[i-1].GetColumnType();
+    return m_Columns[i - 1].GetColumnType();
 }
 
-int wxTdsResultSetMetaData::GetColumnSize(int i)
+int wxTdsResultSetMetaData::GetColumnSize(const int i)
 {
-  return m_Columns[i-1].GetColumnSize();
+    return m_Columns[i - 1].GetColumnSize();
 }
 
-wxString wxTdsResultSetMetaData::GetColumnName(int i)
+wxString wxTdsResultSetMetaData::GetColumnName(const int i)
 {
-  return m_Columns[i-1].GetColumnName();
+    return m_Columns[i - 1].GetColumnName();
 }
 
 int wxTdsResultSetMetaData::GetColumnCount()
 {
-  return m_Columns.size();
+    return m_Columns.size();
 }
 
-#endif//wxUSE_DATABASE_TDS
-
+#endif //wxUSE_DATABASE_TDS

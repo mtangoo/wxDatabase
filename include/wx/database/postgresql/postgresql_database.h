@@ -1,8 +1,6 @@
 #ifndef _WX_DATABASE_POSTGRESQL_DATABASE_H_
 #define _WX_DATABASE_POSTGRESQL_DATABASE_H_
 
-#include "wx/database/wxprec.h"
-
 #ifndef DONT_USE_DYNAMIC_DATABASE_LINKING
 class wxDynamicPostgresInterface;
 #endif
@@ -11,83 +9,86 @@ class wxDynamicPostgresInterface;
 class WXDLLIMPEXP_DATABASE wxPostgresDatabase : public wxDatabase
 {
 public:
-  // Information that can be specified for a PostgreSQL database
-  //  host or hostaddr
-  //  port
-  //  dbname
-  //  user
-  //  password
-  // ctor
-  wxPostgresDatabase();
-  wxPostgresDatabase(const wxString& strDatabase);
-  wxPostgresDatabase(const wxString& strServer, const wxString& strDatabase);
-  wxPostgresDatabase(const wxString& strDatabase, const wxString& strUser, const wxString& strPassword);
-  wxPostgresDatabase(const wxString& strServer, const wxString& strDatabase, const wxString& strUser, const wxString& strPassword);
-  wxPostgresDatabase(const wxString& strServer, int nPort, const wxString& strDatabase, const wxString& strUser, const wxString& strPassword);
-  wxPostgresDatabase(void* pDatabase) { m_pDatabase = pDatabase; }
+    // Information that can be specified for a PostgreSQL database
+    //  host or hostaddr
+    //  port
+    //  dbname
+    //  user
+    //  password
+    // ctor
+    wxPostgresDatabase();
+    explicit wxPostgresDatabase(const wxString& strDatabase);
+    wxPostgresDatabase(const wxString& strServer, const wxString& strDatabase);
+    wxPostgresDatabase(const wxString& strDatabase, const wxString& strUser, const wxString& strPassword);
+    wxPostgresDatabase(const wxString& strServer, const wxString& strDatabase, const wxString& strUser,
+                       const wxString& strPassword);
+    wxPostgresDatabase(const wxString& strServer, int nPort, const wxString& strDatabase, const wxString& strUser,
+                       const wxString& strPassword);
+    explicit wxPostgresDatabase(void* pDatabase) { m_pDatabase = pDatabase; }
 
-  // dtor
-  virtual ~wxPostgresDatabase();
+    // dtor
+    ~wxPostgresDatabase() override;
 
-  // open database
-  virtual bool Open();
-  virtual bool Open(const wxString& strDatabase);
-  virtual bool Open(const wxString& strServer, const wxString& strDatabase);
-  virtual bool Open(const wxString& strDatabase, const wxString& strUser, const wxString& strPassword);
-  virtual bool Open(const wxString& strServer, const wxString& strDatabase, const wxString& strUser, const wxString& strPassword);
-  virtual bool Open(const wxString& strServer, int nPort, const wxString& strDatabase, const wxString& strUser, const wxString& strPassword);
+    // open database
+    virtual bool Open();
+    bool Open(const wxString& strDatabase) override;
+    virtual bool Open(const wxString& strServer, const wxString& strDatabase);
+    virtual bool Open(const wxString& strDatabase, const wxString& strUser, const wxString& strPassword);
+    virtual bool Open(const wxString& strServer, const wxString& strDatabase, const wxString& strUser,
+                      const wxString& strPassword);
+    virtual bool Open(const wxString& strServer, int nPort, const wxString& strDatabase, const wxString& strUser,
+                      const wxString& strPassword);
 
-  // close database
-  virtual bool Close();
-  
-  // Is the connection to the database open?
-  virtual bool IsOpen();
+    // close database
+    bool Close() override;
 
-  // transaction support
-  virtual void BeginTransaction();
-  virtual void Commit();
-  virtual void RollBack();
-  
-  // query database
-  virtual int RunQuery(const wxString& strQuery, bool bParseQuery);
-  virtual wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery);
+    // Is the connection to the database open?
+    bool IsOpen() override;
 
-  // wxPreparedStatement support
-  virtual wxPreparedStatement* PrepareStatement(const wxString& strQuery);
+    // transaction support
+    void BeginTransaction() override;
+    void Commit() override;
+    void RollBack() override;
 
-  // Database schema API contributed by M. Szeftel (author of wxActiveRecordGenerator)
-  virtual bool TableExists(const wxString& table);
-  virtual bool ViewExists(const wxString& view);
+    // query database
+    int RunQuery(const wxString& strQuery, bool bParseQuery) override;
+    wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery) override;
 
-  virtual wxArrayString GetTables();
-  virtual wxArrayString GetTables(const wxString& schema);
+    // wxPreparedStatement support
+    wxPreparedStatement* PrepareStatement(const wxString& strQuery) override;
 
-  virtual wxArrayString GetViews();
-  virtual wxArrayString GetViews(const wxString& schema);
+    // Database schema API contributed by M. Szeftel (author of wxActiveRecordGenerator)
+    bool TableExists(const wxString& table) override;
+    bool ViewExists(const wxString& view) override;
 
-  virtual wxArrayString GetColumns(const wxString& table);
-  virtual wxArrayString GetColumns(const wxString& table, const wxString& schema);
-  
-  virtual wxArrayString GetPKColumns(const wxString& table);
-  virtual wxArrayString GetPKColumns(const wxString& table, const wxString& schema);
+    wxArrayString GetTables() override;
+    wxArrayString GetTables(const wxString& schema) override;
 
-  void SetPort(int nPort);
+    wxArrayString GetViews() override;
+    wxArrayString GetViews(const wxString& schema) override;
 
-  static int TranslateErrorCode(int nCode);
-  static bool IsAvailable();
+    wxArrayString GetColumns(const wxString& table) override;
+    wxArrayString GetColumns(const wxString& table, const wxString& schema) override;
+
+    wxArrayString GetPKColumns(const wxString& table) override;
+    wxArrayString GetPKColumns(const wxString& table, const wxString& schema) override;
+
+    void SetPort(int nPort);
+
+    static int TranslateErrorCode(int nCode);
+    static bool IsAvailable();
 
 private:
 #ifndef DONT_USE_DYNAMIC_DATABASE_LINKING
-  wxDynamicPostgresInterface* m_pInterface;
+    wxDynamicPostgresInterface* m_pInterface = nullptr;
 #endif
-  wxString m_strServer;
-  wxString m_strDatabase;
-  wxString m_strUser;
-  wxString m_strPassword;
-  wxString m_strPort;
+    wxString m_strServer;
+    wxString m_strDatabase;
+    wxString m_strUser;
+    wxString m_strPassword;
+    wxString m_strPort;
 
-  void* m_pDatabase;
+    void* m_pDatabase = nullptr;
 };
 
-#endif//_WX_DATABASE_POSTGRESQL_DATABASE_H_
-
+#endif //_WX_DATABASE_POSTGRESQL_DATABASE_H_

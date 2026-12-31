@@ -4,215 +4,202 @@
 
 // ctor
 wxSqliteResultSet::wxSqliteResultSet()
- : wxDatabaseResultSet()
+    : wxDatabaseResultSet()
 {
-  m_pStatement = nullptr;
-  m_pSqliteStatement = nullptr;
-  m_bManageStatement = false;
+    m_pStatement = nullptr;
+    m_pSqliteStatement = nullptr;
+    m_bManageStatement = false;
 }
 
 wxSqliteResultSet::wxSqliteResultSet(wxSqlitePreparedStatement* pStatement, bool bManageStatement /*= false*/)
- : wxDatabaseResultSet()
+    : wxDatabaseResultSet()
 {
-  m_pStatement = pStatement;
-  m_pSqliteStatement = m_pStatement->GetLastStatement();
-  m_bManageStatement = bManageStatement;
+    m_pStatement = pStatement;
+    m_pSqliteStatement = m_pStatement->GetLastStatement();
+    m_bManageStatement = bManageStatement;
 
-  // Populate field lookup map
-  int nFieldCount = sqlite3_column_count(m_pSqliteStatement);
-  for (int i=0; i<nFieldCount; i++)
-  {
-    wxString strField = ConvertFromUnicodeStream(sqlite3_column_name(m_pSqliteStatement, i));
-    m_FieldLookupMap[strField] = i;
-  }
+    // Populate field lookup map
+    int nFieldCount = sqlite3_column_count(m_pSqliteStatement);
+    for (int i = 0; i < nFieldCount; i++)
+    {
+        wxString strField = ConvertFromUnicodeStream(sqlite3_column_name(m_pSqliteStatement, i));
+        m_FieldLookupMap[strField] = i;
+    }
 }
 
 // dtor
 wxSqliteResultSet::~wxSqliteResultSet()
 {
-  Close();
+    Close();
 }
 
 
 void wxSqliteResultSet::Close()
 {
-  CloseMetaData();
+    CloseMetaData();
 
-  if (m_bManageStatement)
-  {
-    if (m_pStatement != nullptr)
+    if (m_bManageStatement)
     {
-      m_pStatement->Close();
-      wxDELETE(m_pStatement);
+        if (m_pStatement != nullptr)
+        {
+            m_pStatement->Close();
+            wxDELETE(m_pStatement);
+        }
     }
-  }
 }
 
 
 bool wxSqliteResultSet::Next()
 {
-  if (m_pSqliteStatement == nullptr)
-    m_pSqliteStatement = m_pStatement->GetLastStatement();
-  int nReturn = sqlite3_step(m_pSqliteStatement);
- 
-  if (nReturn != SQLITE_ROW)
-    sqlite3_reset(m_pSqliteStatement);
+    if (m_pSqliteStatement == nullptr)
+        m_pSqliteStatement = m_pStatement->GetLastStatement();
+    int nReturn = sqlite3_step(m_pSqliteStatement);
 
-  if ((nReturn != SQLITE_ROW) && (nReturn != SQLITE_DONE))
-  {
-    wxLogError(_("Error with RunQueryWithResults\n"));
-    SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
+    if (nReturn != SQLITE_ROW)
+        sqlite3_reset(m_pSqliteStatement);
+
+    if ((nReturn != SQLITE_ROW) && (nReturn != SQLITE_DONE))
+    {
+        wxLogError(_("Error with RunQueryWithResults\n"));
+        SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
 #if SQLITE_VERSION_NUMBER>=3002002
-    // sqlite3_db_handle wasn't added to the SQLite3 API until version 3.2.2
-    SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(sqlite3_db_handle(m_pSqliteStatement))));
+        // sqlite3_db_handle wasn't added to the SQLite3 API until version 3.2.2
+        SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(sqlite3_db_handle(m_pSqliteStatement))));
 #else
-    SetErrorMessage(_("Unknown error advancing result set"));
+        SetErrorMessage(_("Unknown error advancing result set"));
 #endif
-    ThrowDatabaseException();
-    return false;
-  }
-  
-  return (nReturn == SQLITE_ROW);
+        ThrowDatabaseException();
+        return false;
+    }
+
+    return (nReturn == SQLITE_ROW);
 }
 
 
 // get field
-int wxSqliteResultSet::GetResultInt(int nField)
+int wxSqliteResultSet::GetResultInt(const int nField)
 {
-  int nValue = -1;
-  if (m_pSqliteStatement == nullptr)
-    m_pSqliteStatement = m_pStatement->GetLastStatement();
-  nValue = sqlite3_column_int(m_pSqliteStatement, nField-1);
+    int nValue = -1;
+    if (m_pSqliteStatement == nullptr)
+        m_pSqliteStatement = m_pStatement->GetLastStatement();
+    nValue = sqlite3_column_int(m_pSqliteStatement, nField - 1);
 
-  return nValue;
+    return nValue;
 }
 
-wxString wxSqliteResultSet::GetResultString(int nField)
+wxString wxSqliteResultSet::GetResultString(const int nField)
 {
-  wxString strValue = wxT("");
-  if (m_pSqliteStatement == nullptr)
-    m_pSqliteStatement = m_pStatement->GetLastStatement();
-  strValue = ConvertFromUnicodeStream((const char*)(sqlite3_column_text(m_pSqliteStatement, nField-1)));
+    wxString strValue = wxT("");
+    if (m_pSqliteStatement == nullptr)
+        m_pSqliteStatement = m_pStatement->GetLastStatement();
+    strValue = ConvertFromUnicodeStream((const char*)(sqlite3_column_text(m_pSqliteStatement, nField - 1)));
 
-  return strValue;
+    return strValue;
 }
 
-long wxSqliteResultSet::GetResultLong(int nField)
+long wxSqliteResultSet::GetResultLong(const int nField)
 {
-  long nValue = -1;
-  if (m_pSqliteStatement == nullptr)
-    m_pSqliteStatement = m_pStatement->GetLastStatement();
-  nValue = sqlite3_column_int(m_pSqliteStatement, nField-1);
+    long nValue = -1;
+    if (m_pSqliteStatement == nullptr)
+        m_pSqliteStatement = m_pStatement->GetLastStatement();
+    nValue = sqlite3_column_int(m_pSqliteStatement, nField - 1);
 
-  return nValue;
+    return nValue;
 }
 
-bool wxSqliteResultSet::GetResultBool(int nField)
+bool wxSqliteResultSet::GetResultBool(const int nField)
 {
-  int nValue = 0;
-  if (m_pSqliteStatement == nullptr)
-    m_pSqliteStatement = m_pStatement->GetLastStatement();
-  nValue = sqlite3_column_int(m_pSqliteStatement, nField-1);
+    int nValue = 0;
+    if (m_pSqliteStatement == nullptr)
+        m_pSqliteStatement = m_pStatement->GetLastStatement();
+    nValue = sqlite3_column_int(m_pSqliteStatement, nField - 1);
 
-  return (nValue != 0);
+    return (nValue != 0);
 }
 
-wxDateTime wxSqliteResultSet::GetResultDate(int nField)
+wxDateTime wxSqliteResultSet::GetResultDate(const int nField)
 {
-  // Don't use nField-1 here since GetResultString will take care of that
-  wxString strDate = GetResultString(nField);
-  wxDateTime date;
-  // First check for the 2-digit year format
-  if (date.ParseFormat(strDate, wxT("%m/%d/%y %H:%M:%S")))
-  {
-    return date;
-  }
-  else if (date.ParseDateTime(strDate) )
-  {
-    return date;
-  }
-  else if (date.ParseDate(strDate))
-  {
-    return date;
-  }
-  else
-  {
+    // Don't use nField-1 here since GetResultString will take care of that
+    const wxString strDate = GetResultString(nField);
+    wxDateTime date;
+    // First check for the 2-digit year format
+    if (date.ParseFormat(strDate, wxT("%m/%d/%y %H:%M:%S"))) return date;
+    if (date.ParseDateTime(strDate)) return date;
+    if (date.ParseDate(strDate)) return date;
     return wxInvalidDateTime;
-  }
 }
 
-double wxSqliteResultSet::GetResultDouble(int nField)
+double wxSqliteResultSet::GetResultDouble(const int nField)
 {
-  double dblValue = -1;
-  if (m_pSqliteStatement == nullptr)
-    m_pSqliteStatement = m_pStatement->GetLastStatement();
-  dblValue = sqlite3_column_double(m_pSqliteStatement, nField-1);
+    double dblValue = -1;
+    if (m_pSqliteStatement == nullptr)
+        m_pSqliteStatement = m_pStatement->GetLastStatement();
+    dblValue = sqlite3_column_double(m_pSqliteStatement, nField - 1);
 
-  return dblValue;
+    return dblValue;
 }
 
 void* wxSqliteResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 {
-  int nLength = 0;
-  if (m_pSqliteStatement == nullptr)
-    m_pSqliteStatement = m_pStatement->GetLastStatement();
-  nLength = sqlite3_column_bytes(m_pSqliteStatement, nField-1);
-  if (nLength < 1)
-  {
-    wxMemoryBuffer tempBuffer(0);
-    tempBuffer.SetDataLen(0);
-    tempBuffer.SetBufSize(0);
+    int nLength = 0;
+    if (m_pSqliteStatement == nullptr)
+        m_pSqliteStatement = m_pStatement->GetLastStatement();
+    nLength = sqlite3_column_bytes(m_pSqliteStatement, nField - 1);
+    if (nLength < 1)
+    {
+        wxMemoryBuffer tempBuffer(0);
+        tempBuffer.SetDataLen(0);
+        tempBuffer.SetBufSize(0);
+        Buffer = tempBuffer;
+
+        return nullptr;
+    }
+
+    const void* pBlob = sqlite3_column_blob(m_pSqliteStatement, nField - 1);
+
+    wxMemoryBuffer tempBuffer(nLength);
+    void* pBuffer = tempBuffer.GetWriteBuf(nLength);
+    memcpy(pBuffer, pBlob, nLength);
+    tempBuffer.UngetWriteBuf(nLength);
+    tempBuffer.SetDataLen(nLength);
+    tempBuffer.SetBufSize(nLength);
+
     Buffer = tempBuffer;
-  
-    return nullptr;
-  }
 
-  const void* pBlob = sqlite3_column_blob(m_pSqliteStatement, nField-1);
-
-  wxMemoryBuffer tempBuffer(nLength);
-  void* pBuffer = tempBuffer.GetWriteBuf(nLength);
-  memcpy(pBuffer, pBlob, nLength);
-  tempBuffer.UngetWriteBuf(nLength);
-  tempBuffer.SetDataLen(nLength);
-  tempBuffer.SetBufSize(nLength);
-
-  Buffer = tempBuffer;
-  
-  return Buffer.GetData();
+    return Buffer.GetData();
 }
 
-bool wxSqliteResultSet::IsFieldNull(int nField)
+bool wxSqliteResultSet::IsFieldNull(const int nField)
 {
-  if (m_pSqliteStatement == nullptr)
-    m_pSqliteStatement = m_pStatement->GetLastStatement();
-  return (nullptr == sqlite3_column_text(m_pSqliteStatement, nField-1));
+    if (m_pSqliteStatement == nullptr)
+        m_pSqliteStatement = m_pStatement->GetLastStatement();
+    return (nullptr == sqlite3_column_text(m_pSqliteStatement, nField - 1));
 }
 
 int wxSqliteResultSet::LookupField(const wxString& strField)
 {
-  StringToIntMap::iterator SearchIterator = m_FieldLookupMap.find(strField);
-  if (SearchIterator == m_FieldLookupMap.end())
-  {
-    wxString msg(_("Field '") + strField + _("' not found in the resultset"));
+    auto SearchIterator = m_FieldLookupMap.find(strField);
+    if (SearchIterator == m_FieldLookupMap.end())
+    {
+        const wxString msg(_("Field '") + strField + _("' not found in the resultset"));
 #if wxUSE_DATABASE_EXCEPTIONS
-    wxDatabaseException error(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
-    throw error;
+        throw wxDatabaseException(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
 #else
-    wxLogError(msg);
+        wxLogError(msg);
 #endif
-    //return -1;
-  }
-  else
-  {
-    return ((*SearchIterator).second + 1);  // Add +1 to make the result set 1-based rather than 0-based
-  }
+        //return -1;
+    }
+    else
+    {
+        return ((*SearchIterator).second + 1); // Add +1 to make the result set 1-based rather than 0-based
+    }
 }
 
 wxResultSetMetaData* wxSqliteResultSet::GetMetaData()
 {
-  wxResultSetMetaData* pMetaData = new wxSqliteResultSetMetaData(m_pSqliteStatement);
-  LogMetaDataForCleanup(pMetaData);
-  return pMetaData;
+    wxResultSetMetaData* pMetaData = new wxSqliteResultSetMetaData(m_pSqliteStatement);
+    LogMetaDataForCleanup(pMetaData);
+    return pMetaData;
 }
 
-#endif//wxUSE_DATABASE_SQLITE
+#endif //wxUSE_DATABASE_SQLITE

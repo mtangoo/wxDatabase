@@ -744,7 +744,7 @@ wxPreparedStatement* wxDatabaseConfig::ExecuteStatement(wxPreparedStatement* pSt
         //m_self->DatabaseErrorCheck(m_pDatabase);
 #ifndef DONT_USE_DATABASE_LAYER_EXCEPTIONS
     }
-    catch (wxDatabaseException& e)
+    catch (const wxDatabaseException& e)
     {
         m_self->ProcessException(e);
     }

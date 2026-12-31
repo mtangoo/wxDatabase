@@ -97,7 +97,7 @@ private:
     wxPreparedStatement* PrepareStatement(const wxString& strQuery);
     wxPreparedStatement* ExecuteStatement(wxPreparedStatement* pStatement, dbentries* pEntries = nullptr);
 
-    void DatabaseErrorCheck(wxDatabaseErrorReporter* reporter);
+    static void DatabaseErrorCheck(wxDatabaseErrorReporter* reporter);
     static void ProcessException(const wxDatabaseException& e, bool fail = true);
 
     static void SetRootPath(dbentry& entry);

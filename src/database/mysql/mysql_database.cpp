@@ -570,7 +570,7 @@ bool wxMysqlDatabase::ViewExists(const wxString& view)
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException&)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -625,7 +625,7 @@ wxArrayString wxMysqlDatabase::GetTables()
             }
 #if wxUSE_DATABASE_EXCEPTIONS
         }
-        catch (wxDatabaseException&)
+        catch (const wxDatabaseException&)
         {
             if (pResult != nullptr)
             {
@@ -684,7 +684,7 @@ wxArrayString wxMysqlDatabase::GetViews()
             }
 #if wxUSE_DATABASE_EXCEPTIONS
         }
-        catch (wxDatabaseException&)
+        catch (const wxDatabaseException&)
         {
             if (pResult != nullptr)
             {
@@ -725,7 +725,7 @@ wxArrayString wxMysqlDatabase::GetColumns(const wxString& table)
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException&)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -767,7 +767,7 @@ wxArrayString wxMysqlDatabase::GetPKColumns(const wxString& table)
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException&)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {

@@ -152,7 +152,7 @@ int wxDatabase::GetSingleResultInt(const wxString& strSQL, const wxVariant* fiel
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException&)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -236,7 +236,7 @@ wxString wxDatabase::GetSingleResultString(const wxString& strSQL, const wxVaria
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException&)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -320,7 +320,7 @@ long wxDatabase::GetSingleResultLong(const wxString& strSQL, const wxVariant* fi
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException&)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -404,7 +404,7 @@ bool wxDatabase::GetSingleResultBool(const wxString& strSQL, const wxVariant* fi
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException&)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -488,7 +488,7 @@ wxDateTime wxDatabase::GetSingleResultDate(const wxString& strSQL, const wxVaria
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException&)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -573,7 +573,7 @@ void* wxDatabase::GetSingleResultBlob(const wxString& strSQL, const wxVariant* f
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException& e)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -581,7 +581,7 @@ void* wxDatabase::GetSingleResultBlob(const wxString& strSQL, const wxVariant* f
             pResult = nullptr;
         }
 
-        throw e;
+        throw;
     }
 #endif
 
@@ -657,7 +657,7 @@ double wxDatabase::GetSingleResultDouble(const wxString& strSQL, const wxVariant
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException& e)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -665,7 +665,7 @@ double wxDatabase::GetSingleResultDouble(const wxString& strSQL, const wxVariant
             pResult = nullptr;
         }
 
-        throw e;
+        throw;
     }
 #endif
 
@@ -720,7 +720,7 @@ wxArrayInt wxDatabase::GetResultsArrayInt(const wxString& strSQL, const wxVarian
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException& e)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -728,7 +728,7 @@ wxArrayInt wxDatabase::GetResultsArrayInt(const wxString& strSQL, const wxVarian
             pResult = nullptr;
         }
 
-        throw e;
+        throw;
     }
 #endif
 
@@ -773,7 +773,7 @@ wxArrayString wxDatabase::GetResultsArrayString(const wxString& strSQL, const wx
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException& e)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -781,7 +781,7 @@ wxArrayString wxDatabase::GetResultsArrayString(const wxString& strSQL, const wx
             pResult = nullptr;
         }
 
-        throw e;
+        throw;
     }
 #endif
 
@@ -826,7 +826,7 @@ wxArrayLong wxDatabase::GetResultsArrayLong(const wxString& strSQL, const wxVari
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException& e)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -834,7 +834,7 @@ wxArrayLong wxDatabase::GetResultsArrayLong(const wxString& strSQL, const wxVari
             pResult = nullptr;
         }
 
-        throw e;
+        throw;
     }
 #endif
 
@@ -879,7 +879,7 @@ wxArrayDouble wxDatabase::GetResultsArrayDouble(const wxString& strSQL, const wx
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
-    catch (wxDatabaseException& e)
+    catch (const wxDatabaseException&)
     {
         if (pResult != nullptr)
         {
@@ -887,7 +887,7 @@ wxArrayDouble wxDatabase::GetResultsArrayDouble(const wxString& strSQL, const wx
             pResult = nullptr;
         }
 
-        throw e;
+        throw;
     }
 #endif
 
