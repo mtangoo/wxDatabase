@@ -501,7 +501,7 @@ bool wxTdsDatabase::TableExists(const wxString& table)
     try
     {
 #endif
-        const wxString query = _("exec sp_tables ?, nullptr, nullptr, '''TABLE'''");
+        const wxString query = _("exec sp_tables ?, NULL, NULL, '''TABLE'''");
         pStatement = PrepareStatement(query);
         if (pStatement)
         {
@@ -562,7 +562,7 @@ bool wxTdsDatabase::ViewExists(const wxString& view)
     try
     {
 #endif
-        wxString query = _("exec sp_tables ?, nullptr, nullptr, '''VIEW'''");
+        wxString query = _("exec sp_tables ?, NULL, NULL, '''VIEW'''");
         pStatement = PrepareStatement(query);
         if (pStatement)
         {
@@ -616,7 +616,7 @@ wxArrayString wxTdsDatabase::GetTables()
     try
     {
 #endif
-        const wxString query = _("sp_tables nullptr, nullptr, nullptr, '''TABLE'''");
+        const wxString query = _("sp_tables NULL, NULL, NULL, '''TABLE'''");
         pResult = ExecuteQuery(query);
 
         while (pResult->Next())
@@ -655,7 +655,7 @@ wxArrayString wxTdsDatabase::GetViews()
     try
     {
 #endif
-        const wxString query = _("sp_tables nullptr, nullptr, nullptr, '''VIEW'''");
+        const wxString query = _("sp_tables NULL, NULL, NULL, '''VIEW'''");
         pResult = ExecuteQuery(query);
 
         while (pResult->Next())
