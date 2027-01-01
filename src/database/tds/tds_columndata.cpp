@@ -20,10 +20,11 @@ int wxTdsColumnData::GetColumnType(const TDSCOLUMN* pColumn)
             return pColumn->column_size == 8 ? wxResultSetMetaData::COLUMN_LONG_LONG
                                              : wxResultSetMetaData::COLUMN_INTEGER;
         case SYBSINT1:
-        case SYBNUMERIC:
             returnType = wxResultSetMetaData::COLUMN_INTEGER;
             break;
+        case SYBNUMERIC:
         case SYBDECIMAL:
+            return wxResultSetMetaData::COLUMN_DECIMAL;
         case SYBFLTN:
         case SYBMONEY:
         case SYBMONEYN:

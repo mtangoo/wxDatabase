@@ -160,6 +160,37 @@ stmt->CloseResultSet(rows);
 db.CloseStatement(stmt);
 ```
 
+**Exact decimals.** Use `SetParamDecimal` and `GetResultDecimal` with
+`bignum::decimal`. Construct values from decimal strings to avoid introducing
+binary floating-point rounding. Both methods accept a name or a one-based index.
+
+```cpp
+auto* stmt = db.PrepareStatement("SELECT CAST(:amount AS DECIMAL(38,10)) AS amount");
+stmt->SetParamDecimal("amount", bignum::decimal("-1234567890123456789012345678.1234567891"));
+auto* rows = stmt->ExecuteQuery();
+if (rows && rows->Next() && !rows->IsFieldNull(1))
+{
+    const auto amount = rows->GetResultDecimal("amount");
+    wxPuts(wxString::FromUTF8(amount.to_string()));
+}
+stmt->CloseResultSet(rows);
+db.CloseStatement(stmt);
+```
+
+For Oracle, append `FROM dual` to the query. For SQLite, use
+`SELECT :amount AS amount` and store exact values in a `TEXT` column.
+SQLite may convert a value in a `DECIMAL` or `NUMERIC` column to a binary
+floating-point number before wxDatabase reads it.
+
+The bundled library supports 38 significant digits by default. Invalid decimal
+text, excess precision and values requiring implicit rounding raise
+`wxDATABASE_INCOMPATIBLE_FIELD_TYPE`. The database may still round values to
+the column's declared scale. The string constructor normalizes trailing zeros.
+Use `value.set_user_scale(4)` to bind four fractional digits. A result's
+`scale()` reflects the scale returned by the driver. SQL NULL reads as zero,
+so check `IsFieldNull` when the distinction matters. Use `SetParamNull` to
+write NULL. Decimal metadata uses `COLUMN_DECIMAL`.
+
 Use `SetParamTime` and `GetResultTime` with a `wxTimeSpan` measured from
 midnight. Valid times run from `00:00:00.000` through `23:59:59.999`.
 Negative values and durations of 24 hours or more raise
@@ -278,6 +309,14 @@ wxDatabase is community driven and have a number of contributors. The following 
 - Andrew (@manyleaves)
 - Patrick Geltinger (@patlkli)
 - Michel Mbem (@michelmbem)
+
+## Third-party credits
+
+**Bill Seymour** wrote [bignum](vendors/bignum/bignum.html), the library
+behind wxDatabase's [decimal support](vendors/bignum/decimal.html).
+It is distributed under the [Boost Software License 1.0](vendors/bignum/LICENSE_1_0.txt).
+The wxDatabase CMake target links `wxdatabase_bignum` automatically. When
+linking an installed build manually, link `wxdatabase_bignum` after `wxdatabase`.
 
 ## wxDatabase LICENCE
 wxDatabase Library is released under wxWidgets License. If you are using native libraries be sure to check their respective licenses before using them. Please use issue tracker for bug report, or feature requests. Before you ask, please search the issues and the internet as someone might have asked.

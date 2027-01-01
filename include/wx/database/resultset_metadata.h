@@ -22,6 +22,7 @@ public:
         COLUMN_INTEGER,
         COLUMN_LONG_LONG,
         COLUMN_DOUBLE,
+        COLUMN_DECIMAL,
         COLUMN_TIME,
         COLUMN_DATE,
         COLUMN_DATETIME,

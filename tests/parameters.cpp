@@ -17,7 +17,7 @@ static bool Fails(F action)
 }
 
 template <class F>
-static bool IncompatibleTime(F action)
+static bool IncompatibleField(F action)
 {
     try { action(); }
     catch (const wxDatabaseException& error)
@@ -145,6 +145,51 @@ int main()
     stmt->CloseResultSet(rows);
     db.CloseStatement(stmt);
 
+    // SQLite TEXT affinity preserves decimal digits beyond binary64 precision.
+    db.RunQuery("CREATE TABLE amounts (exact_value TEXT, declared DECIMAL(38,10))", true);
+    const char* exact = "-1234567890123456789012345678.1234567891";
+    stmt = db.PrepareStatement("INSERT INTO amounts VALUES (:amount, :other)");
+    stmt->SetStrictBinding();
+    stmt->SetParamDecimal("amount", bignum::decimal(exact));
+    stmt->SetParamDecimal(2, bignum::decimal("12.25"));
+    CHECK(stmt->ExecuteUpdate() == 1);
+    db.CloseStatement(stmt);
+
+    stmt = db.PrepareStatement("SELECT exact_value, declared FROM amounts");
+    rows = stmt->ExecuteQuery();
+    CHECK(rows && rows->Next());
+    CHECK(rows->GetResultDecimal("exact_value").to_string() == exact);
+    CHECK(rows->GetResultDecimal(2).to_string() == "12.25");
+    meta = rows->GetMetaData();
+    CHECK(meta->GetColumnType(2) == wxResultSetMetaData::COLUMN_DECIMAL);
+    rows->CloseMetaData(meta);
+    stmt->CloseResultSet(rows);
+    db.CloseStatement(stmt);
+
+    stmt = db.PrepareStatement("SELECT :x, :x, :zero, :nil, '1.25e-5', '+1200.3400', '12x', '1e+', "
+                               "'NaN', '1e9999999999', '123456789012345678901234567890123456789'");
+    stmt->SetStrictBinding();
+    CHECK(IncompatibleField([&] {
+        stmt->SetParamDecimal("x", bignum::decimal("123456789012345678901234567890123456789"));
+    }));
+    bignum::decimal fraction("-0.00000123");
+    fraction.set_user_scale(10);
+    stmt->SetParamDecimal("x", fraction);
+    stmt->SetParamDecimal("zero", bignum::decimal(0, 4));
+    stmt->SetParamNull("nil");
+    rows = stmt->ExecuteQuery();
+    CHECK(rows && rows->Next());
+    CHECK(rows->GetResultString(1) == "-0.0000012300");
+    CHECK(rows->GetResultDecimal(2).scale() == 10);
+    CHECK(rows->GetResultString(3) == "0.0000" && !rows->IsFieldNull(3));
+    CHECK(rows->IsFieldNull(4) && rows->GetResultDecimal(4).iszero());
+    CHECK(rows->GetResultDecimal(5).to_string() == "0.0000125");
+    CHECK(rows->GetResultDecimal(6).scale() == 4);
+    for (int field = 7; field <= 11; ++field)
+        CHECK(IncompatibleField([&] { rows->GetResultDecimal(field); }));
+    stmt->CloseResultSet(rows);
+    db.CloseStatement(stmt);
+
     db.RunQuery("CREATE TABLE schedule (id INTEGER, start_time TIME(3))", true);
     stmt = db.PrepareStatement("INSERT INTO schedule VALUES (:id, :start)");
     stmt->SetStrictBinding();
@@ -156,8 +201,8 @@ int main()
     stmt->SetParamTime(2, last);
     CHECK(stmt->ExecuteUpdate() == 1);
     stmt->SetParamLong(1, 3L);
-    CHECK(IncompatibleTime([&] { stmt->SetParamTime(2, wxTimeSpan::Milliseconds(-1)); }));
-    CHECK(IncompatibleTime([&] { stmt->SetParamTime("start", wxTimeSpan::Hours(24)); }));
+    CHECK(IncompatibleField([&] { stmt->SetParamTime(2, wxTimeSpan::Milliseconds(-1)); }));
+    CHECK(IncompatibleField([&] { stmt->SetParamTime("start", wxTimeSpan::Hours(24)); }));
     CHECK(Fails([&] { stmt->ExecuteUpdate(); }));
     stmt->SetParamNull("start");
     CHECK(stmt->ExecuteUpdate() == 1);
@@ -187,7 +232,7 @@ int main()
     CHECK(rows->GetResultTime(5) == wxTimeSpan(8, 9, 10, 20));
     CHECK(rows->GetResultTime(6) == opening);
     for (int field = 7; field <= 13; ++field)
-        CHECK(IncompatibleTime([&] { rows->GetResultTime(field); }));
+        CHECK(IncompatibleField([&] { rows->GetResultTime(field); }));
     stmt->CloseResultSet(rows);
     db.CloseStatement(stmt);
 

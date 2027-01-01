@@ -260,6 +260,21 @@ double wxTdsResultSet::GetResultDouble(const int nField)
     }
 }
 
+wxString wxTdsResultSet::DoGetResultDecimal(int field)
+{
+    const auto* column = m_pDatabase->current_results->columns[field - 1];
+    if (column->column_type == SYBNUMERIC || column->column_type == SYBDECIMAL)
+    {
+        const auto number = ReadTdsValue<TDS_NUMERIC>(column);
+        char text[MAXPRECISION + 4] = {};
+        if (tds_numeric_to_string(&number, text) > 0) return wxString::FromAscii(text);
+        return {};
+    }
+    if (is_char_type(column->column_type) && !wxTdsIsBlobType(column->column_type))
+        return GetResultString(field);
+    return {};
+}
+
 long long wxTdsResultSet::DoGetResultTime(int field)
 {
     const auto* column = m_pDatabase->current_results->columns[field - 1];
@@ -297,6 +312,15 @@ wxDateTime wxTdsResultSet::GetResultDate(const int nField)
              dateRec.hour, dateRec.minute, dateRec.second, dateRec.decimicrosecond / 10000);
 
     return date;
+}
+
+wxDateTime wxTdsResultSet::GetResultDateTime(int field)
+{
+    // Older TDS protocols return SQL Server DATETIME2 as ISO text.
+    const auto* column = m_pDatabase->current_results->columns[field - 1];
+    if (is_char_type(column->column_type) && !wxTdsIsBlobType(column->column_type))
+        return wxDatabaseResultSet::GetResultDateTime(field);
+    return GetResultDate(field);
 }
 
 wxString wxTdsResultSet::GetResultString(const int nField)

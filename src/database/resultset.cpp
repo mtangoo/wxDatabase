@@ -1,4 +1,5 @@
 #include "wx/database/wxprec.h"
+#include "decimal_codec.h"
 
 void wxDatabaseResultSet::IntegerOutOfRange()
 {
@@ -57,6 +58,32 @@ double wxDatabaseResultSet::GetResultDouble(const wxString& strField)
 {
     const int nIndex = LookupField(strField);
     return nIndex == -1 ? -1 : GetResultDouble(nIndex);
+}
+
+bignum::decimal wxDatabaseResultSet::GetResultDecimal(const wxString& field)
+{
+    const int index = LookupField(field);
+    return index == -1 ? bignum::decimal() : GetResultDecimal(index);
+}
+
+bignum::decimal wxDatabaseResultSet::GetResultDecimal(int field)
+{
+    if (IsFieldNull(field)) return {};
+    bignum::decimal value;
+    const auto text = DoGetResultDecimal(field).utf8_string();
+    if (!wxDatabaseDecimal::Parse(text, value))
+    {
+        SetErrorCode(wxDATABASE_INCOMPATIBLE_FIELD_TYPE);
+        SetErrorMessage("Invalid decimal or unsupported decimal precision");
+        ThrowDatabaseException();
+        return {};
+    }
+    return value;
+}
+
+wxString wxDatabaseResultSet::DoGetResultDecimal(int field)
+{
+    return GetResultString(field);
 }
 
 wxTimeSpan wxDatabaseResultSet::GetResultTime(const wxString& field)

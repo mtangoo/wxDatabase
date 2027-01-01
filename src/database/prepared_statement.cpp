@@ -1,4 +1,5 @@
 #include "wx/database/wxprec.h"
+#include "decimal_codec.h"
 
 // dtor()
 wxPreparedStatement::~wxPreparedStatement()
@@ -181,6 +182,31 @@ void wxPreparedStatement::SetParamDouble(const int position, const double dblVal
 void wxPreparedStatement::SetParamDouble(const wxString& name, const double dblValue)
 {
     SetParamDouble(GetParameterIndex(name), dblValue);
+}
+
+void wxPreparedStatement::SetParamDecimal(int position, const bignum::decimal& value)
+{
+    const auto text = wxDatabaseDecimal::Format(value);
+    Bind(position, [&](int slot) {
+        if (text.empty())
+        {
+            SetErrorCode(wxDATABASE_INCOMPATIBLE_FIELD_TYPE);
+            SetErrorMessage("Decimal exceeds the supported precision or requires rounding");
+            ThrowDatabaseException();
+            return;
+        }
+        DoSetParamDecimal(slot, text);
+    });
+}
+
+void wxPreparedStatement::SetParamDecimal(const wxString& name, const bignum::decimal& value)
+{
+    SetParamDecimal(GetParameterIndex(name), value);
+}
+
+void wxPreparedStatement::DoSetParamDecimal(int position, const std::string& text)
+{
+    DoSetParamString(position, wxString::FromAscii(text.c_str()));
 }
 
 void wxPreparedStatement::SetParamTime(const int position, const wxTimeSpan& value)

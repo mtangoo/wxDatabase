@@ -27,7 +27,7 @@ public:
     double GetResultDouble(int nField) override;
     wxDateTime GetResultDate(int nField) override;
     using wxDatabaseResultSet::GetResultDateTime;
-    wxDateTime GetResultDateTime(int field) override { return GetResultDate(field); }
+    wxDateTime GetResultDateTime(int field) override;
     wxString GetResultString(int nField) override;
     void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) override;
 
@@ -35,6 +35,7 @@ public:
     wxResultSetMetaData* GetMetaData() override;
 
 private:
+    wxString DoGetResultDecimal(int field) override;
     long long DoGetResultTime(int field) override;
     void FreeResultSets();
     bool PopulateFieldMap();

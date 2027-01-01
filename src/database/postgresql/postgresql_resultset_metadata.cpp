@@ -35,6 +35,7 @@ int wxPostgresResultSetMetaData::GetColumnType(int i)
         case 2275: //CSTRINGOID:
             returnType = COLUMN_STRING;
             break;
+        case 1700: return COLUMN_DECIMAL; // NUMERICOID
         case 700: //FLOAT4OID:
         case 701: //FLOAT8OID:
             returnType = COLUMN_DOUBLE;

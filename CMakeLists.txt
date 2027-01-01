@@ -309,7 +309,21 @@ endif (ENABLE_PGS)
 #Compile library
 LINK_DIRECTORIES(${LINKER_DIRS})
 add_library(${LIB_OUTPUT_NAME} SHARED ${SOURCES}) 
+# Decimal depends on integer and the common code. The rational module is independent.
+file(GLOB BIGNUM_SRC "vendors/bignum/*.cpp")
+file(GLOB BIGNUM_HEADERS "vendors/bignum/*.hpp")
+list(FILTER BIGNUM_SRC EXCLUDE REGEX "/rational[^/]*$")
+list(FILTER BIGNUM_HEADERS EXCLUDE REGEX "/rational[^/]*$")
+add_library(wxdatabase_bignum STATIC ${BIGNUM_SRC} ${BIGNUM_HEADERS})
+set_target_properties(wxdatabase_bignum PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_compile_features(wxdatabase_bignum PUBLIC cxx_std_14)
+target_include_directories(wxdatabase_bignum SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/vendors")
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_compile_options(wxdatabase_bignum PRIVATE -Wno-unqualified-std-cast-call)
+endif()
+
 target_link_libraries(${LIB_OUTPUT_NAME}
+        wxdatabase_bignum
         ${wxWidgets_LIBRARIES}
         ${ODBC_LIBRARIES}
         ${SQLITE3_LIBRARIES}
@@ -414,6 +428,9 @@ endif()
 
 #Install 
 install (DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/ DESTINATION include)
+install(FILES ${BIGNUM_HEADERS} DESTINATION include/bignum)
+install(FILES vendors/bignum/LICENSE_1_0.txt DESTINATION share/wxDatabase/bignum)
+install(TARGETS wxdatabase_bignum ARCHIVE DESTINATION lib)
 install (TARGETS ${LIB_OUTPUT_NAME}
         ARCHIVE DESTINATION lib
         LIBRARY DESTINATION lib

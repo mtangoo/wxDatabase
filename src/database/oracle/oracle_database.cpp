@@ -107,7 +107,8 @@ namespace
                 switch (t.oracleTypeNum)
                 {
                     case DPI_ORACLE_TYPE_NUMBER:
-                        type = t.scale == 0 ? Metadata::COLUMN_INTEGER : Metadata::COLUMN_DOUBLE;
+                        type = t.scale == 0 && t.precision > 0 && t.precision < 10
+                                   ? Metadata::COLUMN_INTEGER : Metadata::COLUMN_DECIMAL;
                         if (t.scale == 0 && t.precision >= 10 && t.precision <= 19)
                             type = Metadata::COLUMN_LONG_LONG;
                         // Preserve NUMBER precision until the caller requests conversion.
@@ -320,6 +321,18 @@ namespace
             dpiData d{};
             dpiData_setDouble(&d, value);
             Bind(i, DPI_NATIVE_TYPE_DOUBLE, d);
+        }
+
+        void DoSetParamDecimal(int i, const std::string& text) override
+        {
+            if (!stmt) return;
+            dpiVar* var;
+            dpiData* data;
+            if (!Check(dpiConn_newVar(conn, DPI_ORACLE_TYPE_NUMBER, DPI_NATIVE_TYPE_BYTES,
+                                      1, 0, 1, 0, nullptr, &var, &data))) return;
+            std::unique_ptr<dpiVar, decltype(&dpiVar_release)> binding(var, &dpiVar_release);
+            if (Check(dpiVar_setFromBytes(var, 0, text.data(), static_cast<uint32_t>(text.size()))))
+                Check(dpiStmt_bindByPos(stmt.get(), i, var));
         }
 
         void DoSetParamTime(int i, const wxTimeSpan& value) override

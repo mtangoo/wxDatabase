@@ -29,6 +29,9 @@ int wxMysqlResultSetMetaData::GetColumnType(const int i)
             case MYSQL_TYPE_INT24:
                 returnType = COLUMN_INTEGER;
                 break;
+            case MYSQL_TYPE_DECIMAL:
+            case MYSQL_TYPE_NEWDECIMAL:
+                return COLUMN_DECIMAL;
             case MYSQL_TYPE_FLOAT:
             case MYSQL_TYPE_DOUBLE:
                 returnType = COLUMN_DOUBLE;

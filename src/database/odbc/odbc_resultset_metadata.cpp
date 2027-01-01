@@ -38,6 +38,7 @@ int wxOdbcResultSetMetaData::GetColumnType(const int i)
             break;
         case SQL_DECIMAL:
         case SQL_NUMERIC:
+            return COLUMN_DECIMAL;
         case SQL_REAL:
         case SQL_FLOAT:
         case SQL_DOUBLE:

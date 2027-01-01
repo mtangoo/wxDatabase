@@ -1,0 +1,1156 @@
+<html>
+<head><title>A Big Decimal</title></head>
+<body>
+<center>
+<h2>An Open-Source Big Decimal in C++</h2>
+<h3>Bill Seymour<br>2026-04-24</h3>
+</center>
+<p><hr size=5>
+<h2>Contents</h2>
+
+<ul>
+<li><a href="#intro">Introduction</a>
+<ul>
+<li><a href="#sources">The source files</a>
+</ul>
+<li><a href="#syn">Synopsis</a>
+<ul>
+<li><a href="#synrndmode">Rounding modes</a>
+<li><a href="#synmem">The <tt>decimal</tt> class</a>
+<li><a href="#synnonmem">Non-member functions</a>
+</ul>
+<li><a href="#details">Detailed descriptions</a>
+<ul>
+<li><a href="#rndmode">Rounding modes</a>
+<li><a href="#mem">The <tt>decimal</tt> class</a>
+<ul>
+<li><a href="#const">A member type and four constants</a>
+<li><a href="#spec">Special member functions and similar functions</a>
+<li><a href="#ctor">Construction from other types</a>
+<li><a href="#assgn">Assignment from other types</a>
+<li><a href="#conv">Conversion to other types</a>
+<li><a href="#rndsc">Rounding and scale</a>
+<li><a href="#obs">Observers</a>
+<li><a href="#mut">Mutators</a>
+<li><a href="#ari">Overloaded operators</a>
+<li><a href="#siz">Size, etc.</a>
+</ul>
+<li><a href="#nonmem">Non-member functions</a>
+<ul>
+<li><a href="#misc">Miscellaneous functions</a>
+<li><a href="#freeari">Non-member operators</a>
+<li><a href="#math"><tt>&lt;cmath&gt;</tt>-like functions</a>
+<li><a href="#iofunc">Formatted I/O</a>
+</ul>
+</ul>
+</ul>
+
+<p><a name="intro"><hr size=5></a>
+<h2>Introduction</h2>
+
+This paper describes the public API of an open-source decimal number that can work
+as either a fixed point type or a floating point type.&nbsp;&nbsp;It can provide
+precision up to <a href="#why38">some user-selectable number of decimal digits</a>,
+with even more digits possible for intermediate values until you explicitly round the value,
+expose the value to the outside world, or do any division (and so maybe have to round repeating decimals).
+
+<p>The code is distributed under the
+<a href="http://www.boost.org/users/license.html">Boost Software License</a>
+which isn&rsquo;t viral as some others are said to be.&nbsp;&nbsp;(This is not
+part of <a href="http://www.boost.org/">Boost</a>.&nbsp;&nbsp;The author
+just likes their permissive open-source license.)
+
+<p>This paper contains links, usually to <tt>cppreference.com</tt>, to explain some terms
+to readers who aren&rsquo;t familiar with features that were introduced in
+<a href="https://en.cppreference.com/w/cpp/11.html">C++11</a> or later.
+<br><i>Argument types and names in italics</i> are descriptive terms intended for documentation
+only.&nbsp;&nbsp;They&rsquo;re not necessarily the names in the actual code.
+<br><table border=0><tr><td bgcolor=lightgrey>
+Text with a gray background provides additional information or rationale for the design.
+</td><tr>
+<tr><td bgcolor=yellow>
+Text with a yellow background points out issues with the author&rsquo;s implementation that you might want to watch out for.
+</td></tr></table>
+
+<p><a name="cpp11only">The <tt>decimal</tt> class is intended</a> to provide a C++ equivalent
+to SQL&rsquo;s <tt>NUMERIC</tt> and <tt>DECIMAL</tt> types for use in a database access library
+that the author is developing; and like that library, it deliberately doesn&rsquo;t require
+any language or library features past C++11.
+
+<br><table border=0><tr><td bgcolor=lightgrey>
+The class is written with only C++11 in mind because the principal target audience is engaged in good old
+&ldquo;business data processing&rdquo;, and large companies are often slow to approve
+new development tools (for good reason).
+</td></tr></table>
+
+<p>Also supplied are equivalents of a few <tt>&lt;cmath&gt;</tt> functions that are expected to return exact values;
+but the class is not really intended for serious numerical work; and the performance
+of the author&rsquo;s implementation might be sub-optimal if you do lots of arithmetic.
+
+<p>Many commercial databases don&rsquo;t support NaNs and infinities in their <tt>NUMERIC</tt>
+or <tt>DECIMAL</tt> types, so this <tt>decimal</tt> class doesn&rsquo;t support them either;
+and attempting to construct a <tt>decimal</tt> from a floating point NaN or infinity will throw
+an <tt>invalid_argument</tt> exception.&nbsp;&nbsp;Division by zero will throw a <tt>domain_error</tt> exception.
+
+<p>Any function not declared <tt>noexcept</tt> can throw a <tt>bad_alloc</tt> exception because
+it copies or inserts into some internal container.&nbsp;&nbsp;In general, all functions provide at least the
+<a href="https://en.cppreference.com/w/cpp/language/exceptions#Exception_safety">strong exception guarantee</a>,
+but only the basic guarantee when <tt>bad_alloc</tt> is thrown.
+<table border=0><tr><td bgcolor=lightgrey>
+The strong guarantee for <tt>bad_alloc</tt> slowed the author&rsquo;s arithmetic operations quite a bit,
+so that didn&rsquo;t seem worthwhile since failure to allocate memory is unlikely, and most programs
+that fail in that manner probably can&rsquo;t continue anyway.
+</td></tr></table>
+
+<p>Also supplied are a subset of rounding modes taken from
+<a href="http://www.open-std.org/jtc1/sc22/wg21/">WG21</a>&rsquo;s
+<a href="http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/p1889r1.pdf">P1889R1</a>
+&sect;3.3.
+
+<p>This class uses <a href="https://www.cstdbill.com/bignum/integer.html">the author&rsquo;s <tt>integer</tt> class</a>,
+principally to provide a type in which it can return very large integers.&nbsp;&nbsp;You can also explicitly
+construct a <tt>decimal</tt> from an <tt>integer</tt> and assign an <tt>integer</tt> to <tt>*this</tt>.
+
+<p>This is part of <a href="https://www.cstdbill.com/bignum/bignum.html">a larger library</a>
+that includes this <tt>decimal</tt> class, the <tt>integer</tt> class mentioned above,
+and <a href="https://www.cstdbill.com/bignum/rational.html">a rational number</a>.&nbsp;&nbsp;All
+the source files are available in <a href="https://www.cstdbill.com/bignum/bignum.zip">this
+ZIP archive</a>.
+
+<p>All symbols are declared in the <tt>bignum</tt> namespace.
+
+<p>The code can be compiled with any C++ implementation that conforms at least to
+<a href="https://en.cppreference.com/w/cpp/11.html">C++11</a>.&nbsp;&nbsp;Although
+it&rsquo;s not shown elsewhere in this document, move assignment and <nobr><tt>swap()</tt></nobr>
+should be <tt>noexcept</tt> if you&rsquo;re compiling with
+<a href="https://en.cppreference.com/w/cpp/17.html">C++17</a> or later.
+
+<p><a name="sources"><hr size=3></a>
+<h2>The source files</h2>
+<ul>
+<li><i>decimal.hpp</i> &ndash; the header that users <tt>#include</tt>
+<li><i>decimal_io.hpp</i> &ndash; I/O operator template definitions (normally <tt>#include</tt>d by <i>decimal.hpp</i>,
+    but <a href="#inclio">you can ignore it if you don&rsquo;t need I/O</a>)
+<li><i>decimal.cpp</i> &ndash; non-inline function definitions
+<li><i>decimal_parse.hpp</i> and <i>decimal_parse.cpp</i> &ndash; some helpers for the formatted input operator
+<li>(and <i>decimal.hpp</i> includes <a href="https://www.cstdbill.com/bignum/integer.html"><i>integer.hpp</i></a>
+    and all that that entails)
+</ul>
+
+<p><a name="syn"><hr size=5></a>
+<h2>Synopsis</h2>
+<a name="synrndmode"><h4>Rounding modes</h4></a>
+<pre>
+namespace bignum
+{
+    <a href="#rndmode">enum rounding</a>
+    {
+        all_to_neg_inf, all_to_pos_inf,
+        all_to_zero, all_away_zero,
+        all_to_even, all_to_odd,
+        tie_to_neg_inf, tie_to_pos_inf,
+        tie_to_zero, tie_away_zero,
+        tie_to_even, tie_to_odd
+    };
+}
+</pre>
+<p><a name="synmem"><hr></a><h4>The <tt>decimal</tt> class</h4>
+<pre>
+#include "integer.hpp"  // which, in turn, includes bignum_common.hpp
+
+<a name="maxdigs">#ifndef DECIMAL_MAX_DIGS</a>
+#define DECIMAL_MAX_DIGS 38
+#endif
+
+namespace bignum {
+
+class decimal final
+{
+public:
+  //
+  // <a href="#const">A member type and four constants:</a>
+  //
+    using scale_type = int;
+    static constexpr scale_type floating_scale = INT_MIN;
+    static constexpr <a href="#rndmode">rounding</a> default_rounding = tie_to_even;
+    static constexpr rounding bankers_rounding = tie_away_zero;
+    static constexpr int max_digs = <a href="#maxdigs">DECIMAL_MAX_DIGS</a>;
+
+  //
+  // <a href="#spec">Special member functions and similar functions:</a>
+  //
+    decimal();
+    explicit decimal(rounding, scale_type = 0);
+
+    ~decimal() noexcept;
+
+    decimal(const decimal&amp;);
+    decimal(decimal&amp;&amp;);
+
+    decimal&amp; operator=(const decimal&amp;);
+    decimal&amp; operator=(decimal&amp;&amp;);
+
+    void swap(decimal&amp;);
+
+  //
+  // <a href="#ctor">Construction from other types:</a>
+  // (SFINAE for template not shown)
+  //
+    template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+      decimal(<i>FundamentalArithmeticType</i>, scale_type = <i>?</i>, rounding = <i>?</i>);
+    explicit decimal(const integer&amp;, scale_type = 0, rounding = default_rounding);
+    explicit decimal(const char*, rounding = default_rounding, const char** = nullptr);
+    explicit decimal(const std::string&amp;, rounding = default_rounding, std::size_t* = nullptr);
+
+  //
+  // <a href="#assgn">Assignment from other types:</a>
+  // (SFINAE for templates not shown)
+  //
+    template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+      decimal&amp; operator=(<i>FundamentalArithmeticType</i>);
+    template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+      decimal&amp; assign(<i>FundamentalArithmeticType</i>, scale_type = <i>?</i>, rounding = <i>?</i>);
+    decimal&amp; assign(const integer&amp;, scale_type = 0, rounding = default_rounding);
+    decimal&amp; assign(const char*, rounding = default_rounding, const char** = nullptr);
+    decimal&amp; assign(const std::string&amp;, rounding = default_rounding, std::size_t* = nullptr);
+
+  //
+  // <a href="#conv">Conversion to other types:</a>
+  //
+    explicit operator bool() const noexcept;
+    explicit operator char() const;
+    explicit operator signed char() const;
+    explicit operator unsigned char() const;
+    explicit operator short() const;
+    explicit operator unsigned short() const;
+    explicit operator int() const;
+    explicit operator unsigned int() const;
+    explicit operator long() const;
+    explicit operator unsigned long() const;
+    explicit operator long long() const;
+    explicit operator unsigned long long() const;
+    explicit operator float() const;
+    explicit operator double() const;
+    explicit operator long double() const;
+
+    long double to_long_double() const noexcept;
+
+    integer to_integer(rounding = all_to_zero) const;
+
+    std::string to_string(bool <i>scientific</i> = false) const;</a>
+    std::string to_string(int <i>precision</i>, bool <i>scientific</i> = false) const;
+
+  //
+  // <a href="#rndsc">Rounding and scale:</a>
+  //
+    rounding get_rounding() const noexcept;
+    void set_rounding(rounding) noexcept;
+
+    scale_type scale() const noexcept;
+    scale_type current_scale() const noexcept;
+    bool isfloat() const noexcept;
+
+    void set_user_scale(scale_type) noexcept;
+    void adjust_scale_by(scale_type) noexcept;
+    void change_scale_to(scale_type) noexcept;
+
+  //
+  // <a href="#obs">Observers:</a>
+  //
+    bool iszero() const noexcept;
+    bool isneg()  const noexcept;
+    bool ispos()  const noexcept;
+    bool isone()  const noexcept;
+    bool isone(bool <i>negative</i>) const noexcept;
+
+    decimal rawval() const;
+
+    int signum() const noexcept;
+
+    int compare(const decimal&) const noexcept;
+
+  //
+  // <a href="#mut">Mutators:</a>
+  //
+    void clear() noexcept;
+    void all_clear() noexcept;
+
+    decimal&amp; set_to_zero() noexcept;
+    decimal&amp; set_to_one(bool <i>negative</i> = false);
+
+    decimal&amp; negate() noexcept;
+    decimal&amp; abs() noexcept;
+    decimal&amp; reciprocal();
+    decimal&amp; pow(int);
+    decimal&amp; sqr();
+
+    decimal&amp; round();
+    decimal&amp; round(int <i>number_of_digits</i>);
+    decimal&amp; round(int <i>number_of_digits</i>, rounding);
+
+  //
+  // <a href="#ari">Overloaded operators:</a>
+  //
+    decimal&amp; operator++();
+    decimal&amp; operator--();
+
+    decimal  operator++(int);
+    decimal  operator--(int);
+
+    decimal&amp; operator+=(const decimal&amp;);
+    decimal&amp; operator-=(const decimal&amp;);
+    decimal&amp; operator*=(const decimal&amp;);
+    decimal&amp; operator/=(const decimal&amp;);
+
+  //
+  // <a href="#siz">Size, etc.:</a>
+  //
+    std::size_t digits();
+    std::size_t unnormalized_digits() const noexcept;
+
+    bool empty() const noexcept;
+    std::size_t size() const noexcept;
+    void shrink_to_fit();
+};
+</pre>
+<p><a name="synnonmem"><hr></a><h4>Non-member functions</h4>
+<pre>
+//
+// <a href="#misc">Miscellaneous functions:</a>
+//
+using std::swap;
+void swap(decimal&amp;, decimal&amp;);
+
+integer to_integer(const decimal&amp;, rounding = all_to_zero) const;
+
+std::string to_string(const decimal&amp;, bool <i>scientific</i> = false);
+std::string to_string(const decimal&amp;, int <i>precision</i>, bool <i>scientific</i> = false);
+
+decimal reciprocal(const decimal&amp;);
+
+//
+// <a href="#freeari">Non-member operators:</a>
+//
+bool operator==(const decimal&amp;, const decimal&amp;) noexcept;
+bool operator!=(const decimal&amp;, const decimal&amp;) noexcept;
+bool operator&lt; (const decimal&amp;, const decimal&amp;) noexcept;
+bool operator&gt; (const decimal&amp;, const decimal&amp;) noexcept;
+bool operator&lt;=(const decimal&amp;, const decimal&amp;) noexcept;
+bool operator&gt;=(const decimal&amp;, const decimal&amp;) noexcept;
+
+decimal operator+(const decimal&amp;);
+decimal operator-(const decimal&amp;);
+
+decimal operator+(const decimal&amp;, const decimal&amp;);
+decimal operator-(const decimal&amp;, const decimal&amp;);
+decimal operator*(const decimal&amp;, const decimal&amp;);
+decimal operator/(const decimal&amp;, const decimal&amp;);
+
+//
+// <a href="#math"><tt>&lt;cmath&gt;</tt>-like functions:</a>
+//
+decimal abs(const decimal&amp;);
+decimal ceil(const decimal&amp;);
+decimal floor(const decimal&amp;);
+decimal trunc(const decimal&amp;);
+decimal round(const decimal&amp;, rounding = tie_away_zero);
+decimal rint(const decimal&amp;);
+decimal modf(const decimal&amp;, decimal*);
+decimal fmod(const decimal&amp;, const decimal&amp;);
+decimal remainder(const decimal&amp;, const decimal&amp;, rounding = tie_to_even);
+decimal pow(const decimal&amp;, int);
+decimal sqr(const decimal&amp;);
+decimal copysign(const decimal&amp;, const decimal&amp;);
+
+//
+// <a href="#iofunc">Formatted I/O:</a>
+//
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    operator&lt;&lt;(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;, const decimal&amp;);
+
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_istream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    operator&gt;&gt;(std::basic_istream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;, decimal&amp;);
+
+} // namespace bignum
+</pre>
+
+<p><a name="details"><hr size=5></a>
+<h2>Detailed descriptions</h2>
+
+The class is implemented internally as a sign-magnitude value and a <i>scale</i>, the number of decimal digits
+to the right of the decimal point.&nbsp;&nbsp;No operation will ever yield a negative zero that&rsquo;s visible
+outside the class; and all operations will eagerly discard leading and trailing zeros, decrementing the scale
+as appropriate when trailing zeros are discarded.
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+Note that the scale can be less than zero if the represented value is divisible by an integral power of ten
+greater than zero because there are unstored zeros to the left of the decimal point (and so fewer than zero digits
+to the <i>right</i> of the decimal point).
+</td></tr></table>
+
+<p><a name="normfloat">The class normally behaves internally as a floating point type,</a> and rounding to the desired scale
+occurs when the value becomes externally visible (<nobr><tt>to_string()</tt></nobr> for example), when division would
+otherwise result in a quotient with an extremely large number of decimal digits, or when the user explicitly calls one of
+the <nobr><a href="#norm"><tt>round()</tt></a></nobr> overloads.</nobr>&nbsp;&nbsp;Any function that does rounding can throw
+a <tt>logic_error</tt> exception in the unlikely event that the rounding mode is not one of
+<a href="#rndmode">the declared enumerators</a>.
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+Note that the functions that expose the value to the outside world are all <tt>const</tt> and so they
+can&rsquo;t round <tt>*this</tt>.&nbsp;&nbsp;Instead, they create temporary objects
+and round those.&nbsp;&nbsp;The only way to round <tt>*this</tt> is to explicitly call
+one of the <nobr><tt>round()</tt></nobr> overloads (or the <nobr><a href="#siz"><tt>digits()</tt></a></nobr>
+function which, in turn, calls <nobr><tt>this-&gt;round()</tt>).
+</td></tr></table>
+
+<p>It&rsquo;s primarily intended to be <i>used</i> as a fixed point type, but you can make it work like
+a floating point type by explicitly setting the desired scale to <a href="#const"><tt>floating_scale</tt></a>
+(which basically just turns off rounding except for division as stated above).
+
+<p>Addition, subtraction and multiplication are exact until rounding occurs.&nbsp;&nbsp;Division that results
+in very large quotients will generate a guard digit and then round if necessary.
+
+<p>Since the class is explicitly advertised as a decimal type, conversion to and from strings and formatted I/O happen
+in decimal only; and the <tt>oct</tt> and <tt>hex</tt> I/O manipulators and their associated flags have no effect.
+
+<p><a name="rndmode"><hr size=3></a>
+<h3>Rounding modes</h3>
+<pre>
+enum rounding
+{
+    all_to_neg_inf, all_to_pos_inf,
+    all_to_zero, all_away_zero,
+    all_to_even, all_to_odd,
+    tie_to_neg_inf, tie_to_pos_inf,
+    tie_to_zero, tie_away_zero,
+    tie_to_even, tie_to_odd
+};
+</pre>
+
+This enumeration is a subset of one proposed in WG21&rsquo;s
+<a href="http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/p1889r1.pdf">P1889R1</a>&nbsp;&sect;3.3;
+and note that it&rsquo;s unscoped, so the enumerators are in the <tt>bignum</tt> namespace.
+
+<p>This is declared in <i>bignum_common.hpp</i> which <i>integer.hpp</i> has already included for us.
+
+<p><a name="mem"><hr size=3></a>
+<h3>The <tt>decimal</tt> class</h3>
+
+<p><a name="const"><hr></a>
+<h4>A member type and four constants</h4>
+<pre>
+using scale_type = int;
+static constexpr scale_type floating_scale = INT_MIN;
+</pre>
+<blockquote>
+The class normally acts like a fixed point type (at least when the value becomes externally visible),
+but you can make it act like a floating point type by explicitly setting the desired scale to
+<tt>floating_scale</tt>.&nbsp;&nbsp;This just turns off rounding <a href="#why38">except for division</a>.
+</blockquote>
+
+<pre>
+static constexpr rounding default_rounding = tie_to_even;
+</pre>
+<blockquote>
+If you don&rsquo;t specify a rounding mode when calling a function that takes a <tt>rounding</tt>
+argument, that argument will default to <tt>default_rounding</tt> except as noted.
+</blockquote>
+
+<pre>
+static constexpr rounding bankers_rounding = tie_away_zero;
+</pre>
+<blockquote>
+There&rsquo;s also a symbol for a rounding mode that might be more appropriate for financial applications,
+but this library makes no use of it.
+</blockquote>
+
+<pre>
+<a name="why38">#ifndef DECIMAL_MAX_DIGS</a>
+#define DECIMAL_MAX_DIGS 38
+#endif
+static constexpr int max_digs = DECIMAL_MAX_DIGS;
+</pre>
+<blockquote>
+As a practical matter, we can&rsquo;t have an infinite number of digits; so when using this class
+as a fixed point type, exposing the value to the outside world will round the value to
+at most <tt>max_digs</tt> digits.&nbsp;&nbsp;This can also happen if the class is being used
+as a floating point type when division would generate more than <tt>max_digs</tt> digits,
+in which case division will generate a guard digit and then round.
+
+<p>Before you <tt>#include</tt>&nbsp;<tt>decimal.hpp</tt>, you can define the macro,
+<tt>DECIMAL_MAX_DIGS</tt>, to select the value for <tt>max_digs</tt>;
+but if you don&rsquo;t, the author&rsquo;s implementation defaults to 38 digits.&nbsp;&nbsp;<b>If
+you do define the macro, it must be the same in all of a complete program&rsquo;s
+<a href="https://en.wikipedia.org/wiki/Translation_unit_(programming)">translation units</a>
+that use the <tt>decimal</tt> class to avoid violations of the
+<a href="https://en.cppreference.com/w/cpp/language/definition">One Definition Rule</a>.</b>
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+This class is intended to support a database access library, and the author notes that both
+Oracle and SQL Server have exact numeric types that can hold up to 38 decimal digits.&nbsp;&nbsp;That&rsquo;s
+where the 38 comes from.&nbsp;&nbsp;(ISO/IEC 9075, the SQL standard, leaves the maximum precision
+for exact types implementation-defined, and DB2 allows at most 31 digits, so you might want to define
+<tt>DECIMAL_MAX_DIGS</tt> yourself if you&rsquo;re using the IBM database.&nbsp;&nbsp;Postgresql
+allows up to 131,072 digits to the left of the decimal point and 16,383 digits to the right; but that
+seems over the top, and division could grind to a halt if we&rsquo;re generating a repeating decimal.)
+</td></tr></table>
+</blockquote>
+
+<p><a name="spec"><hr></a>
+<h4><a href="https://www.cplusplus.com/doc/tutorial/classes2/">Special member functions</a> and similar functions</h4>
+<pre>
+decimal();
+</pre>
+<blockquote>
+The default constructor constructs a <tt>decimal</tt> equal to zero and sets the scale to zero
+and the rounding mode to <tt>default_rounding</tt>.
+</blockquote>
+
+<pre>
+explicit decimal(rounding, scale_type = 0);
+</pre>
+<blockquote>
+There&rsquo;s also an <tt>explicit</tt> constructor that, like the default constructor,
+constructs a <tt>decimal</tt> with the value of zero, but allows selecting the rounding mode
+and, optionally, the scale.
+</blockquote>
+
+<pre>
+~decimal() noexcept;
+</pre>
+<blockquote>
+The destructor is non-trivial.
+</blockquote>
+
+<pre>
+decimal(const decimal&amp;);
+decimal& operator=(const decimal&amp;);
+
+decimal(decimal&amp;&amp;);
+decimal& operator=(decimal&amp;&amp;);
+
+void swap(decimal&amp;);
+</pre>
+<blockquote>
+<tt>decimal</tt>s are freely copyable,
+<a href="https://www.cprogramming.com/c++11/rvalue-references-and-move-semantics-in-c++11.html">moveable</a>,
+and swappable.
+</blockquote>
+
+<p><a name="ctor"><hr></a>
+<h4>Construction from other types</h4>
+<pre>
+template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+  decimal(<i>FundamentalArithmeticType</i>, scale_type = <i>?</i>, rounding = <i>?</i>);
+</pre>
+<blockquote>
+<a name="fundctor">There are actually four constructor templates that provide
+implicit conversion from fundamental arithmetic types, one for signed integers,
+one for unsigned integers except <tt>bool</tt>, one for just <tt>bool</tt>,
+and one for floating point values.&nbsp;&nbsp;They all use
+<a href="https://en.cppreference.com/w/cpp/language/sfinae">SFINAE</a>
+to generate the correct overload.
+<ul>
+<li>If the first argument is an integer, the scale defaults to zero,
+    otherwise it defaults to <tt>floating_scale</tt>.
+<li>If the first argument is a <tt>bool</tt>, the rounding mode defaults to <tt>all_to_zero</tt>,
+    otherwise it defaults to <tt>default_rounding</tt>.
+<li>Attempting to construct a <tt>decimal</tt> from a floating point NaN or infinity
+    will throw an <tt>invalid_argument</tt> exception.
+</ul>
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+The details aren&rsquo;t documented here because they would just obscure
+the high-level purpose of these constructors.&nbsp;&nbsp;C++ coders who are familiar with
+<a href="https://en.cppreference.com/w/cpp/header/type_traits">type traits templates</a>
+will likely find the details unsurprising (and probably tedious as well).
+</td></tr></table>
+</blockquote>
+
+<pre>
+explicit decimal(const <a href="https://www.cstdbill.com/bignum/integer.html">integer</a>&, scale_type = 0, rounding = default_rounding);
+</pre>
+<blockquote>
+Note that the conversion from <tt>integer</tt> to <tt>decimal</tt> is <tt>explicit</tt>.&nbsp;&nbsp;There&rsquo;s
+no implicit conversion from <tt>integer</tt>s because both <tt>decimal</tt> and <tt>integer</tt> have implicit
+conversions from fundamental arithmetic types which could lead to ambiguity.
+</blockquote>
+
+<pre>
+<a name="strctor">explicit decimal(const char*        <i>value</i>, rounding = default_rounding, const char** <i>termptr</i> = nullptr);</a>
+explicit decimal(const std::string&amp; <i>value</i>, rounding = default_rounding, std::size_t* <i>termpos</i> = nullptr);
+</pre>
+<blockquote>
+Instances can also be explicitly constructed</a> from C-style strings and <tt>std::string</tt>s.&nbsp;&nbsp;When
+constructing from strings, the scale is inferred from the position of the decimal point (or its absence).&nbsp;&nbsp;The
+string may begin with a <tt>'+'</tt> or a <tt>'-'</tt>, and it may be in either fixed-point or scientific notation.&nbsp;&nbsp;The
+<tt>'e'</tt> in scientific notation may be upper or lower case.
+
+<p>An empty string will construct the value zero.&nbsp;&nbsp;The conversion from C-style strings will throw
+an <tt>invalid_argument</tt> exception if <tt><i>value</i></tt> is <tt>nullptr</tt>.
+
+<p>An optional third argument can be used to discover the character that terminated the parse:
+<ul>
+<li>If <tt><i>termptr</i></tt> is not <tt><a href="https://en.cppreference.com/w/cpp/language/nullptr">nullptr</a></tt>,
+    <tt>*<i>termptr</i></tt> will be set to a pointer to the character
+    that terminated the parse, which will be a pointer to a <tt>'\0'</tt> if the parse continued to the end of the string.
+<li>If <tt><i>termpos</i></tt> is not <tt>nullptr</tt>, <tt>*<i>termpos</i></tt> will be set to the position of the character
+    that terminated the parse, which will be <nobr><tt><i>value</i>.size()</tt></nobr> if the parse continued to the end of the string.
+</ul>
+</blockquote>
+
+<p><a name="assgn"><hr></a>
+<h4>Assignment from other types</h4>
+<pre>
+template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+  decimal&amp; operator=(<i>FundamentalArithmeticType</i>);
+template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+  decimal&amp; assign(<i>FundamentalArithmeticType</i>, scale_type = <i>?</i>, rounding = <i>?</i>);
+</pre>
+<blockquote>
+Instances can be assigned values of any fundamental arithmetic type, and there are <tt>assign</tt>
+member templates that also allow specifying a scale and a rounding mode.&nbsp;&nbsp;These templates
+use SFINAE (not shown) to provide <a href="#fundctor">the same semantics as do the implicit constructors</a>.
+</blockquote>
+
+<pre>
+decimal& assign(const <a href="https://www.cstdbill.com/bignum/integer.html">integer</a>&, scale_type = 0, rounding = default_rounding);
+</pre>
+<blockquote>
+You can also explicitly assign <a href="https://www.cstdbill.com/bignum/integer.html"><tt>integer</tt></a>s and optionally
+specify a scale and rounding mode.
+<table border=0><tr><td bgcolor=lightgrey>There&rsquo;s no <nobr><tt>operator=(integer)</tt></nobr>
+because both <tt>decimal</tt> and <tt>integer</tt> have implicit conversions from fundamental arithmetic types
+which could lead to ambiguity.
+</td></tr></table>
+</blockquote>
+
+<pre>
+decimal&amp; assign(const char*, rounding = default_rounding, const char** = nullptr);
+decimal&amp; assign(const std::string&amp;, rounding = default_rounding, std::size_t* = nullptr);
+</pre>
+<blockquote>
+Assignment from strings behaves like <a href="#strctor">construction from strings</a>.
+</blockquote>
+
+<p><a name="conv"><hr></a>
+<h4>Conversion to other types</h4>
+<pre>
+explicit operator bool() const noexcept;
+</pre>
+<blockquote>
+The conversion to <tt>bool</tt> returns whether <tt>*this</tt> is non-zero.&nbsp;&nbsp;It&rsquo;s
+intended to support the <nobr>&ldquo;<tt>if(<i>my_decimal</i>)</tt>&rdquo;</nobr> idiom.
+</blockquote>
+
+<pre>
+explicit operator char() const;
+explicit operator signed char() const;
+explicit operator unsigned char() const;
+explicit operator short() const;
+explicit operator unsigned short() const;
+explicit operator int() const;
+explicit operator unsigned int() const;
+explicit operator long() const;
+explicit operator unsigned long() const;
+explicit operator long long() const;
+explicit operator unsigned long long() const;
+explicit operator float() const;
+explicit operator double() const;
+explicit operator long double() const;
+</pre>
+<blockquote>
+Also provided are direct initialization of, and explicit casts to, all the rest of the usual fundamental
+arithmetic types.&nbsp;&nbsp;If the value won&rsquo;t fit in the requested type, <b>including attempting
+to convert a negative value to an unsigned type</b>, the function will throw an <tt>overflow_error</tt>.&nbsp;&nbsp;The
+conversions to integral types can quietly truncate the value toward zero; and the conversions to floating point types
+can quietly result in loss of precision.
+<table border=0><tr><td bgcolor=lightgrey>
+We probably could have gotten away with just <tt>long</tt>&nbsp;<tt>double</tt>; but having all of them
+allows for a finer grained check for overflow; and it also allows including the target type name in the
+<tt>overflow_error</tt>&rsquo;s message, which might be helpful during debugging.
+</td></tr></table>
+</blockquote>
+
+<pre>
+long double to_long_double() const noexcept;
+</pre>
+<blockquote>
+This function returns <tt>*this</tt> as a <tt>long</tt>&nbsp;<tt>double</tt> if the conversion doesn&rsquo;t overflow;
+or if the conversion does overflow, it returns <tt>HUGE_VALL</tt> with <tt>errno</tt> set to <tt>ERANGE</tt>.&nbsp;&nbsp;This
+is provided for users who want to convert to a floating point type without throwing an exception.
+<br><table border=0><tr><td bgcolor=lightgrey>
+This began its life as a helper for the conversions to floating point types above, but there didn&rsquo;t seem
+to be any compelling reason to keep it a secret, and some users might find it useful.
+</td></tr></table>
+</blockquote>
+
+<pre>
+integer to_integer(rounding = all_to_zero) const;
+</pre>
+<blockquote>
+The <tt>to_integer</tt> function makes a copy of <tt>*this</tt> and then rounds the copy to an integral
+value.&nbsp;&nbsp;By default, the value will be truncated toward zero; but you can specify a different
+rounding mode if you need to.
+</blockquote>
+
+<pre>
+<a name="tostring">std::string to_string(bool <i>sci</i> = false) const;</a>
+std::string to_string(int <i>prec</i>, bool <i>sci</i> = false) const;</a>
+</pre>
+<blockquote>
+The <tt>to_string()</tt> function makes a copy of <tt>*this</tt>, rounds the copy,
+and then returns that value in either fixed-point or scientific notation.&nbsp;&nbsp;A
+decimal point will be a period.&nbsp;&nbsp;The string can begin
+with <tt>'-'</tt>, but it will never begin with <tt>'+'</tt>.
+
+<p>In general, the function rounds to <tt><i>prec</i></tt> (precision) decimal digits,
+or to <a href="#const"><tt>max_digs</tt></a> digits if <tt></i>prec</i></tt>
+is greater than <tt>max_digs</tt>; but if <tt><i>prec</i></tt> is not passed,
+it will default to a number of digits appropriate given the user&rsquo;s
+requested scale; and if <tt><i>prec</i></tt> is exactly <tt>INT_MIN</tt>,
+no rounding will occur.
+
+<p>In fixed-point notation (<tt><i>sci</i></tt>&nbsp;<tt>==</tt>&nbsp;<tt>false</tt>):
+<ul>
+<li>If the value is an integer, there will be no decimal point.
+<li>If the absolute value is less than one, the string (after a possible <tt>'-'</tt>)
+    will begin with <tt>"0."</tt>; and there could be insignificant zeros
+    after the decimal point.
+<li>If the absolute value requires more digits than are currently stored,
+    there could be trailing zeros.
+</ul>
+
+<p>In scientific notation (<tt><i>sci</i></tt>&nbsp;<tt>==</tt>&nbsp;<tt>true</tt>):
+<ul>
+<li>If only one digit is produced, there will be no decimal point.
+<li>The <tt>'e'</tt> will always be lower case.
+<li>The exponent will be returned as at least two digits, possibly with a leading zero.
+</ul>
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+The <tt><i>sci</i></tt> and <tt><i>prec</i></tt> arguments are intended mainly to generate
+strings that are suitable for the output stream <tt><b>&lt;&lt;</b></tt> operator, but
+there&rsquo;s no compelling reason to keep them secret and disallow their use for other purposes.
+</td></tr></table>
+</blockquote>
+
+<p><a name="rndsc"><hr></a>
+<h4>Rounding and scale</h4>
+<pre>
+rounding get_rounding() const noexcept;
+void set_rounding(rounding = default_rounding) noexcept;
+</pre>
+<blockquote>
+The user&rsquo;s requested rounding mode can be examined and changed after construction.
+</blockquote>
+
+<pre>
+int scale() const noexcept;
+int current_scale() const noexcept;
+bool isfloat() const noexcept { /*<b><i>as if</i></b>*/ return scale() == floating_scale; }
+</pre>
+<blockquote>
+<tt>scale()</tt> returns the user&rsquo;s desired scale; <tt>current_scale()</tt>
+returns the scale of the current representation before rounding.
+</blockquote>
+
+<pre>
+void set_user_scale(scale_type) noexcept;
+void adjust_scale_by(scale_type) noexcept;
+void change_scale_to(scale_type) noexcept;
+</pre>
+<blockquote>
+<p><tt>set_user_scale(scale_type)</tt> allows the user to set the desired scale after construction
+without changing the represented value.
+
+<p><tt>adjust_scale_by(scale_type <i>adj</i>)</tt> adds <tt><i>adj</i></tt> to the
+current internal scale without changing the raw (unscaled) value.&nbsp;&nbsp;This
+has the effect of multiplying the represented value by
+<nobr>10<sup><tt>&minus;<i>adj</i></tt></tt></sup>.</nobr>
+
+<p><tt>change_scale_to(scale_type <i>new_scale</i>)</tt> just sets the current internal scale.&nbsp;&nbsp;This
+has the effect of arbitrarily setting the represented value to 
+<nobr><a href="#rawval"><tt>rawval()</tt></a>&nbsp;&times;&nbsp;10<sup><tt>&minus;<i>new_scale</i></tt></sup>.</nobr>
+</blockquote>
+
+<p><a name="obs"><hr></a>
+<h4>Observers</h4>
+<pre>
+bool iszero() const noexcept;
+bool isneg()  const noexcept;
+bool ispos()  const noexcept;
+bool isone()  const noexcept;
+bool isone(bool <i>negative</i>) const noexcept;
+</pre>
+<blockquote>
+<tt>iszero()</tt> returns whether <tt>*this</tt> is zero.
+<br><tt>isneg()</tt> returns whether <tt>*this</tt> is less than zero.
+<br><tt>ispos()</tt> returns whether <tt>*this</tt> is greater than zero.
+<br><tt>isone()</tt> with no argument returns whether <tt>*this</tt> is &plusmn;1.
+<br><tt>isone(false)</tt> returns whether <tt>*this</tt> is +1; <tt>isone(true)</tt>
+   returns whether <tt>*this</tt> is &minus;1.
+</blockquote>
+
+<pre>
+<a name="rawval">decimal rawval() const;</a>
+</pre>
+<blockquote>
+<tt>rawval()</tt> just returns a copy of <tt>*this</tt> with the current scale set to zero,
+the effect being to return an integral value made of the currently represented
+digits.&nbsp;&nbsp;It doesn&rsquo;t change the user&rsquo;s requested scale;
+and it doesn&rsquo;t do any rounding (and so might have more than <tt>max_digs</tt> digits).
+</blockquote>
+
+<pre>
+int signum() const noexcept;
+</pre>
+<blockquote>
+<tt>signum()</tt> returns +1 if <tt>*this</tt> is greater than zero,
+0 if <tt>*this</tt> is equal to zero,
+or &minus;1 if <tt>*this</tt> is less than zero.
+</blockquote>
+
+<pre>
+int compare(const decimal&amp; <i>rhs</i>) const noexcept;
+</pre>
+<blockquote>
+<tt>compare(<i>rhs</i>)</tt> returns a value greater than zero if <tt>*this</tt> is greater than <tt><i>rhs</i></tt>,
+zero if <tt>*this</tt> is equal to <tt><i>rhs</i></tt>,
+or a value less than zero if <tt>*this</tt> is less than <tt><i>rhs</i></tt>.
+</blockquote>
+
+<p><a name="mut"><hr></a>
+<h4>Mutators</h4>
+<pre>
+void clear() noexcept;
+void all_clear() noexcept;
+decimal&amp; set_to_zero() noexcept;
+</pre>
+<blockquote>
+<tt>clear()</tt> and <tt>set_to_zero()</tt> both assign zero to <tt>*this</tt> without changing
+the user&rsquo;s requested scale or rounding mode.&nbsp;&nbsp;<nobr><tt>all_clear()</tt></nobr>
+has the additional effect of setting the requested scale to zero and the rounding mode to <tt>default_rounding</tt>.
+</blockquote>
+
+<pre>
+decimal&amp; set_to_one(bool <i>negative</i> = false);
+</pre>
+<blockquote>
+<p><tt>set_to_one(false)</tt> assigns +1 to <tt>*this</tt>;
+<tt>set_to_one(true)</tt> assigns &minus;1 to <tt>*this</tt>.
+</blockquote>
+
+<pre>
+decimal&amp; negate() noexcept;
+</pre>
+<blockquote>
+<tt>negate()</tt> changes the sign of <tt>*this</tt> if <tt>*this</tt> is non-zero.&nbsp;&nbsp;It
+will never create a negative zero.
+</blockquote>
+
+<pre>
+decimal&amp; abs() noexcept;
+</pre>
+<blockquote>
+<tt>abs()</tt> unconditionally makes <tt>*this</tt> non-negative.
+</blockquote>
+
+<pre>
+decimal&amp; reciprocal();
+</pre>
+<blockquote>
+Sets <tt>*this</tt> to <tt>1/*this</tt>.
+</blockquote>
+
+<pre>
+decimal&amp; pow(int <i>exponent</i>);
+decimal&amp; sqr() { /* <b><i>as if</i>:</b> return pow(2); }
+</pre>
+<blockquote>
+You can raise <tt>*this</tt> to <a href="#powint">some integral power</a>.&nbsp;&nbsp;0<sup>0</sup>
+sets <tt>*this</tt> to +1.
+</blockquote>
+
+<pre>
+<a name="norm">decimal&amp; round();</a>
+decimal&amp; round(int <i>number_of_digits</i>);
+decimal&amp; round(int <i>number_of_digits</i>, rounding);
+</pre>
+<blockquote>
+The <tt>round()</tt> function with no argument does nothing if the user requested <a href="#const"><tt>floating_scale</tt></a>,
+otherwise it rounds to the user&rsquo;s requested scale using the user&rsquo;s requested rounding mode.
+
+<p>The other overloads round to a particular number of decimal digits without regard to the user&rsquo;s
+requested scale (and so round even if the user requested <tt>floating_scale</tt>).&nbsp;&nbsp;If
+no rounding mode is specified, it defaults to the user&rsquo;s requested mode.&nbsp;&nbsp;If <tt><i>number_of_digits</i></tt>
+is less than one, <tt>*this</tt> is set to zero.
+
+<p>Users may call these functions explicitly if they think that memory usage is getting out of hand;
+and <a href="#normfloat">as stated above</a>, several functions that expose the value to the outside world
+will first make a copy of <tt>*this</tt> and then call the no-argument <nobr><tt>round()</tt></nobr>
+on the copy.
+</blockquote>
+
+All but <tt>clear()</tt> and <tt>all_clear()</tt> return <tt>*this</tt>.
+
+<p><a name="ari"><hr></a>
+<h4>Overloaded operators</h4>
+<pre>
+decimal&amp; operator++();
+decimal&amp; operator--();
+
+decimal  operator++(int);
+decimal  operator--(int);
+</pre>
+<blockquote>
+The increment and decrement operators add or subtract 1.0 as expected; they don&rsquo;t just
+add &plusmn;1 to the currently represented LSD.
+</blockquote>
+
+<pre>
+decimal&amp; operator+=(const decimal&amp;);
+decimal&amp; operator-=(const decimal&amp;);
+decimal&amp; operator*=(const decimal&amp;);
+decimal&amp; operator/=(const decimal&amp;);
+</pre>
+<blockquote>
+Addition, subtraction and multiplication are exact and so can generate more than
+<a href="#const"><tt>max_digs</tt></a> digits.&nbsp;&nbsp;Division,
+if it would generate a quotient of more than <tt>max_digs</tt> digits,
+generates a guard digit and then rounds using the user&rsquo;s requested rounding mode.
+
+<p>Division by zero throws a <tt>domain_error</tt> exception.
+</blockquote>
+
+<p><a name="siz"><hr></a>
+<h4>Size, etc.</h4>
+<pre>
+std::size_t digits();
+std::size_t unnormalized_digits() const noexcept;
+</pre>
+<blockquote>
+<tt>unnormalized_digts()</tt> returns the number of decimal digits currently represented (before rounding).
+
+<p><tt>digits()</tt> first calls <nobr><tt>this-&gt;round()</tt></nobr>
+and then returns the number of digits represented.&nbsp;&nbsp;This could be fewer
+than the number of significant digits since it excludes trailing zeros to the right
+of the decimal point.
+</blockquote>
+<pre>
+bool empty() const noexcept;
+std::size_t size() const noexcept;
+void shrink_to_fit();
+</pre>
+<blockquote>
+The internal representation of the value is stored in a standard container of some sort;
+and <nobr><tt>empty()</tt></nobr>, <nobr><tt>size()</tt></nobr> and <nobr><tt>shrink_to_fit()</tt></nobr>
+all just call that container&rsquo;s functions of the same name.
+</blockquote>
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+In the author&rsquo;s implementation, the raw value is just a
+<a href="https://en.cppreference.com/w/cpp/container/deque"><tt>deque&lt;signed</tt>&nbsp;<tt>char&gt;</tt></a>
+with each element containing a single BCD digit, so <nobr><tt>unnormalized_digits()</tt></nobr>
+and <nobr><tt>size()</tt></nobr> will always return the same value.
+</td></tr></table>
+
+<p><a name="nonmem"><hr size=3></a>
+<h3>Non-member functions</h3>
+
+<p><a name="misc"><hr></a>
+<h4>Miscellaneous functions</h4>
+
+<pre>
+using std::swap;
+void swap(decimal&amp;, decimal&amp;);
+
+integer to_integer(const decimal&amp;, rounding = all_to_zero) const;
+
+std::string to_string(const decimal&amp;, bool <i>sci</i> = false);
+std::string to_string(const decimal&amp;, int <i>prec</i>, bool <i>sci</i> = false);
+
+decimal reciprocal(const decimal&amp;);
+</pre>
+<blockquote>
+All have the same semantics as do their corresponding member functions.
+</blockquote>
+
+<p><a name="freeari"><hr></a>
+<h4>Non-member operators</h4>
+<pre>
+bool operator==(const decimal&amp;, const decimal&amp;) noexcept;
+bool operator!=(const decimal&amp;, const decimal&amp;) noexcept;
+bool operator&lt; (const decimal&amp;, const decimal&amp;) noexcept;
+bool operator&gt; (const decimal&amp;, const decimal&amp;) noexcept;
+bool operator&lt;=(const decimal&amp;, const decimal&amp;) noexcept;
+bool operator&gt;=(const decimal&amp;, const decimal&amp;) noexcept;
+</pre>
+<blockquote>
+There&rsquo;s no
+<a href="https://en.cppreference.com/w/cpp/language/default_comparisons"><tt>operator&lt;=&gt;</tt></a>
+(a.k.a., &ldquo;spaceship operator&rdquo;) because the database access library that the <tt>decimal</tt>
+class is intended to support tries very hard not to require any language or library features past
+<nobr>C++11;</nobr> and in the absence of NaNs and infinities, we always expect strong ordering anyway.
+</blockquote>
+
+<pre>
+decimal operator+(const decimal&amp;);
+decimal operator-(const decimal&amp;);
+</pre>
+<blockquote>
+The unary <tt><b>+</b></tt> operator returns a copy of its argument;
+the unary <tt><b>-</b></tt> operator returns a negated copy of its argument.
+</blockquote>
+
+<pre>
+decimal operator+(const decimal&amp; <i>lhs</i>, const decimal&amp; <i>rhs</i>);
+decimal operator-(const decimal&amp; <i>lhs</i>, const decimal&amp; <i>rhs</i>);
+decimal operator*(const decimal&amp; <i>lhs</i>, const decimal&amp; <i>rhs</i>);
+decimal operator/(const decimal&amp; <i>lhs</i>, const decimal&amp; <i>rhs</i>);
+</pre>
+<blockquote>
+Addition, subtraction and multiplication are exact until the value is exposed to the outside
+world.&nbsp;&nbsp;Division, if it would generate more than <a href="#const"><tt>max_digs</tt></a>
+digits, will generate a guard digit and round using <tt><i>lhs</i></tt>&rsquo; rounding
+mode.&nbsp;&nbsp;Division by zero will throw a <tt>domain_error</tt> exception.
+</blockquote>
+
+<p><a name="math"><hr></a>
+<h4><tt>&lt;cmath&gt;</tt>-like functions</h4>
+<pre>
+decimal abs(const decimal&amp;);
+decimal ceil(const decimal&amp;);
+decimal floor(const decimal&amp;);
+decimal trunc(const decimal&amp;);
+decimal round(const decimal&amp;, rounding = tie_away_zero);
+decimal rint(const decimal&amp;);
+decimal modf(const decimal&amp;, decimal*);
+decimal fmod(const decimal&amp;, const decimal&amp;);
+decimal remainder(const decimal&amp;, const decimal&amp;, rounding = tie_to_even);
+decimal pow(const decimal&amp;, int);
+decimal sqr(const decimal&amp;);
+decimal copysign(const decimal&amp;, const decimal&amp;);
+</pre>
+
+Although the <tt>decimal</tt> class is not really intended for serious numerical work,
+a few <tt>&lt;cmath&gt;</tt>-like functions that are expected to return exact values
+are supplied.&nbsp;&nbsp;All have behavior that mimics the standard functions of the same name.
+
+<p><a name="nonmemrnd">Note that the nonmember <tt>round</tt> function</a>
+allows you to specify a rounding mode.&nbsp;&nbsp;This
+defaults to <tt>tie_away_zero</tt> which mimics <nobr><tt>std::round()</tt>.</nobr>
+
+<p>Since calling any of the <tt>ceil</tt>, <tt>floor</tt>, <tt>trunc</tt>,
+<tt>round</tt> or <tt>rint</tt> functions explicitly requests an integral value,
+the returned value&rsquo;s <a href="#rndsc"><nobr><tt>scale()</tt></nobr></a>
+will always return 0, and <a href="#rndsc"><nobr><tt>current_scale()</tt></nobr></a>
+could return a value less than zero if trailing zeros to the left of the decimal point
+have been rounded away (and so there are fewer than zero digts to the <i>right</i> of the decimal point).
+
+<p>The <tt>remainder</tt> function also allows specifying a rounding mode
+for the quotient of the first two arguments.&nbsp;&nbsp;This
+defaults to <tt>tie_to_even</tt> which yields the IEEE&nbsp;754 remainder (like
+<nobr><tt>std::remainder()</tt></nobr> does);
+but users can play with computing other kinds of remainders if they want to.&nbsp;&nbsp;(This
+is actually how we implement <nobr><tt>fmod()</tt>:&nbsp;&nbsp;</nobr>it just calls
+<nobr><tt>remainder()</tt></nobr> using <tt>all_to_zero</tt> as the rounding mode.)
+
+<p><a name="powint">Note that <tt>pow</tt> requires an <tt>int</tt> for the exponent.</a>
+<br><table border=0><tr><td bgcolor=lightgrey>
+This was the case with <tt>&lt;cmath&gt;</tt>&rsquo;s <tt>pow</tt> prior to C++11;
+and we stick with that because the usual algorithm for a non-integral exponent
+requires logarithms and exponentials; but we&rsquo;re mimicing only those
+<tt>&lt;cmath&gt;</tt> functions that return exact values.
+</td></tr></table>
+
+<p>For all of these functions, the result&rsquo;s requested scale and rounding mode
+will be the same as those of the first, or only, argument.
+
+<p><a name="iofunc"><hr></a>
+<h3>Formatted I/O</h3>
+<pre>
+#ifdef BIGNUM_NO_IO_OPERATORS
+  #define DECIMAL_NO_IO_OPERATORS
+  #define INTEGER_NO_IO_OPERATORS
+#endif
+
+#ifndef DECIMAL_NO_IO_OPERATORS
+  template&lt;typename Ch, typename Tr&gt;
+  std::basic_ostream&lt;Ch,Tr&gt;&amp; operator&lt;&lt;(std::basic_ostream&lt;Ch,Tr&gt;&amp;, const decimal&amp;);
+
+  template&lt;typename Ch, typename Tr&gt;
+  std::basic_istream&lt;Ch,Tr&gt;&amp; operator&gt;&gt;(std::basic_istream&lt;Ch,Tr&gt;&amp;, decimal&amp;);
+#endif
+</pre>
+
+The canonical iostream insertion and extraction operators are provided.&nbsp;&nbsp;They&rsquo;re
+localized (<tt>ctype</tt> and <tt>numpunct</tt> facets) and recognize most of the
+<tt>ios_base</tt> and <tt>basic_ios&lt;&gt;</tt> formatting facilities that make sense for
+floating-point numbers.&nbsp;I/O happens in decimal only, so <tt>hex</tt> and <tt>oct</tt>
+are not supported; and <tt>uppercase</tt> affects only the <tt>'e'</tt> when writing in scientific notation.
+
+<p>The <tt><b>&lt;&lt;</b></tt> operator makes a copy of its second argument and rounds the copy
+to the stream&rsquo;s <nobr><tt>precision()</tt></nobr> before doing the output.
+
+<p>The <tt><b>&gt;&gt;</b></tt> operator will happily accept input in either fixed-point
+or scientific notation, and with the <tt>'e'</tt> in scientific notation either upper
+or lower case, regardless of the flags that might otherwise affect that.&nbsp;&nbsp;Any
+invalid character or EOF encountered after a valid value is parsed will just quietly terminate
+the parse; but if we don&rsquo;t have a valid value yet, invalid characters and EOF will set
+the stream&rsquo;s <tt>failbit</tt>, and the <tt>decimal</tt> argument won&rsquo;t be touched.
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+<a href="https://en.cppreference.com/w/cpp/utility/format">C++20&rsquo;s formatting library</a>
+is not supported because, as with the spaceship operator, we deliberately refrain from requiring
+any language or library features past C++11.
+</td></tr></table>
+
+<p><table border=0><tr><td bgcolor=yellow>
+<b>Issue:</b>&nbsp;&nbsp;the author&rsquo;s implementation of the <tt>&gt;&gt;</tt> operator
+recognizes localized thousands separators but just ignores them.&nbsp;&nbsp;It doesn&rsquo;t
+require that they be in the right places.
+</td></tr></table>
+
+<p><a name="inclio">Although not shown in the synopsis at the beginning of this paper,</a>
+if you won&rsquo;t be doing any I/O of <tt>decimal</tt>s in a particular
+<a href="https://en.wikipedia.org/wiki/Translation_unit_(programming)">translation unit (TU)</a>,
+you can <tt>#define</tt>&nbsp;<tt>DECIMAL_NO_IO_OPERATORS</tt> before you
+<tt>#include</tt>&nbsp;<tt>"decimal.hpp"</tt>, which might save compilation time in complicated builds
+(although it won&rsquo;t reduce code size or running time).&nbsp;&nbsp;You can define
+that macro in some TUs and not in others without fear of
+<a href="https://en.cppreference.com/w/cpp/language/definition">ODR</a> violations.&nbsp;&nbsp;(Note
+that <a href="https://www.cstdbill.com/bignum/integer.html#inclio">the <tt>integer</tt> class does
+the same thing</a>, so you might want to <tt>#define</tt>&nbsp;<tt>INTEGER_NO_IO_OPERATORS</tt>
+as well.&nbsp;&nbsp;You can <tt>#define</tt>&nbsp;<tt>BIGNUM_NO_IO_OPERATORS</tt>
+and get both.)
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+The actual code at the end of <i>decimal.hpp</i> is:
+<pre>
+  } // end of namespace bignum
+  #ifndef DECIMAL_NO_IO_OPERATORS
+    #include "decimal_io.hpp"
+  #endif
+</pre>
+and <i>decimal_io.hpp</i> contains the actual template definitions in the <tt>bignum</tt> namespace.&nbsp;&nbsp;The
+hope is that the compiler&rsquo;s lexer won&rsquo;t even have to scan that code if it doesn&rsquo;t need to.
+
+<p><i>decimal_io.hpp</i> is a proper header file beginning and ending in the global namespace,
+and with the usual include guard.&nbsp;&nbsp;If you include&nbsp;<i>decimal.hpp</i>
+with <tt>DECIMAL_NO_IO_OPERATORS</tt> defined, you can still get the I/O operators later
+in the same TU by explicitly including <i>decimal_io.hpp</i> yourself.&nbsp;&nbsp;It&rsquo;s
+not clear why you&rsquo;d want to do that, but there it is.<br>
+<table border=0><tr><td bgcolor=yellow>
+And note that any explicit <tt>#include</tt> of <i>decimal_io.hpp</i> may appear only in the global namespace
+if you want <a href="https://en.cppreference.com/w/cpp/language/adl">argument-dependent lookup</a> (ADL) to work right.
+</td></tr></table>
+</td></tr></table>
+
+<p><hr size=5>
+All suggestions and corrections will be welcome; all flames will be amusing.<br>
+Mail to was<tt>@</tt>pobox<tt>.</tt>com.
+</body>
+</html>

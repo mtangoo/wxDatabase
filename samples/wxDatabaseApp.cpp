@@ -10,8 +10,10 @@
 #include <wx/database/wxprec.h>
 
 #include <iostream>
+#include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #if wxUSE_DATABASE_ODBC
 #include <wx/database/odbc/odbc_database.h>
@@ -210,27 +212,63 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     }
 
     const wxString dropTestTable = "DROP TABLE IF EXISTS wxDatabaseAppTest";
-    const wxString createTestTable = backendName == "Oracle"
-             ? "CREATE TABLE wxDatabaseAppTest (ID NUMBER(5) PRIMARY KEY, Name VARCHAR2(50) NOT NULL)"
-             : "CREATE TABLE wxDatabaseAppTest (ID INTEGER PRIMARY KEY, Name VARCHAR(50) NOT NULL)";
-    const std::vector<std::tuple<int, wxString>> testData = {
-        {1, wxT("wxDatabase")},
-        {2, wxT("backend test")},
-        {3, wxT("apple juice")},
-        {4, wxT("tomato sauce")},
-        {5, wxT("hot pepper")},
+    static const std::map<wxString, wxString> createTestTable = {
+        // The sample ODBC connection targets SQL Server.
+        {"ODBC", "CREATE TABLE wxDatabaseAppTest (ID INT PRIMARY KEY, Name NVARCHAR(50) NOT NULL, "
+                 "Salary DECIMAL(12,2) NOT NULL, CreatedAt DATETIME2(3) NOT NULL)"},
+        {"SQLite", "CREATE TABLE wxDatabaseAppTest (ID INTEGER PRIMARY KEY, Name TEXT NOT NULL, "
+                   "Salary DECIMAL(12,2) NOT NULL, CreatedAt DATETIME NOT NULL)"},
+        {"TDS", "CREATE TABLE wxDatabaseAppTest (ID INT PRIMARY KEY, Name NVARCHAR(50) NOT NULL, "
+                "Salary DECIMAL(12,2) NOT NULL, CreatedAt DATETIME2(3) NOT NULL)"},
+        {"MySQL", "CREATE TABLE wxDatabaseAppTest (ID INT PRIMARY KEY, Name VARCHAR(50) NOT NULL, "
+                  "Salary DECIMAL(12,2) NOT NULL, CreatedAt DATETIME(3) NOT NULL)"},
+        {"PostgreSQL", "CREATE TABLE wxDatabaseAppTest (ID INTEGER PRIMARY KEY, Name VARCHAR(50) NOT NULL, "
+                       "Salary NUMERIC(12,2) NOT NULL, CreatedAt TIMESTAMP(3) WITHOUT TIME ZONE NOT NULL)"},
+        {"Oracle", "CREATE TABLE wxDatabaseAppTest (ID NUMBER(5) PRIMARY KEY, Name VARCHAR2(50 CHAR) NOT NULL, "
+                   "Salary NUMBER(12,2) NOT NULL, CreatedAt TIMESTAMP(3) NOT NULL)"}
     };
+    const auto table = createTestTable.find(backendName);
+    if (table == createTestTable.end())
+    {
+        wxPuts(backendName + ": no test table definition.");
+        return;
+    }
+
+    struct TestRow
+    {
+        int id;
+        wxString name;
+        bignum::decimal salary;
+        wxDateTime createdAt;
+    };
+    const std::vector<TestRow> testData = {
+        {1, "wxDatabase",   bignum::decimal("72500.00"), wxDateTime(12, wxDateTime::Jan, 2026, 8, 30, 0, 125)},
+        {2, "backend test", bignum::decimal("64820.50"), wxDateTime(18, wxDateTime::Feb, 2026, 9, 15, 10, 250)},
+        {3, "apple juice",  bignum::decimal("51990.75"), wxDateTime(23, wxDateTime::Mar, 2026, 11, 45, 20, 375)},
+        {4, "tomato sauce", bignum::decimal("83640.25"), wxDateTime(14, wxDateTime::Apr, 2026, 13, 20, 30, 500)},
+        {5, "hot pepper",   bignum::decimal("91234.56"), wxDateTime(27, wxDateTime::May, 2026, 16, 5, 45, 875)}
+    };
+
     const auto PrintData = [&](const wxString& message)
     {
         wxPuts(backendName + ": " + message + "...");
         wxDatabaseResultSet* results = database.RunQueryWithResults(
-            "SELECT ID, Name FROM wxDatabaseAppTest ORDER BY ID");
+            "SELECT ID, Name, Salary, CreatedAt FROM wxDatabaseAppTest ORDER BY ID");
         int rowCount = 0;
         while (results->Next())
         {
-            wxPuts(wxString::Format("ID: %d, Name: %s",
-                                    results->GetResultInt("ID"),
-                                    results->GetResultString("Name")));
+            const int id = results->GetResultInt("ID");
+            const wxString name = results->GetResultString("Name");
+            wxString salary = wxString::FromUTF8(results->GetResultDecimal("Salary").to_string());
+            if (!salary.Contains(".")) salary += ".00";
+            else if (salary.AfterFirst('.').size() == 1) salary += "0";
+
+            const auto createdAt = results->GetResultDateTime("CreatedAt");
+            const wxString timestamp = createdAt.IsValid()
+                ? wxString::Format("%s.%03d", createdAt.FormatISOCombined(' '), static_cast<int>(createdAt.GetMillisecond()))
+                : wxString("invalid timestamp");
+            wxPuts(wxString::Format("ID: %d, Name: %s, Salary: %s, CreatedAt: %s",
+                                    id, name, salary, timestamp));
             ++rowCount;
         }
         database.CloseResultSet(results);
@@ -241,14 +279,17 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     database.RunQuery(dropTestTable);
 
     wxPuts(backendName + ": creating test table...");
-    database.RunQuery(createTestTable);
+    database.RunQuery(table->second);
 
     wxPuts(backendName + ": inserting test rows...");
-    wxPreparedStatement* stmt = database.PrepareStatement("INSERT INTO wxDatabaseAppTest (ID, Name) VALUES (?, ?)");
+    wxPreparedStatement* stmt = database.PrepareStatement(
+        "INSERT INTO wxDatabaseAppTest (ID, Name, Salary, CreatedAt) VALUES (?, ?, ?, ?)");
     for (const auto& test : testData)
     {
-        stmt->SetParamInt(1, std::get<0>(test));
-        stmt->SetParamString(2, std::get<1>(test));
+        stmt->SetParamInt(1, test.id);
+        stmt->SetParamString(2, test.name);
+        stmt->SetParamDecimal(3, test.salary);
+        stmt->SetParamDateTime(4, test.createdAt);
         stmt->ExecuteUpdate();
     }
     database.CloseStatement(stmt);
@@ -258,8 +299,8 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     stmt = database.PrepareStatement("UPDATE wxDatabaseAppTest SET Name = :name WHERE ID = :id");
     for (const auto& test : testData)
     {
-        stmt->SetParamInt("id", std::get<0>(test));
-        stmt->SetParamString("name", std::get<1>(test).Upper());
+        stmt->SetParamInt("id", test.id);
+        stmt->SetParamString("name", test.name.Upper());
         stmt->ExecuteUpdate();
     }
     database.CloseStatement(stmt);
@@ -269,7 +310,7 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     stmt = database.PrepareStatement("DELETE FROM wxDatabaseAppTest WHERE ID = ?1");
     for (const auto& test : testData)
     {
-        stmt->SetParamInt(1, std::get<0>(test));
+        stmt->SetParamInt(1, test.id);
         stmt->ExecuteUpdate();
     }
     database.CloseStatement(stmt);
@@ -277,6 +318,7 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
 
     wxPuts(backendName + ": removing test table...");
     database.RunQuery(dropTestTable);
+
     // Exercise the driver's time conversion while the connection is still open.
     wxString timeQuery = "SELECT CAST(:opening AS TIME(3)) AS start_time";
     if (backendName == "SQLite")
@@ -290,15 +332,16 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     const auto checkTime = [&]()
     {
         const auto closeStatement = [&](wxPreparedStatement* statement) { database.CloseStatement(statement); };
-        std::unique_ptr<wxPreparedStatement, decltype(closeStatement)> statement(
+        const std::unique_ptr<wxPreparedStatement, decltype(closeStatement)> statement(
             database.PrepareStatement(timeQuery), closeStatement);
         if (!statement) return false;
 
         statement->SetParamTime("opening", opening);
         const auto closeRows = [&](wxDatabaseResultSet* rows) { statement->CloseResultSet(rows); };
-        std::unique_ptr<wxDatabaseResultSet, decltype(closeRows)> times(statement->ExecuteQuery(), closeRows);
+        const std::unique_ptr<wxDatabaseResultSet, decltype(closeRows)> times(statement->ExecuteQuery(), closeRows);
         return times && times->Next() && !times->IsFieldNull(1) && times->GetResultTime(1) == opening;
     };
+
     const bool matched = checkTime();
     wxPuts(backendName + (matched ? ": TIME round trip passed." : ": TIME round trip failed."));
 

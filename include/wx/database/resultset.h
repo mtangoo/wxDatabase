@@ -1,6 +1,7 @@
 #ifndef _WX_DATABASE_RESULT_SET_H_
 #define _WX_DATABASE_RESULT_SET_H_
 
+#include <bignum/decimal.hpp>
 #include <wx/wx.h>
 #include <limits>
 
@@ -52,6 +53,10 @@ public:
     /// Retrieve a double from the result set by the result set column name
     virtual double GetResultDouble(const wxString& strField);
 
+    /// NULL reads as zero. Use IsFieldNull to distinguish NULL from a stored zero.
+    bignum::decimal GetResultDecimal(int field);
+    bignum::decimal GetResultDecimal(const wxString& field);
+
     /// Read a time of day. For NULL this returns zero. Use IsFieldNull to distinguish midnight.
     wxTimeSpan GetResultTime(int field);
     wxTimeSpan GetResultTime(const wxString& field);
@@ -79,6 +84,7 @@ public:
     virtual bool CloseMetaData(wxResultSetMetaData* pMetaData);
 
 protected:
+    virtual wxString DoGetResultDecimal(int field);
     /// Return milliseconds since midnight, or -1 for an incompatible value.
     virtual long long DoGetResultTime(int field);
 

@@ -1,0 +1,102 @@
+<html>
+<head><title>Big Numbers</title></head>
+<body>
+<center>
+<h2>A Big Number Library in C++</h2>
+<h3>Bill Seymour<br>2026-04-09</h3>
+</center>
+This document introduces three open-source numeric types for C++,
+an <a href="https://www.cstdbill.com/bignum/integer.html">unbounded integer</a>,
+a <a href="https://www.cstdbill.com/bignum/decimal.html">big decimal type</a>
+that can be used as either a fixed point or a floating point type,
+and a <a href="https://www.cstdbill.com/bignum/rational.html">rational number</a>.
+
+<p>The code is distributed under the
+<a href="http://www.boost.org/users/license.html">Boost Software License</a>
+which isn&rsquo;t viral as some others are said to be.&nbsp;&nbsp;(This is not
+part of <a href="http://www.boost.org/">Boost</a>.&nbsp;&nbsp;The author
+just likes their permissive open-source license.)
+
+<p>The <tt>integer</tt> and <tt>decimal</tt> types began their lives as C++ equivalents
+of SQL&rsquo;s <tt>NUMERIC</tt> and <tt>DECIMAL</tt> types for use in a database access library
+that the author is working on, and are deliberately written to require no language or library
+features past <a href="https://en.cppreference.com/w/cpp/11.html">C++11</a>.&nbsp;&nbsp;The
+rational number began its life as part of a Technical Specification (&ldquo;TS&rdquo;,
+a kind of warning about possible future standardization) that
+<a href="https://www.open-std.org/jtc1/sc22/wg21/">WG21</a>&rsquo;s
+numerics study group was once, but is no longer, working on
+(<a href="http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/p1889r1.pdf">P1889R1</a> &sect;7).
+
+<p>(At present, the <tt>rational</tt> class doesn&rsquo;t require anything past C++11 either,
+but a possible future version that has NaNs and infinities would use C++20&rsquo;s
+<a href="https://en.cppreference.com/w/cpp/language/default_comparisons">spaceship operator</a>.)
+
+<p>The <tt>decimal</tt> class uses <tt>integer</tt> as a type in which it can return very large
+integers, and <tt>rational</tt> uses <tt>integer</tt> internally for its numerator and denominator
+(to help guard against overflow) and provides conversions to and from both <tt>integer</tt> and
+<tt>decimal</tt>, so the author decided to put all three types into a single library.
+
+<p>The code has been tested with GCC (<tt>__GNUC__</tt>&nbsp;<tt>==</tt>&nbsp;<tt>10</tt>,
+<tt>__GNUC_MINOR__</tt>&nbsp;<tt>==</tt>&nbsp;<tt>2</tt>) on Linux, and with a Microsoft compiler
+(<tt>_MSC_VER</tt>&nbsp;<tt>==</tt>&nbsp;<tt>1928</tt>) on Windows.&nbsp;&nbsp;Both default to
+<nobr>C++14</nobr> but claim to support <nobr>C++17</nobr> with appropriate command-line arguments.
+<br><table border=0><tr><td bgcolor=yellow>
+That statement is true about an older version; but I&rsquo;ve made a few changes recently
+that still haven&rsquo;t been thoroughly tested.&nbsp;&nbsp;All the code compiles cleanly.
+</td></tr></table>
+
+<p>The source code is provided in <a href="https://www.cstdbill.com/bignum/bignum.zip">a ZIP archive</a>
+which contains:
+<ul>
+<li>Documentation
+<ul>
+<li>bignum.html &ndash; this paper
+<li>integer.html
+<li>decimal.html
+<li>rational.html
+</ul>
+<li>The <tt>integer</tt> class
+<ul>
+<li>integer.hpp
+<li>integer_io.hpp
+<li>integer.cpp
+</ul>
+<li>The <tt>decimal</tt> class
+<ul>
+<li>decimal.hpp
+<li>decimal_io.hpp
+<li>decimal_parse.hpp
+<li>decimal.cpp
+<li>decimal_parse.cpp
+</ul>
+<li>The <tt>rational</tt> class
+<ul>
+<li>rational.hpp
+<li>rational_io.hpp
+<li>rational.cpp
+<li>rational_parse.cpp
+</ul>
+<li>Used by all three classes
+<ul>
+<li>bignum_common.hpp
+<li>bignum_common.cpp
+</ul>
+<li>LICENSE_1_0.txt &ndash; the Boost license
+</ul>
+
+<p>All the code can be compiled with any C++ implementation that conforms at least to
+<a href="https://en.cppreference.com/w/cpp/11.html">C++11</a>.&nbsp;&nbsp;Although
+it&rsquo;s not otherwise documented, move construction, move assignment and all the
+<nobr><tt>swap()</tt></nobr> functions should be <tt>noexcept</tt> if you&rsquo;re
+compiling with <a href="https://en.cppreference.com/w/cpp/17.html">C++17</a> or later.
+<br><table border=0><tr><td bgcolor=yellow>
+<b>Or maybe:</b>&nbsp;&nbsp;the <tt>decimal</tt> class uses a <tt>std::deque</tt> internally;
+and the author can&rsquo;t find anything that says that <tt>deque(deque&amp;&amp;)</tt>
+is <tt>noexcept</tt>, even after C++17.
+</td></tr></table>
+
+<p><hr>
+All suggestions and corrections will be welcome; all flames will be amusing.
+<br>Mail to was@pobox.com
+</body>
+</html>

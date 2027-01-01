@@ -1,6 +1,7 @@
 #ifndef _WX_DATABASE_PREPARED_STATEMENT_H_
 #define _WX_DATABASE_PREPARED_STATEMENT_H_
 
+#include <bignum/decimal.hpp>
 #include "wx/database/private/parameter_map.h"
 WX_DECLARE_HASH_SET(wxDatabaseResultSet*, wxPointerHash, wxPointerEqual, StatementResultSetHashSet);
 
@@ -16,6 +17,7 @@ struct wxDatabaseParameterTypes
         PARAM_LONG,
         PARAM_LONG_LONG,
         PARAM_DOUBLE,
+        PARAM_DECIMAL,
         PARAM_TIME,
         PARAM_DATE,
         PARAM_DATETIME,
@@ -51,6 +53,9 @@ public:
     void SetParamLongLong(const wxString& name, long long nValue);
     void SetParamDouble(int position, double dblValue);
     void SetParamDouble(const wxString& name, double dblValue);
+    /// Bind a decimal without conversion through floating point.
+    void SetParamDecimal(int position, const bignum::decimal& value);
+    void SetParamDecimal(const wxString& name, const bignum::decimal& value);
     /// Bind a time of day in [00:00:00.000, 24:00:00.000).
     void SetParamTime(int position, const wxTimeSpan& value);
     void SetParamTime(const wxString& name, const wxTimeSpan& value);
@@ -90,6 +95,7 @@ protected:
     virtual void DoSetParamInt(int position, int nValue) = 0;
     virtual void DoSetParamLongLong(int position, long long value);
     virtual void DoSetParamDouble(int position, double dblValue) = 0;
+    virtual void DoSetParamDecimal(int position, const std::string& text);
     virtual void DoSetParamTime(int position, const wxTimeSpan& value);
     virtual void DoSetParamDate(int position, const wxDateTime& dateValue) = 0;
     virtual void DoSetParamDateTime(int position, const wxDateTime& value);
