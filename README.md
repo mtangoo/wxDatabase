@@ -226,6 +226,7 @@ wxDatabase is community driven and have a number of contributors. The following 
 - Stefano Mtangoo (@mtangoo)
 - Andrew (@manyleaves)
 - Patrick Geltinger (@patlkli)
+- Michel Mbem (@michelmbem)
 
 ## wxDatabase LICENCE
 wxDatabase Library is released under wxWidgets License. If you are using native libraries be sure to check their respective licenses before using them. Please use issue tracker for bug report, or feature requests. Before you ask, please search the issues and the internet as someone might have asked.
