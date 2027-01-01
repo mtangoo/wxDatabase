@@ -118,6 +118,8 @@ namespace
                     case DPI_ORACLE_TYPE_NATIVE_FLOAT:
                     case DPI_ORACLE_TYPE_NATIVE_DOUBLE: type = Metadata::COLUMN_DOUBLE;
                         break;
+                    case DPI_ORACLE_TYPE_INTERVAL_DS: type = Metadata::COLUMN_TIME;
+                        break;
                     case DPI_ORACLE_TYPE_DATE: type = Metadata::COLUMN_DATE;
                         break;
                     case DPI_ORACLE_TYPE_TIMESTAMP:
@@ -175,6 +177,44 @@ namespace
             return !Value(i, type);
         }
 
+        bool GetResultBool(const int i) override { return GetResultLong(i) != 0; }
+
+        int GetResultInt(const int i) override { return CheckedInteger<int>(GetResultLong(i)); }
+
+        long GetResultLong(const int i) override
+        {
+            long value = 0;
+            GetResultString(i).ToLong(&value);
+            return value;
+        }
+
+        double GetResultDouble(const int i) override
+        {
+            double value = 0;
+            GetResultString(i).ToCDouble(&value);
+            return value;
+        }
+        long long DoGetResultTime(int field) override
+        {
+            dpiNativeTypeNum type;
+            const auto* data = Value(field, type);
+            if (!data || type != DPI_NATIVE_TYPE_INTERVAL_DS) return -1;
+            const auto& time = data->value.asIntervalDS;
+            if (time.days || time.fseconds < 0) return -1;
+            return ((time.hours * 60LL + time.minutes) * 60 + time.seconds) * 1000 + time.fseconds / 1000000;
+        }
+
+        wxDateTime GetResultDate(const int i) override
+        {
+            dpiNativeTypeNum type;
+            auto const* data = Value(i, type);
+            if (!data || type != DPI_NATIVE_TYPE_TIMESTAMP) return {};
+            const auto& t = data->value.asTimestamp;
+            return wxDateTime(t.day, static_cast<wxDateTime::Month>(t.month - 1), t.year,
+                              t.hour, t.minute, t.second, t.fsecond / 1000000);
+        }
+
+        wxDateTime GetResultDateTime(int i) override { return GetResultDate(i); }
         wxString GetResultString(const int i) override
         {
             dpiNativeTypeNum type;
@@ -199,34 +239,6 @@ namespace
                 default: Fail(wxDATABASE_INCOMPATIBLE_FIELD_TYPE, "Unsupported Oracle type");
             }
             return {};
-        }
-
-        long GetResultLong(const int i) override
-        {
-            long value = 0;
-            GetResultString(i).ToLong(&value);
-            return value;
-        }
-
-        int GetResultInt(const int i) override { return CheckedInteger<int>(GetResultLong(i)); }
-        bool GetResultBool(const int i) override { return GetResultLong(i) != 0; }
-
-        double GetResultDouble(const int i) override
-        {
-            double value = 0;
-            GetResultString(i).ToCDouble(&value);
-            return value;
-        }
-
-        wxDateTime GetResultDateTime(int i) override { return GetResultDate(i); }
-        wxDateTime GetResultDate(const int i) override
-        {
-            dpiNativeTypeNum type;
-            auto const* data = Value(i, type);
-            if (!data || type != DPI_NATIVE_TYPE_TIMESTAMP) return {};
-            const auto& t = data->value.asTimestamp;
-            return wxDateTime(t.day, static_cast<wxDateTime::Month>(t.month - 1), t.year,
-                              t.hour, t.minute, t.second, t.fsecond / 1000000);
         }
 
         void* GetResultBlob(const int i, wxMemoryBuffer& buffer) override
@@ -286,15 +298,22 @@ namespace
             return count;
         }
 
+        void DoSetParamNull(const int i) override
+        {
+            dpiData d{};
+            dpiData_setNull(&d);
+            Bind(i, DPI_NATIVE_TYPE_BYTES, d);
+        }
+
+        void DoSetParamBool(const int i, const bool value) override { DoSetParamInt(i, value); }
         void DoSetParamInt(int i, int value) override { DoSetParamLongLong(i, value); }
+
         void DoSetParamLongLong(int i, long long value) override
         {
             dpiData d{};
             dpiData_setInt64(&d, value);
             Bind(i, DPI_NATIVE_TYPE_INT64, d);
         }
-
-        void DoSetParamBool(const int i, const bool value) override { DoSetParamInt(i, value); }
 
         void DoSetParamDouble(const int i, const double value) override
         {
@@ -303,6 +322,25 @@ namespace
             Bind(i, DPI_NATIVE_TYPE_DOUBLE, d);
         }
 
+        void DoSetParamTime(int i, const wxTimeSpan& value) override
+        {
+            const int ms = static_cast<int>(value.GetMilliseconds().GetValue());
+            dpiData d{};
+            dpiData_setIntervalDS(&d, 0, ms / 3600000, ms / 60000 % 60, ms / 1000 % 60, ms % 1000 * 1000000);
+            Bind(i, DPI_NATIVE_TYPE_INTERVAL_DS, d);
+        }
+
+        void DoSetParamDate(const int i, const wxDateTime& date) override
+        {
+            if (!date.IsValid()) return DoSetParamNull(i);
+            dpiData d{};
+            dpiData_setTimestamp(&d, date.GetYear(), date.GetMonth() + 1, date.GetDay(),
+                                 date.GetHour(), date.GetMinute(), date.GetSecond(),
+                                 date.GetMillisecond() * 1000000, 0, 0);
+            Bind(i, DPI_NATIVE_TYPE_TIMESTAMP, d);
+        }
+
+        void DoSetParamDateTime(int i, const wxDateTime& value) override { DoSetParamDate(i, value); }
         void DoSetParamString(const int i, const wxString& value) override
         {
             wxCharBuffer bytes = ConvertToUnicodeStream(value);
@@ -314,24 +352,6 @@ namespace
             dpiData d{};
             dpiData_setBytes(&d, bytes.data(), static_cast<uint32_t>(bytes.length()));
             Bind(i, DPI_NATIVE_TYPE_BYTES, d);
-        }
-
-        void DoSetParamNull(const int i) override
-        {
-            dpiData d{};
-            dpiData_setNull(&d);
-            Bind(i, DPI_NATIVE_TYPE_BYTES, d);
-        }
-
-        void DoSetParamDateTime(int i, const wxDateTime& value) override { DoSetParamDate(i, value); }
-        void DoSetParamDate(const int i, const wxDateTime& date) override
-        {
-            if (!date.IsValid()) return DoSetParamNull(i);
-            dpiData d{};
-            dpiData_setTimestamp(&d, date.GetYear(), date.GetMonth() + 1, date.GetDay(),
-                                 date.GetHour(), date.GetMinute(), date.GetSecond(),
-                                 date.GetMillisecond() * 1000000, 0, 0);
-            Bind(i, DPI_NATIVE_TYPE_TIMESTAMP, d);
         }
 
 

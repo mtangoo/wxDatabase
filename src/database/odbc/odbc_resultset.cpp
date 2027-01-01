@@ -177,7 +177,7 @@ void wxOdbcResultSet::RetrieveFieldData(const int nField)
         SQLSMALLINT buflen;
         unsigned long int colType;
         SQLRETURN rc = m_pInterface->GetSQLColAttribute()(
-            m_pOdbcStatement, nField, SQL_DESC_TYPE, nullptr, 0, &buflen, &colType);
+            m_pOdbcStatement, nField, SQL_DESC_CONCISE_TYPE, nullptr, 0, &buflen, &colType);
 
         if (SQL_FLOAT == colType || SQL_DOUBLE == colType)
         {
@@ -205,7 +205,9 @@ void wxOdbcResultSet::RetrieveFieldData(const int nField)
                 m_fieldValues[nField - 1] = ret;
             }
         }
-        else if (SQL_DATETIME == colType)
+        // Fetch TIME as text because SQL_TIME_STRUCT has no fractional seconds.
+        else if (colType == SQL_TYPE_DATE || colType == SQL_TYPE_TIMESTAMP ||
+                 colType == SQL_DATE || colType == SQL_TIMESTAMP)
         {
             TIMESTAMP_STRUCT ret;
             SQLLEN sqlPtr;
@@ -283,16 +285,16 @@ int wxOdbcResultSet::GetFieldLength(const wxString& strField)
     return nIndex == -1 ? -1 : GetFieldLength(nIndex);
 }
 
+bool wxOdbcResultSet::GetResultBool(const int nField)
+{
+    if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) < 0)
+        return false;
+    return m_fieldValues[nField - 1].GetBool();
+}
+
 int wxOdbcResultSet::GetResultInt(const int nField)
 {
     return CheckedInteger<int>(GetResultLong(nField));
-}
-
-wxString wxOdbcResultSet::GetResultString(const int nField)
-{
-    if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) < 0)
-        return wxEmptyString;
-    return m_fieldValues[nField - 1].GetString();
 }
 
 long wxOdbcResultSet::GetResultLong(const int nField)
@@ -302,11 +304,11 @@ long wxOdbcResultSet::GetResultLong(const int nField)
     return m_fieldValues[nField - 1].GetLong();
 }
 
-bool wxOdbcResultSet::GetResultBool(const int nField)
+double wxOdbcResultSet::GetResultDouble(const int nField)
 {
     if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) < 0)
-        return false;
-    return m_fieldValues[nField - 1].GetBool();
+        return 0;
+    return m_fieldValues[nField - 1].GetDouble();
 }
 
 wxDateTime wxOdbcResultSet::GetResultDate(const int nField)
@@ -316,11 +318,11 @@ wxDateTime wxOdbcResultSet::GetResultDate(const int nField)
     return m_fieldValues[nField - 1].GetDateTime();
 }
 
-double wxOdbcResultSet::GetResultDouble(const int nField)
+wxString wxOdbcResultSet::GetResultString(const int nField)
 {
     if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) < 0)
-        return 0;
-    return m_fieldValues[nField - 1].GetDouble();
+        return wxEmptyString;
+    return m_fieldValues[nField - 1].GetString();
 }
 
 void* wxOdbcResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)

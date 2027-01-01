@@ -16,6 +16,17 @@ static bool Fails(F action)
     return false;
 }
 
+template <class F>
+static bool IncompatibleTime(F action)
+{
+    try { action(); }
+    catch (const wxDatabaseException& error)
+    {
+        return error.GetErrorCode() == wxDATABASE_INCOMPATIBLE_FIELD_TYPE;
+    }
+    return false;
+}
+
 int main()
 {
     using wxDatabaseParameters::Parse;
@@ -131,6 +142,52 @@ int main()
     CHECK(rows->GetResultDateTime(2) == leap && rows->GetResultDateTime(4) == leap);
     CHECK(rows->IsFieldNull(5) && !rows->GetResultDateTime(5).IsValid());
     CHECK(rows->GetResultDateTime(6).GetMillisecond() == 123);
+    stmt->CloseResultSet(rows);
+    db.CloseStatement(stmt);
+
+    db.RunQuery("CREATE TABLE schedule (id INTEGER, start_time TIME(3))", true);
+    stmt = db.PrepareStatement("INSERT INTO schedule VALUES (:id, :start)");
+    stmt->SetStrictBinding();
+    const wxTimeSpan last(23, 59, 59, 999);
+    stmt->SetParamLong("id", 1L);
+    stmt->SetParamTime("start", wxTimeSpan());
+    CHECK(stmt->ExecuteUpdate() == 1);
+    stmt->SetParamLong(1, 2L);
+    stmt->SetParamTime(2, last);
+    CHECK(stmt->ExecuteUpdate() == 1);
+    stmt->SetParamLong(1, 3L);
+    CHECK(IncompatibleTime([&] { stmt->SetParamTime(2, wxTimeSpan::Milliseconds(-1)); }));
+    CHECK(IncompatibleTime([&] { stmt->SetParamTime("start", wxTimeSpan::Hours(24)); }));
+    CHECK(Fails([&] { stmt->ExecuteUpdate(); }));
+    stmt->SetParamNull("start");
+    CHECK(stmt->ExecuteUpdate() == 1);
+    db.CloseStatement(stmt);
+
+    stmt = db.PrepareStatement("SELECT start_time FROM schedule ORDER BY id");
+    rows = stmt->ExecuteQuery();
+    CHECK(rows && rows->Next());
+    meta = rows->GetMetaData();
+    CHECK(meta->GetColumnType(1) == wxResultSetMetaData::COLUMN_TIME);
+    rows->CloseMetaData(meta);
+    CHECK(!rows->IsFieldNull(1) && rows->GetResultTime(1) == wxTimeSpan());
+    CHECK(rows->Next() && rows->GetResultTime("start_time") == last);
+    CHECK(rows->Next() && rows->IsFieldNull("start_time") && rows->GetResultTime(1) == wxTimeSpan());
+    stmt->CloseResultSet(rows);
+    db.CloseStatement(stmt);
+
+    stmt = db.PrepareStatement("SELECT :t, :t, '08:09:10', '08:09:10.1', '08:09:10.02', '08:09:10.003456', "
+                               "'24:00:00', '-01:00:00', '12:60:00', '12:00:60', '12:00:00.', '', '08:09:10Z'");
+    const wxTimeSpan opening(8, 9, 10, 3);
+    stmt->SetParamTime("t", opening);
+    rows = stmt->ExecuteQuery();
+    CHECK(rows && rows->Next());
+    CHECK(rows->GetResultString(1) == "08:09:10.003" && rows->GetResultTime(2) == opening);
+    CHECK(rows->GetResultTime(3) == wxTimeSpan(8, 9, 10));
+    CHECK(rows->GetResultTime(4) == wxTimeSpan(8, 9, 10, 100));
+    CHECK(rows->GetResultTime(5) == wxTimeSpan(8, 9, 10, 20));
+    CHECK(rows->GetResultTime(6) == opening);
+    for (int field = 7; field <= 13; ++field)
+        CHECK(IncompatibleTime([&] { rows->GetResultTime(field); }));
     stmt->CloseResultSet(rows);
     db.CloseStatement(stmt);
 

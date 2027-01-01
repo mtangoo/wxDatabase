@@ -57,8 +57,8 @@ int wxOdbcResultSetMetaData::GetColumnType(const int i)
         case SQL_LONGVARBINARY:
             returnType = COLUMN_BLOB;
             break;
+        case SQL_TYPE_TIME: return COLUMN_TIME;
         case SQL_TYPE_DATE:
-        case SQL_TYPE_TIME:
             returnType = COLUMN_DATE;
             break;
         case SQL_BIGINT:

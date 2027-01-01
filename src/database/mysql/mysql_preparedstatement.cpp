@@ -51,6 +51,24 @@ void wxMysqlPreparedStatement::AddPreparedStatement(MYSQL_STMT* pStatement)
 }
 
 // get field
+void wxMysqlPreparedStatement::DoSetParamNull(int nPosition)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition);
+    }
+}
+
+void wxMysqlPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition, bValue);
+    }
+}
+
 void wxMysqlPreparedStatement::DoSetParamInt(int nPosition, int nValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
@@ -78,30 +96,12 @@ void wxMysqlPreparedStatement::DoSetParamDouble(int nPosition, double dblValue)
     }
 }
 
-void wxMysqlPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
+void wxMysqlPreparedStatement::DoSetParamTime(int nPosition, const wxTimeSpan& timeValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
     {
-        m_Statements[nIndex]->SetParam(nPosition, strValue);
-    }
-}
-
-void wxMysqlPreparedStatement::DoSetParamNull(int nPosition)
-{
-    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-    if (nIndex > -1)
-    {
-        m_Statements[nIndex]->SetParam(nPosition);
-    }
-}
-
-void wxMysqlPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
-{
-    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-    if (nIndex > -1)
-    {
-        m_Statements[nIndex]->SetParam(nPosition, pData, nDataLength);
+        m_Statements[nIndex]->SetParam(nPosition, timeValue);
     }
 }
 
@@ -114,12 +114,21 @@ void wxMysqlPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& d
     }
 }
 
-void wxMysqlPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
+void wxMysqlPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
     {
-        m_Statements[nIndex]->SetParam(nPosition, bValue);
+        m_Statements[nIndex]->SetParam(nPosition, strValue);
+    }
+}
+
+void wxMysqlPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition, pData, nDataLength);
     }
 }
 

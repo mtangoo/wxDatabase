@@ -111,6 +111,32 @@ void wxTdsPreparedStatement::AllocateParameter(int nPosition)
 }
 
 // set parameter
+void wxTdsPreparedStatement::DoSetParamNull(int nPosition)
+{
+    ResetErrorCodes();
+
+    AllocateParameter(nPosition);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    tds_set_param_type(m_pDatabase->conn, curcol, SYBVARCHAR, 0);
+    curcol->column_cur_size = -1;
+    tds_alloc_param_data(curcol);
+}
+
+void wxTdsPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
+{
+    ResetErrorCodes();
+
+    AllocateParameter(nPosition);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    tds_set_param_type(m_pDatabase->conn, curcol, SYBBITN, 0);
+    curcol->column_size = sizeof(bool);
+    curcol->on_server.column_size = sizeof(bool);
+    curcol->column_cur_size = sizeof(bool); // TDS_DATETIME
+
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, &bValue, sizeof(bool));
+}
+
 void wxTdsPreparedStatement::DoSetParamInt(const int nPosition, const int nValue)
 {
     ResetErrorCodes();
@@ -156,55 +182,6 @@ void wxTdsPreparedStatement::DoSetParamDouble(const int nPosition, const double 
     memcpy(curcol->column_data, &dblValue, sizeof(dblValue));
 }
 
-void wxTdsPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
-{
-    ResetErrorCodes();
-
-    AllocateParameter(nPosition);
-
-    const wxCharBuffer valueBuffer = ConvertToUnicodeStream(strValue);
-    const int nLength = GetEncodedStreamLength(strValue);
-    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
-    // Match the VARCHAR placeholder and express both lengths in encoded bytes.
-    tds_set_param_type(m_pDatabase->conn, curcol, XSYBVARCHAR, nLength);
-    curcol->column_size = nLength + 1;
-    curcol->column_cur_size = nLength;
-
-    tds_alloc_param_data(curcol);
-    memcpy(curcol->column_data, valueBuffer, nLength + 1);
-}
-
-void wxTdsPreparedStatement::DoSetParamNull(int nPosition)
-{
-    ResetErrorCodes();
-
-    AllocateParameter(nPosition);
-    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
-    tds_set_param_type(m_pDatabase->conn, curcol, SYBVARCHAR, 0);
-    curcol->column_cur_size = -1;
-    tds_alloc_param_data(curcol);
-}
-
-void wxTdsPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
-{
-    ResetErrorCodes();
-
-    AllocateParameter(nPosition);
-    CONV_RESULT cr;
-    const int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBBINARY, pData, nDataLength, SYBVARBINARY,
-                                &cr);
-    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
-    tds_set_param_type(m_pDatabase->conn, curcol, SYBVARBINARY, nDataLength);
-    curcol->column_size = ret;
-    curcol->on_server.column_size = ret;
-    curcol->column_cur_size = ret;
-
-    tds_alloc_param_data(curcol);
-    memcpy(curcol->column_data, cr.ib, ret);
-    (void)sizeof(cr.ib);
-    free(cr.ib);
-}
-
 void wxTdsPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dateValue)
 {
     ResetErrorCodes();
@@ -239,19 +216,42 @@ void wxTdsPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dat
 #endif
 }
 
-void wxTdsPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
+void wxTdsPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
 {
     ResetErrorCodes();
 
     AllocateParameter(nPosition);
+
+    const wxCharBuffer valueBuffer = ConvertToUnicodeStream(strValue);
+    const int nLength = GetEncodedStreamLength(strValue);
     TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
-    tds_set_param_type(m_pDatabase->conn, curcol, SYBBITN, 0);
-    curcol->column_size = sizeof(bool);
-    curcol->on_server.column_size = sizeof(bool);
-    curcol->column_cur_size = sizeof(bool); // TDS_DATETIME
+    // Match the VARCHAR placeholder and express both lengths in encoded bytes.
+    tds_set_param_type(m_pDatabase->conn, curcol, XSYBVARCHAR, nLength);
+    curcol->column_size = nLength + 1;
+    curcol->column_cur_size = nLength;
 
     tds_alloc_param_data(curcol);
-    memcpy(curcol->column_data, &bValue, sizeof(bool));
+    memcpy(curcol->column_data, valueBuffer, nLength + 1);
+}
+
+void wxTdsPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
+{
+    ResetErrorCodes();
+
+    AllocateParameter(nPosition);
+    CONV_RESULT cr;
+    const int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBBINARY, pData, nDataLength, SYBVARBINARY,
+                                &cr);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    tds_set_param_type(m_pDatabase->conn, curcol, SYBVARBINARY, nDataLength);
+    curcol->column_size = ret;
+    curcol->on_server.column_size = ret;
+    curcol->column_cur_size = ret;
+
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, cr.ib, ret);
+    (void)sizeof(cr.ib);
+    free(cr.ib);
 }
 
 int wxTdsPreparedStatement::DoGetParameterCount()

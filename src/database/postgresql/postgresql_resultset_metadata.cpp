@@ -42,8 +42,8 @@ int wxPostgresResultSetMetaData::GetColumnType(int i)
         case 17: //BYTEAOID:
             returnType = COLUMN_BLOB;
             break;
+        case 1083: return COLUMN_TIME;
         case 1082: //DATEOID:
-        case 1083: //TIMEOID:
             returnType = COLUMN_DATE;
             break;
         case 20: //INT8OID:

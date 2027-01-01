@@ -20,16 +20,16 @@ public:
     int LookupField(const wxString& strField) override;
 
     // get field
+    bool IsFieldNull(int nField) override;
+    bool GetResultBool(int nField) override;
     int GetResultInt(int nField) override;
-    wxString GetResultString(int nField) override;
+    long GetResultLong(int nField) override;
     using wxDatabaseResultSet::GetResultLongLong;
     long long GetResultLongLong(int nField) override;
-    long GetResultLong(int nField) override;
-    bool GetResultBool(int nField) override;
-    wxDateTime GetResultDate(int nField) override;
-    void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) override;
     double GetResultDouble(int nField) override;
-    bool IsFieldNull(int nField) override;
+    wxDateTime GetResultDate(int nField) override;
+    wxString GetResultString(int nField) override;
+    void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) override;
 
     // get MetaData
     wxResultSetMetaData* GetMetaData() override;

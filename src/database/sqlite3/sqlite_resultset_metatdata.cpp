@@ -20,7 +20,9 @@ int wxSqliteResultSetMetaData::GetColumnType(const int i)
     int returnType = COLUMN_UNKNOWN;
     wxString columnTypeString = ConvertFromUnicodeStream(sqlite3_column_decltype(m_pSqliteStatement, i - 1));
     columnTypeString.MakeUpper();
-    if (columnTypeString == "BIGINT" || columnTypeString == "INT8")
+    if (columnTypeString == "TIME" || columnTypeString.StartsWith("TIME("))
+        returnType = COLUMN_TIME;
+    else if (columnTypeString == "BIGINT" || columnTypeString == "INT8")
         returnType = COLUMN_LONG_LONG;
     else if (columnTypeString == "DATETIME" || columnTypeString == "TIMESTAMP")
         returnType = COLUMN_DATETIME;

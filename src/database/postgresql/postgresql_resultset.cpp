@@ -60,34 +60,31 @@ void wxPostgresResultSet::Close()
 
 
 // get field
-int wxPostgresResultSet::GetResultInt(const int nField)
+bool wxPostgresResultSet::IsFieldNull(const int nField)
 {
-    // Don't use nField-1 here since GetResultLong will take care of that
-    return CheckedInteger<int>(GetResultLong(nField));
+    return m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) == 1;
 }
 
-wxString wxPostgresResultSet::GetResultString(const int nField)
+bool wxPostgresResultSet::GetResultBool(const int nField)
 {
-    wxString strValue = wxT("");
+    bool bValue = false;
     if (m_bBinaryResults)
     {
         wxLogError(_("Not implemented\n"));
     }
-    else
+    else if (nField != -1 && m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
     {
-        if (nField != -1)
-        {
-            if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
-            {
-                const int column = nField - 1;
-                const int length = m_pInterface->GetPQgetlength()(m_pResult, m_nCurrentRow, column);
-                const char* data = m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, column);
-                if (length > 0) strValue = ConvertFromUnicodeStream(data, static_cast<size_t>(length));
-            }
-        }
+        const wxString strValue = GetResultString(nField);
+        bValue = (strValue != _("0"));
     }
 
-    return strValue;
+    return bValue;
+}
+
+int wxPostgresResultSet::GetResultInt(const int nField)
+{
+    // Don't use nField-1 here since GetResultLong will take care of that
+    return CheckedInteger<int>(GetResultLong(nField));
 }
 
 long wxPostgresResultSet::GetResultLong(const int nField)
@@ -106,20 +103,20 @@ long wxPostgresResultSet::GetResultLong(const int nField)
     return nValue;
 }
 
-bool wxPostgresResultSet::GetResultBool(const int nField)
+double wxPostgresResultSet::GetResultDouble(const int nField)
 {
-    bool bValue = false;
+    double dblValue = 0;
     if (m_bBinaryResults)
     {
         wxLogError(_("Not implemented\n"));
     }
-    else if (nField != -1 && m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
+    else if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
     {
         const wxString strValue = GetResultString(nField);
-        bValue = (strValue != _("0"));
+        strValue.ToDouble(&dblValue);
     }
 
-    return bValue;
+    return dblValue;
 }
 
 wxDateTime wxPostgresResultSet::GetResultDate(const int nField)
@@ -172,6 +169,30 @@ wxDateTime wxPostgresResultSet::GetResultDate(const int nField)
     return dateValue;
 }
 
+wxString wxPostgresResultSet::GetResultString(const int nField)
+{
+    wxString strValue = wxT("");
+    if (m_bBinaryResults)
+    {
+        wxLogError(_("Not implemented\n"));
+    }
+    else
+    {
+        if (nField != -1)
+        {
+            if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
+            {
+                const int column = nField - 1;
+                const int length = m_pInterface->GetPQgetlength()(m_pResult, m_nCurrentRow, column);
+                const char* data = m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, column);
+                if (length > 0) strValue = ConvertFromUnicodeStream(data, static_cast<size_t>(length));
+            }
+        }
+    }
+
+    return strValue;
+}
+
 void* wxPostgresResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
 {
     auto const* pBlob = reinterpret_cast<const unsigned char*>(
@@ -195,27 +216,6 @@ void* wxPostgresResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffe
         return nullptr;
 
     return Buffer.GetData();
-}
-
-double wxPostgresResultSet::GetResultDouble(const int nField)
-{
-    double dblValue = 0;
-    if (m_bBinaryResults)
-    {
-        wxLogError(_("Not implemented\n"));
-    }
-    else if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
-    {
-        const wxString strValue = GetResultString(nField);
-        strValue.ToDouble(&dblValue);
-    }
-
-    return dblValue;
-}
-
-bool wxPostgresResultSet::IsFieldNull(const int nField)
-{
-    return m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) == 1;
 }
 
 int wxPostgresResultSet::LookupField(const wxString& strField)

@@ -3,7 +3,6 @@
 // dtor()
 wxPreparedStatement::~wxPreparedStatement()
 {
-    //wxPrintf(_("~wxPreparedStatement()\n"));
     CloseResultSets();
 }
 
@@ -14,7 +13,6 @@ void wxPreparedStatement::CloseResultSets()
     const auto stop = m_ResultSets.end();
     while (start != stop)
     {
-        //wxPrintf(_("Deleting statement result set %d\n"), (*start));
         wxLogDebug(_("ResultSet NOT closed and cleaned up by the wxPreparedStatement dtor"));
         delete *start;
         ++start;
@@ -98,7 +96,7 @@ bool wxPreparedStatement::CheckBindings()
 {
     if (m_strict)
     {
-        for (bool bound : m_parameters.bound)
+        for (const bool bound : m_parameters.bound)
         {
             if (!bound)
             {
@@ -120,10 +118,106 @@ wxDatabaseResultSet* wxPreparedStatement::RunQueryWithResults()
     return CheckBindings() ? DoRunQueryWithResults() : nullptr;
 }
 
-// Text protocols can bind these losslessly without converting through double.
-void wxPreparedStatement::DoSetParamLongLong(int position, long long value)
+void wxPreparedStatement::SetParamNull(const int position)
+{
+    Bind(position, [&](int slot) { DoSetParamNull(slot); });
+}
+
+void wxPreparedStatement::SetParamNull(const wxString& name)
+{
+    SetParamNull(GetParameterIndex(name));
+}
+
+void wxPreparedStatement::SetParamBool(const int position, const bool bValue)
+{
+    Bind(position, [&](int slot) { DoSetParamBool(slot, bValue); });
+}
+
+void wxPreparedStatement::SetParamBool(const wxString& name, const bool bValue)
+{
+    SetParamBool(GetParameterIndex(name), bValue);
+}
+
+void wxPreparedStatement::SetParamInt(const int position, const int nValue)
+{
+    Bind(position, [&](int slot) { DoSetParamInt(slot, nValue); });
+}
+
+void wxPreparedStatement::SetParamInt(const wxString& name, const int nValue)
+{
+    SetParamInt(GetParameterIndex(name), nValue);
+}
+
+void wxPreparedStatement::SetParamLong(int position, const long value)
+{
+    SetParamLongLong(position, value);
+}
+
+void wxPreparedStatement::SetParamLong(const wxString& name, const long value)
+{
+    SetParamLong(GetParameterIndex(name), value);
+}
+
+void wxPreparedStatement::DoSetParamLongLong(int position, const long long value)
 {
     DoSetParamString(position, wxString::Format("%lld", value));
+}
+
+void wxPreparedStatement::SetParamLongLong(int position, const long long nValue)
+{
+    Bind(position, [&](int slot) { DoSetParamLongLong(slot, nValue); });
+}
+
+void wxPreparedStatement::SetParamLongLong(const wxString& name, const long long nValue)
+{
+    SetParamLongLong(GetParameterIndex(name), nValue);
+}
+
+void wxPreparedStatement::SetParamDouble(const int position, const double dblValue)
+{
+    Bind(position, [&](int slot) { DoSetParamDouble(slot, dblValue); });
+}
+
+void wxPreparedStatement::SetParamDouble(const wxString& name, const double dblValue)
+{
+    SetParamDouble(GetParameterIndex(name), dblValue);
+}
+
+void wxPreparedStatement::SetParamTime(const int position, const wxTimeSpan& value)
+{
+    Bind(position, [&](int slot) {
+        const auto ms = value.GetMilliseconds().GetValue();
+        if (ms < 0 || ms >= 86400000)
+        {
+            SetErrorCode(wxDATABASE_INCOMPATIBLE_FIELD_TYPE);
+            SetErrorMessage("Time of day must be between 00:00:00.000 and 23:59:59.999");
+            ThrowDatabaseException();
+            return;
+        }
+        DoSetParamTime(slot, value);
+    });
+}
+
+void wxPreparedStatement::SetParamTime(const wxString& name, const wxTimeSpan& value)
+{
+    SetParamTime(GetParameterIndex(name), value);
+}
+
+void wxPreparedStatement::DoSetParamTime(const int position, const wxTimeSpan& value)
+{
+    const int ms = static_cast<int>(value.GetMilliseconds().GetValue());
+    DoSetParamString(position, wxString::Format("%02d:%02d:%02d.%03d",
+                     ms / 3600000, ms / 60000 % 60, ms / 1000 % 60, ms % 1000));
+}
+
+void wxPreparedStatement::SetParamDate(int position, const wxDateTime& dateValue)
+{
+    Bind(position, [&](int slot) { DoSetParamDate(slot, dateValue); });
+}
+
+void wxPreparedStatement::SetParamDate(const wxString& name, const wxDateTime& dateValue)
+{
+    SetParamDate(GetParameterIndex(name), dateValue);
 }
 
 void wxPreparedStatement::DoSetParamDateTime(int position, const wxDateTime& value)
@@ -132,34 +226,15 @@ void wxPreparedStatement::DoSetParamDateTime(int position, const wxDateTime& val
                      wxString::Format(".%03d", static_cast<int>(value.GetMillisecond())));
 }
 
-void wxPreparedStatement::SetParamInt(int position, int nValue)
+void wxPreparedStatement::SetParamDateTime(int position, const wxDateTime& dateValue)
 {
-    Bind(position, [&](int slot) { DoSetParamInt(slot, nValue); });
+    if (!dateValue.IsValid()) return SetParamNull(position);
+    Bind(position, [&](int slot) { DoSetParamDateTime(slot, dateValue); });
 }
 
-void wxPreparedStatement::SetParamInt(const wxString& name, int nValue)
+void wxPreparedStatement::SetParamDateTime(const wxString& name, const wxDateTime& dateValue)
 {
-    SetParamInt(GetParameterIndex(name), nValue);
-}
-
-void wxPreparedStatement::SetParamLongLong(int position, long long nValue)
-{
-    Bind(position, [&](int slot) { DoSetParamLongLong(slot, nValue); });
-}
-
-void wxPreparedStatement::SetParamLongLong(const wxString& name, long long nValue)
-{
-    SetParamLongLong(GetParameterIndex(name), nValue);
-}
-
-void wxPreparedStatement::SetParamDouble(int position, double dblValue)
-{
-    Bind(position, [&](int slot) { DoSetParamDouble(slot, dblValue); });
-}
-
-void wxPreparedStatement::SetParamDouble(const wxString& name, double dblValue)
-{
-    SetParamDouble(GetParameterIndex(name), dblValue);
+    SetParamDateTime(GetParameterIndex(name), dateValue);
 }
 
 void wxPreparedStatement::SetParamString(int position, const wxString& strValue)
@@ -170,16 +245,6 @@ void wxPreparedStatement::SetParamString(int position, const wxString& strValue)
 void wxPreparedStatement::SetParamString(const wxString& name, const wxString& strValue)
 {
     SetParamString(GetParameterIndex(name), strValue);
-}
-
-void wxPreparedStatement::SetParamNull(int position)
-{
-    Bind(position, [&](int slot) { DoSetParamNull(slot); });
-}
-
-void wxPreparedStatement::SetParamNull(const wxString& name)
-{
-    SetParamNull(GetParameterIndex(name));
 }
 
 void wxPreparedStatement::SetParamBlob(int position, const wxMemoryBuffer& buffer)
@@ -200,35 +265,4 @@ void wxPreparedStatement::SetParamBlob(int position, const void* pData, long nDa
 void wxPreparedStatement::SetParamBlob(const wxString& name, const void* pData, long nDataLength)
 {
     SetParamBlob(GetParameterIndex(name), pData, nDataLength);
-}
-
-void wxPreparedStatement::SetParamDate(int position, const wxDateTime& dateValue)
-{
-    Bind(position, [&](int slot) { DoSetParamDate(slot, dateValue); });
-}
-
-void wxPreparedStatement::SetParamDate(const wxString& name, const wxDateTime& dateValue)
-{
-    SetParamDate(GetParameterIndex(name), dateValue);
-}
-
-void wxPreparedStatement::SetParamDateTime(int position, const wxDateTime& dateValue)
-{
-    if (!dateValue.IsValid()) return SetParamNull(position);
-    Bind(position, [&](int slot) { DoSetParamDateTime(slot, dateValue); });
-}
-
-void wxPreparedStatement::SetParamDateTime(const wxString& name, const wxDateTime& dateValue)
-{
-    SetParamDateTime(GetParameterIndex(name), dateValue);
-}
-
-void wxPreparedStatement::SetParamBool(int position, bool bValue)
-{
-    Bind(position, [&](int slot) { DoSetParamBool(slot, bValue); });
-}
-
-void wxPreparedStatement::SetParamBool(const wxString& name, bool bValue)
-{
-    SetParamBool(GetParameterIndex(name), bValue);
 }

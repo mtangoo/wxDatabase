@@ -14,17 +14,28 @@ wxDatabaseResultSet::~wxDatabaseResultSet()
     CloseMetaData();
 }
 
+bool wxDatabaseResultSet::IsFieldNull(const wxString& strField)
+{
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? true : IsFieldNull(nIndex);
+}
+
+bool wxDatabaseResultSet::GetResultBool(const wxString& strField)
+{
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? false : GetResultBool(nIndex);
+}
+
 int wxDatabaseResultSet::GetResultInt(const wxString& strField)
 {
     const int nIndex = LookupField(strField);
     return nIndex == -1 ? -1 : GetResultInt(nIndex);
 }
 
-wxString wxDatabaseResultSet::GetResultString(const wxString& strField)
+long wxDatabaseResultSet::GetResultLong(const wxString& strField)
 {
     const int nIndex = LookupField(strField);
-    if (nIndex == -1) return wxEmptyString;
-    return GetResultString(nIndex);
+    return nIndex == -1 ? -1 : GetResultLong(nIndex);
 }
 
 long long wxDatabaseResultSet::GetResultLongLong(const wxString& field)
@@ -40,6 +51,59 @@ long long wxDatabaseResultSet::GetResultLongLong(int field)
     long long value;
     if (!text.ToLongLong(&value)) IntegerOutOfRange();
     return value;
+}
+
+double wxDatabaseResultSet::GetResultDouble(const wxString& strField)
+{
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? -1 : GetResultDouble(nIndex);
+}
+
+wxTimeSpan wxDatabaseResultSet::GetResultTime(const wxString& field)
+{
+    const int index = LookupField(field);
+    return index == -1 ? wxTimeSpan() : GetResultTime(index);
+}
+
+wxTimeSpan wxDatabaseResultSet::GetResultTime(int field)
+{
+    if (IsFieldNull(field)) return wxTimeSpan();
+    const auto ms = DoGetResultTime(field);
+    if (ms < 0 || ms >= 86400000)
+    {
+        SetErrorCode(wxDATABASE_INCOMPATIBLE_FIELD_TYPE);
+        SetErrorMessage("Expected a time of day between 00:00:00.000 and 23:59:59.999");
+        ThrowDatabaseException();
+        return wxTimeSpan();
+    }
+    return wxTimeSpan::Milliseconds(ms);
+}
+
+long long wxDatabaseResultSet::DoGetResultTime(int field)
+{
+    const wxString text = GetResultString(field);
+    if (text.size() < 8 || text[2] != ':' || text[5] != ':') return -1;
+    if (text.size() > 8 && (text[8] != '.' || text.size() == 9)) return -1;
+
+    int ms = 0;
+    for (size_t i = 0; i < text.size(); ++i)
+    {
+        if (i == 2 || i == 5 || i == 8) continue;
+        if (text[i] < '0' || text[i] > '9') return -1;
+        if (i >= 9 && i < 12) ms = 10 * ms + (text[i] - '0');
+    }
+    if (text.size() == 10) ms *= 100;
+    if (text.size() == 11) ms *= 10;
+    const auto pair = [&](size_t i) { return 10 * (text[i] - '0') + (text[i + 1] - '0'); };
+    const int hours = pair(0), minutes = pair(3), seconds = pair(6);
+    if (minutes > 59 || seconds > 59) return -1;
+    return ((hours * 60 + minutes) * 60 + seconds) * 1000 + ms;
+}
+
+wxDateTime wxDatabaseResultSet::GetResultDate(const wxString& strField)
+{
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? wxInvalidDateTime : GetResultDate(nIndex);
 }
 
 wxDateTime wxDatabaseResultSet::GetResultDateTime(const wxString& field)
@@ -72,40 +136,17 @@ wxDateTime wxDatabaseResultSet::GetResultDateTime(int field)
     return value;
 }
 
-long wxDatabaseResultSet::GetResultLong(const wxString& strField)
+wxString wxDatabaseResultSet::GetResultString(const wxString& strField)
 {
     const int nIndex = LookupField(strField);
-    return nIndex == -1 ? -1 : GetResultLong(nIndex);
-}
-
-bool wxDatabaseResultSet::GetResultBool(const wxString& strField)
-{
-    const int nIndex = LookupField(strField);
-    return nIndex == -1 ? false : GetResultBool(nIndex);
-}
-
-wxDateTime wxDatabaseResultSet::GetResultDate(const wxString& strField)
-{
-    const int nIndex = LookupField(strField);
-    return nIndex == -1 ? wxInvalidDateTime : GetResultDate(nIndex);
+    if (nIndex == -1) return wxEmptyString;
+    return GetResultString(nIndex);
 }
 
 void* wxDatabaseResultSet::GetResultBlob(const wxString& strField, wxMemoryBuffer& Buffer)
 {
     const int nIndex = LookupField(strField);
     return nIndex == -1 ? nullptr : GetResultBlob(nIndex, Buffer);
-}
-
-double wxDatabaseResultSet::GetResultDouble(const wxString& strField)
-{
-    const int nIndex = LookupField(strField);
-    return nIndex == -1 ? -1 : GetResultDouble(nIndex);
-}
-
-bool wxDatabaseResultSet::IsFieldNull(const wxString& strField)
-{
-    const int nIndex = LookupField(strField);
-    return nIndex == -1 ? true : IsFieldNull(nIndex);
 }
 
 void wxDatabaseResultSet::CloseMetaData()

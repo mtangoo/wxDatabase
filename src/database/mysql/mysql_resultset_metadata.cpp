@@ -33,9 +33,9 @@ int wxMysqlResultSetMetaData::GetColumnType(const int i)
             case MYSQL_TYPE_DOUBLE:
                 returnType = COLUMN_DOUBLE;
                 break;
+            case MYSQL_TYPE_TIME: return COLUMN_TIME;
             case MYSQL_TYPE_DATE:
             case MYSQL_TYPE_NEWDATE:
-            case MYSQL_TYPE_TIME:
                 returnType = COLUMN_DATE;
                 break;
             case MYSQL_TYPE_TINY_BLOB:

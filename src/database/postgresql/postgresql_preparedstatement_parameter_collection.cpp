@@ -53,6 +53,18 @@ int* wxPostgresPreparedStatementParameterCollection::GetParamFormats() const
     return paramFormats;
 }
 
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition)
+{
+    const wxPostgresParameter Parameter;
+    SetParam(nPosition, Parameter);
+}
+
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const bool bValue)
+{
+    const wxPostgresParameter Parameter(bValue);
+    SetParam(nPosition, Parameter);
+}
+
 void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const int nValue)
 {
     const wxPostgresParameter Parameter(nValue);
@@ -65,33 +77,21 @@ void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPositio
     SetParam(nPosition, Parameter);
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const wxString& strValue)
-{
-    const wxPostgresParameter Parameter(strValue);
-    SetParam(nPosition, Parameter);
-}
-
-void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition)
-{
-    const wxPostgresParameter Parameter;
-    SetParam(nPosition, Parameter);
-}
-
-void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const void* pData, long nDataLength)
-{
-    const wxPostgresParameter Parameter(pData, nDataLength);
-    SetParam(nPosition, Parameter);
-}
-
 void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const wxDateTime& dateValue)
 {
     const wxPostgresParameter Parameter(dateValue);
     SetParam(nPosition, Parameter);
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const bool bValue)
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const wxString& strValue)
 {
-    const wxPostgresParameter Parameter(bValue);
+    const wxPostgresParameter Parameter(strValue);
+    SetParam(nPosition, Parameter);
+}
+
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const void* pData, long nDataLength)
+{
+    const wxPostgresParameter Parameter(pData, nDataLength);
     SetParam(nPosition, Parameter);
 }
 

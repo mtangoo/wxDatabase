@@ -60,6 +60,42 @@ void wxSqlitePreparedStatement::AddPreparedStatement(sqlite3_stmt* pStatement)
 }
 
 // get field
+void wxSqlitePreparedStatement::DoSetParamNull(int nPosition)
+{
+    ResetErrorCodes();
+
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        sqlite3_reset(m_Statements[nIndex]);
+        const int nReturn = sqlite3_bind_null(m_Statements[nIndex], nPosition);
+        if (nReturn != SQLITE_OK)
+        {
+            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
+            SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
+            ThrowDatabaseException();
+        }
+    }
+}
+
+void wxSqlitePreparedStatement::DoSetParamBool(int nPosition, bool bValue)
+{
+    ResetErrorCodes();
+
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        sqlite3_reset(m_Statements[nIndex]);
+        const int nReturn = sqlite3_bind_int(m_Statements[nIndex], nPosition, (bValue ? 1 : 0));
+        if (nReturn != SQLITE_OK)
+        {
+            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
+            SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
+            ThrowDatabaseException();
+        }
+    }
+}
+
 void wxSqlitePreparedStatement::DoSetParamInt(int nPosition, int nValue)
 {
     ResetErrorCodes();
@@ -114,69 +150,6 @@ void wxSqlitePreparedStatement::DoSetParamDouble(int nPosition, double dblValue)
     }
 }
 
-void wxSqlitePreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
-{
-    ResetErrorCodes();
-
-    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-    if (nIndex > -1)
-    {
-        sqlite3_reset(m_Statements[nIndex]);
-        const wxCharBuffer valueBuffer = ConvertToUnicodeStream(strValue, "UTF-8");
-        if (valueBuffer.length() > INT_MAX)
-        {
-            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(SQLITE_TOOBIG));
-            SetErrorMessage("SQLite text parameter exceeds the maximum length");
-            ThrowDatabaseException();
-        }
-        const int nReturn = sqlite3_bind_text(m_Statements[nIndex], nPosition, valueBuffer,
-                                             static_cast<int>(valueBuffer.length()), SQLITE_TRANSIENT);
-        if (nReturn != SQLITE_OK)
-        {
-            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
-            SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
-            ThrowDatabaseException();
-        }
-    }
-}
-
-void wxSqlitePreparedStatement::DoSetParamNull(int nPosition)
-{
-    ResetErrorCodes();
-
-    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-    if (nIndex > -1)
-    {
-        sqlite3_reset(m_Statements[nIndex]);
-        const int nReturn = sqlite3_bind_null(m_Statements[nIndex], nPosition);
-        if (nReturn != SQLITE_OK)
-        {
-            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
-            SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
-            ThrowDatabaseException();
-        }
-    }
-}
-
-void wxSqlitePreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
-{
-    ResetErrorCodes();
-
-    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-    if (nIndex > -1)
-    {
-        sqlite3_reset(m_Statements[nIndex]);
-        const int nReturn = sqlite3_bind_blob(m_Statements[nIndex], nPosition, pData, nDataLength,
-                                              SQLITE_STATIC);
-        if (nReturn != SQLITE_OK)
-        {
-            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
-            SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
-            ThrowDatabaseException();
-        }
-    }
-}
-
 void wxSqlitePreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dateValue)
 {
     ResetErrorCodes();
@@ -214,7 +187,7 @@ void wxSqlitePreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& 
     }
 }
 
-void wxSqlitePreparedStatement::DoSetParamBool(int nPosition, bool bValue)
+void wxSqlitePreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
 {
     ResetErrorCodes();
 
@@ -222,7 +195,34 @@ void wxSqlitePreparedStatement::DoSetParamBool(int nPosition, bool bValue)
     if (nIndex > -1)
     {
         sqlite3_reset(m_Statements[nIndex]);
-        const int nReturn = sqlite3_bind_int(m_Statements[nIndex], nPosition, (bValue ? 1 : 0));
+        const wxCharBuffer valueBuffer = ConvertToUnicodeStream(strValue, "UTF-8");
+        if (valueBuffer.length() > INT_MAX)
+        {
+            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(SQLITE_TOOBIG));
+            SetErrorMessage("SQLite text parameter exceeds the maximum length");
+            ThrowDatabaseException();
+        }
+        const int nReturn = sqlite3_bind_text(m_Statements[nIndex], nPosition, valueBuffer,
+                                             static_cast<int>(valueBuffer.length()), SQLITE_TRANSIENT);
+        if (nReturn != SQLITE_OK)
+        {
+            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
+            SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
+            ThrowDatabaseException();
+        }
+    }
+}
+
+void wxSqlitePreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
+{
+    ResetErrorCodes();
+
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        sqlite3_reset(m_Statements[nIndex]);
+        const int nReturn = sqlite3_bind_blob(m_Statements[nIndex], nPosition, pData, nDataLength,
+                                              SQLITE_STATIC);
         if (nReturn != SQLITE_OK)
         {
             SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));

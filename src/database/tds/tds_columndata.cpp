@@ -39,6 +39,8 @@ int wxTdsColumnData::GetColumnType(const TDSCOLUMN* pColumn)
         case SYBIMAGE:
             returnType = wxResultSetMetaData::COLUMN_BLOB;
             break;
+        case SYBMSTIME:
+            return wxResultSetMetaData::COLUMN_TIME;
         case SYBMSDATE:
             return wxResultSetMetaData::COLUMN_DATE;
         case SYBMSDATETIME2:

@@ -87,6 +87,24 @@ wxPostgresPreparedStatement* wxPostgresPreparedStatement::CreateStatement(
 }
 
 // set field
+void wxPostgresPreparedStatement::DoSetParamNull(int nPosition)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex].SetParam(nPosition);
+    }
+}
+
+void wxPostgresPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex].SetParam(nPosition, bValue);
+    }
+}
+
 void wxPostgresPreparedStatement::DoSetParamInt(int nPosition, int nValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
@@ -105,33 +123,6 @@ void wxPostgresPreparedStatement::DoSetParamDouble(int nPosition, double dblValu
     }
 }
 
-void wxPostgresPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
-{
-    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-    if (nIndex > -1)
-    {
-        m_Statements[nIndex].SetParam(nPosition, strValue);
-    }
-}
-
-void wxPostgresPreparedStatement::DoSetParamNull(int nPosition)
-{
-    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-    if (nIndex > -1)
-    {
-        m_Statements[nIndex].SetParam(nPosition);
-    }
-}
-
-void wxPostgresPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
-{
-    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-    if (nIndex > -1)
-    {
-        m_Statements[nIndex].SetParam(nPosition, pData, nDataLength);
-    }
-}
-
 void wxPostgresPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dateValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
@@ -141,12 +132,21 @@ void wxPostgresPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime
     }
 }
 
-void wxPostgresPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
+void wxPostgresPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
     {
-        m_Statements[nIndex].SetParam(nPosition, bValue);
+        m_Statements[nIndex].SetParam(nPosition, strValue);
+    }
+}
+
+void wxPostgresPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex].SetParam(nPosition, pData, nDataLength);
     }
 }
 

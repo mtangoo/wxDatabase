@@ -120,22 +120,20 @@ void wxMysqlPreparedStatementResultSet::Close()
 }
 
 // get field
+bool wxMysqlPreparedStatementResultSet::IsFieldNull(const int nField)
+{
+    MYSQL_BIND const* pResultBinding = GetResultBinding(nField);
+    return *pResultBinding->is_null;
+}
+
+bool wxMysqlPreparedStatementResultSet::GetResultBool(const int nField)
+{
+    return GetResultLong(nField) != 0;
+}
+
 int wxMysqlPreparedStatementResultSet::GetResultInt(const int nField)
 {
     return CheckedInteger<int>(GetResultLong(nField));
-}
-
-wxString wxMysqlPreparedStatementResultSet::GetResultString(const int nField)
-{
-    const auto* field = GetResultBinding(nField);
-    if (!field || *field->is_null || !field->buffer) return {};
-    if (*field->length > field->buffer_length)
-    {
-        SetErrorCode(wxDATABASE_ENCODING_ERROR);
-        SetErrorMessage("Truncated MySQL text field");
-        ThrowDatabaseException();
-    }
-    return ConvertFromUnicodeStream(static_cast<const char*>(field->buffer), static_cast<size_t>(*field->length));
 }
 
 long wxMysqlPreparedStatementResultSet::GetResultLong(const int nField)
@@ -180,9 +178,22 @@ long long wxMysqlPreparedStatementResultSet::GetResultLongLong(const int nField)
     }
 }
 
-bool wxMysqlPreparedStatementResultSet::GetResultBool(const int nField)
+double wxMysqlPreparedStatementResultSet::GetResultDouble(const int nField)
 {
-    return GetResultLong(nField) != 0;
+    const auto* field = GetResultBinding(nField);
+    if (!field) return 0.0;
+    if (field->buffer_type == MYSQL_TYPE_FLOAT) return ReadMysqlValue<float>(field);
+    if (field->buffer_type == MYSQL_TYPE_DOUBLE) return ReadMysqlValue<double>(field);
+    return 0.0;
+}
+
+long long wxMysqlPreparedStatementResultSet::DoGetResultTime(int field)
+{
+    const auto* binding = GetResultBinding(field);
+    if (!binding || binding->buffer_type != MYSQL_TYPE_TIME) return -1;
+    const auto time = ReadMysqlValue<MYSQL_TIME>(binding);
+    if (time.neg || time.day || time.hour >= 24) return -1;
+    return ((time.hour * 60 + time.minute) * 60 + time.second) * 1000 + time.second_part / 1000;
 }
 
 wxDateTime wxMysqlPreparedStatementResultSet::GetResultDate(const int nField)
@@ -196,6 +207,19 @@ wxDateTime wxMysqlPreparedStatementResultSet::GetResultDate(const int nField)
     if (!date.day || !date.month || date.month > 12) return wxInvalidDateTime;
     return wxDateTime(date.day, static_cast<wxDateTime::Month>(date.month - 1), date.year,
                       date.hour, date.minute, date.second, date.second_part / 1000);
+}
+
+wxString wxMysqlPreparedStatementResultSet::GetResultString(const int nField)
+{
+    const auto* field = GetResultBinding(nField);
+    if (!field || *field->is_null || !field->buffer) return {};
+    if (*field->length > field->buffer_length)
+    {
+        SetErrorCode(wxDATABASE_ENCODING_ERROR);
+        SetErrorMessage("Truncated MySQL text field");
+        ThrowDatabaseException();
+    }
+    return ConvertFromUnicodeStream(static_cast<const char*>(field->buffer), static_cast<size_t>(*field->length));
 }
 
 void* wxMysqlPreparedStatementResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
@@ -235,21 +259,6 @@ void* wxMysqlPreparedStatementResultSet::GetResultBlob(int nField, wxMemoryBuffe
     }
 
     return pReturn;
-}
-
-double wxMysqlPreparedStatementResultSet::GetResultDouble(const int nField)
-{
-    const auto* field = GetResultBinding(nField);
-    if (!field) return 0.0;
-    if (field->buffer_type == MYSQL_TYPE_FLOAT) return ReadMysqlValue<float>(field);
-    if (field->buffer_type == MYSQL_TYPE_DOUBLE) return ReadMysqlValue<double>(field);
-    return 0.0;
-}
-
-bool wxMysqlPreparedStatementResultSet::IsFieldNull(const int nField)
-{
-    MYSQL_BIND const* pResultBinding = GetResultBinding(nField);
-    return *pResultBinding->is_null;
 }
 
 int wxMysqlPreparedStatementResultSet::LookupField(const wxString& strField)

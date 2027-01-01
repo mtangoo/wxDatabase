@@ -1,7 +1,7 @@
 #ifndef _WX_DATABASE_MYSQL_PARAMETER_H_
 #define _WX_DATABASE_MYSQL_PARAMETER_H_
 
-class wxMysqlParameter : public wxDatabaseStringConverter
+class wxMysqlParameter : public wxDatabaseStringConverter, public wxDatabaseParameterTypes
 {
 public:
     // ctor
@@ -11,23 +11,12 @@ public:
     explicit wxMysqlParameter(long long nValue);
     explicit wxMysqlParameter(double dblValue);
     explicit wxMysqlParameter(bool bValue);
+    explicit wxMysqlParameter(const wxTimeSpan& value);
     explicit wxMysqlParameter(const wxDateTime& dateValue);
     wxMysqlParameter(const void* pData, long nDataLength);
 
     // dtor
     ~wxMysqlParameter() override;
-
-    enum
-    {
-        PARAM_STRING = 0,
-        PARAM_INT,
-        PARAM_DOUBLE,
-        PARAM_DATETIME,
-        PARAM_BOOL,
-        PARAM_BLOB,
-        PARAM_NULL,
-        PARAM_LONG_LONG
-    };
 
     long unsigned int GetDataLength();
     long unsigned int* GetDataLengthPtr();
@@ -38,7 +27,7 @@ public:
     enum_field_types GetBufferType() const;
 
 private:
-    int m_nParameterType;
+    ParameterType m_nParameterType = PARAM_NULL;
 
     // A union would probably be better here
     wxString m_strValue;

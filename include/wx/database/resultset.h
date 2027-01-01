@@ -27,47 +27,50 @@ public:
     virtual int LookupField(const wxString& strField) = 0;
 
     // get field
-    /// Retrieve an integer from the result set by the 1-based field index
-    virtual int GetResultInt(int nField) = 0;
-    /// Retrieve a wxString from the result set by the 1-based field index
-    virtual wxString GetResultString(int nField) = 0;
-    /// Read a signed 64-bit integer.
-    virtual long long GetResultLongLong(int nField);
-    /// Retrieve a long from the result set by the 1-based field index
-    virtual long GetResultLong(int nField) = 0;
-    /// Retrieve a boolean from the result set by the 1-based field index
-    virtual bool GetResultBool(int nField) = 0;
-    /// Read a timestamp with millisecond precision, or wxInvalidDateTime for NULL.
-    virtual wxDateTime GetResultDateTime(int nField);
-    /// Retrieve a wxDateTime from the result set by the 1-based field index
-    virtual wxDateTime GetResultDate(int nField) = 0;
-    /// Retrieve a BLOB from the result set by the 1-based field index
-    virtual void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) = 0;
-    /// Retrieve a double from the result set by the 1-based field index
-    virtual double GetResultDouble(int nField) = 0;
     /// Check if a field in the current result set record is nullptr
     virtual bool IsFieldNull(int nField) = 0;
-
-    /// Retrieve an integer from the result set by the result set column name
-    virtual int GetResultInt(const wxString& strField);
-    /// Retrieve a wxString from the result set by the result set column name
-    virtual wxString GetResultString(const wxString& strField);
-    /// Read a signed 64-bit integer.
-    virtual long long GetResultLongLong(const wxString& strField);
-    /// Retrieve a long from the result set by the result set column name
-    virtual long GetResultLong(const wxString& strField);
-    /// Retrieve a boolean from the result set by the result set column name
-    virtual bool GetResultBool(const wxString& strField);
-    /// Read a timestamp with millisecond precision, or wxInvalidDateTime for NULL.
-    virtual wxDateTime GetResultDateTime(const wxString& strField);
-    /// Retrieve a wxDateTime from the result set by the result set column name
-    virtual wxDateTime GetResultDate(const wxString& strField);
-    /// Retrieve a BLOB from the result set by the result set column name
-    virtual void* GetResultBlob(const wxString& strField, wxMemoryBuffer& Buffer);
-    /// Retrieve a double from the result set by the result set column name
-    virtual double GetResultDouble(const wxString& strField);
     /// Check if a field in the current result set record is nullptr
     virtual bool IsFieldNull(const wxString& strField);
+    /// Retrieve a boolean from the result set by the 1-based field index
+    virtual bool GetResultBool(int nField) = 0;
+    /// Retrieve a boolean from the result set by the result set column name
+    virtual bool GetResultBool(const wxString& strField);
+    /// Retrieve an integer from the result set by the 1-based field index
+    virtual int GetResultInt(int nField) = 0;
+    /// Retrieve an integer from the result set by the result set column name
+    virtual int GetResultInt(const wxString& strField);
+    /// Retrieve a long from the result set by the 1-based field index
+    virtual long GetResultLong(int nField) = 0;
+    /// Retrieve a long from the result set by the result set column name
+    virtual long GetResultLong(const wxString& strField);
+    /// Read a signed 64-bit integer.
+    virtual long long GetResultLongLong(int nField);
+    /// Read a signed 64-bit integer.
+    virtual long long GetResultLongLong(const wxString& strField);
+    /// Retrieve a double from the result set by the 1-based field index
+    virtual double GetResultDouble(int nField) = 0;
+    /// Retrieve a double from the result set by the result set column name
+    virtual double GetResultDouble(const wxString& strField);
+
+    /// Read a time of day. For NULL this returns zero. Use IsFieldNull to distinguish midnight.
+    wxTimeSpan GetResultTime(int field);
+    wxTimeSpan GetResultTime(const wxString& field);
+    /// Retrieve a wxDateTime from the result set by the 1-based field index
+    virtual wxDateTime GetResultDate(int nField) = 0;
+    /// Retrieve a wxDateTime from the result set by the result set column name
+    virtual wxDateTime GetResultDate(const wxString& strField);
+    /// Read a timestamp with millisecond precision, or wxInvalidDateTime for NULL.
+    virtual wxDateTime GetResultDateTime(int nField);
+    /// Read a timestamp with millisecond precision, or wxInvalidDateTime for NULL.
+    virtual wxDateTime GetResultDateTime(const wxString& strField);
+    /// Retrieve a wxString from the result set by the 1-based field index
+    virtual wxString GetResultString(int nField) = 0;
+    /// Retrieve a wxString from the result set by the result set column name
+    virtual wxString GetResultString(const wxString& strField);
+    /// Retrieve a BLOB from the result set by the 1-based field index
+    virtual void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) = 0;
+    /// Retrieve a BLOB from the result set by the result set column name
+    virtual void* GetResultBlob(const wxString& strField, wxMemoryBuffer& Buffer);
 
     // get MetaData
     /// Retrieve the MetaData associated with this result set
@@ -76,6 +79,9 @@ public:
     virtual bool CloseMetaData(wxResultSetMetaData* pMetaData);
 
 protected:
+    /// Return milliseconds since midnight, or -1 for an incompatible value.
+    virtual long long DoGetResultTime(int field);
+
     template<typename T>
     T CheckedInteger(long long value)
     {

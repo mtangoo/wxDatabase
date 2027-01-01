@@ -24,6 +24,16 @@ void wxMysqlPreparedStatementWrapper::Close()
 }
 
 // set field
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition)
+{
+    m_Parameters.SetParam(nPosition);
+}
+
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const bool bValue)
+{
+    m_Parameters.SetParam(nPosition, bValue);
+}
+
 void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const int nValue)
 {
     m_Parameters.SetParam(nPosition, nValue);
@@ -39,19 +49,9 @@ void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const double
     m_Parameters.SetParam(nPosition, dblValue);
 }
 
-void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const wxString& strValue)
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const wxTimeSpan& timeValue)
 {
-    m_Parameters.SetParam(nPosition, strValue);
-}
-
-void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition)
-{
-    m_Parameters.SetParam(nPosition);
-}
-
-void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const void* pData, const long nDataLength)
-{
-    m_Parameters.SetParam(nPosition, pData, nDataLength);
+    m_Parameters.SetParam(nPosition, timeValue);
 }
 
 void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const wxDateTime& dateValue)
@@ -59,9 +59,14 @@ void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const wxDate
     m_Parameters.SetParam(nPosition, dateValue);
 }
 
-void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const bool bValue)
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const wxString& strValue)
 {
-    m_Parameters.SetParam(nPosition, bValue);
+    m_Parameters.SetParam(nPosition, strValue);
+}
+
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const void* pData, const long nDataLength)
+{
+    m_Parameters.SetParam(nPosition, pData, nDataLength);
 }
 
 int wxMysqlPreparedStatementWrapper::GetParameterCount() const

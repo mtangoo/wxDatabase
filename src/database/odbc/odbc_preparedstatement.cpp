@@ -92,6 +92,22 @@ void wxOdbcPreparedStatement::AddPreparedStatement(SQLHSTMT sqlStatementHandle)
 }
 
 // get field
+void wxOdbcPreparedStatement::DoSetParamNull(const int nPosition)
+{
+    ResetErrorCodes();
+
+    auto* pParameter = new wxOdbcParameter();
+    SetParam(nPosition, pParameter);
+}
+
+void wxOdbcPreparedStatement::DoSetParamBool(const int nPosition, const bool bValue)
+{
+    ResetErrorCodes();
+
+    auto* pParameter = new wxOdbcParameter(bValue);
+    SetParam(nPosition, pParameter);
+}
+
 void wxOdbcPreparedStatement::DoSetParamInt(const int nPosition, const int nValue)
 {
     ResetErrorCodes();
@@ -116,30 +132,6 @@ void wxOdbcPreparedStatement::DoSetParamDouble(const int nPosition, const double
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::DoSetParamString(const int nPosition, const wxString& strValue)
-{
-    ResetErrorCodes();
-
-    auto* pParameter = new wxOdbcParameter(strValue, GetEncoding());
-    SetParam(nPosition, pParameter);
-}
-
-void wxOdbcPreparedStatement::DoSetParamNull(const int nPosition)
-{
-    ResetErrorCodes();
-
-    auto* pParameter = new wxOdbcParameter();
-    SetParam(nPosition, pParameter);
-}
-
-void wxOdbcPreparedStatement::DoSetParamBlob(const int nPosition, const void* pData, const long nDataLength)
-{
-    ResetErrorCodes();
-
-    auto* pParameter = new wxOdbcParameter(pData, nDataLength);
-    SetParam(nPosition, pParameter);
-}
-
 void wxOdbcPreparedStatement::DoSetParamDate(const int nPosition, const wxDateTime& dateValue)
 {
     ResetErrorCodes();
@@ -148,11 +140,19 @@ void wxOdbcPreparedStatement::DoSetParamDate(const int nPosition, const wxDateTi
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::DoSetParamBool(const int nPosition, const bool bValue)
+void wxOdbcPreparedStatement::DoSetParamString(const int nPosition, const wxString& strValue)
 {
     ResetErrorCodes();
 
-    auto* pParameter = new wxOdbcParameter(bValue);
+    auto* pParameter = new wxOdbcParameter(strValue, GetEncoding());
+    SetParam(nPosition, pParameter);
+}
+
+void wxOdbcPreparedStatement::DoSetParamBlob(const int nPosition, const void* pData, const long nDataLength)
+{
+    ResetErrorCodes();
+
+    auto* pParameter = new wxOdbcParameter(pData, nDataLength);
     SetParam(nPosition, pParameter);
 }
 

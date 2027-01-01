@@ -50,6 +50,19 @@ wxMysqlParameter::wxMysqlParameter(bool bValue)
     m_bValue = bValue;
 }
 
+wxMysqlParameter::wxMysqlParameter(const wxTimeSpan& value)
+{
+    m_nParameterType = PARAM_TIME;
+    m_pDate = new MYSQL_TIME{};
+    const int ms = static_cast<int>(value.GetMilliseconds().GetValue());
+    m_pDate->time_type = MYSQL_TIMESTAMP_TIME;
+    m_pDate->hour = ms / 3600000;
+    m_pDate->minute = ms / 60000 % 60;
+    m_pDate->second = ms / 1000 % 60;
+    m_pDate->second_part = ms % 1000 * 1000;
+    m_nBufferLength = sizeof(MYSQL_TIME);
+}
+
 wxMysqlParameter::wxMysqlParameter(const wxDateTime& dateValue)
 {
     m_nParameterType = PARAM_DATETIME;
@@ -81,7 +94,7 @@ wxMysqlParameter::wxMysqlParameter(const void* pData, long nDataLength)
 
 wxMysqlParameter::~wxMysqlParameter()
 {
-    if ((m_nParameterType == PARAM_DATETIME) && (m_pDate != nullptr))
+    if (m_nParameterType == PARAM_TIME || m_nParameterType == PARAM_DATETIME)
     {
         delete m_pDate;
         m_pDate = nullptr;
@@ -116,6 +129,7 @@ void* wxMysqlParameter::GetDataPtr()
         case PARAM_DOUBLE:
             pReturn = &m_dblValue;
             break;
+        case PARAM_TIME:
         case PARAM_DATETIME:
             pReturn = m_pDate;
             break;
@@ -157,6 +171,9 @@ enum_field_types wxMysqlParameter::GetBufferType() const
             break;
         case PARAM_DOUBLE:
             returnType = MYSQL_TYPE_DOUBLE;
+            break;
+        case PARAM_TIME:
+            returnType = MYSQL_TYPE_TIME;
             break;
         case PARAM_DATETIME:
             returnType = MYSQL_TYPE_DATETIME;

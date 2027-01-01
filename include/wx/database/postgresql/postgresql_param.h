@@ -1,7 +1,7 @@
 #ifndef _WX_DATABASE_POSTGRESQL_PARAMETER_H_
 #define _WX_DATABASE_POSTGRESQL_PARAMETER_H_
 
-class wxPostgresParameter : public wxDatabaseStringConverter
+class wxPostgresParameter : public wxDatabaseStringConverter, public wxDatabaseParameterTypes
 {
 public:
     // ctor
@@ -16,17 +16,6 @@ public:
     // dtor
     ~wxPostgresParameter() override = default;
 
-    enum
-    {
-        PARAM_STRING = 0,
-        PARAM_INT,
-        PARAM_DOUBLE,
-        PARAM_DATETIME,
-        PARAM_BOOL,
-        PARAM_BLOB,
-        PARAM_NULL
-    };
-
     long GetDataLength() const;
     long* GetDataLengthPointer();
 
@@ -36,7 +25,7 @@ public:
     bool IsBinary() const;
 
 private:
-    int m_nParameterType;
+    ParameterType m_nParameterType = PARAM_NULL;
 
     // A union would probably be better here
     wxString m_strValue;

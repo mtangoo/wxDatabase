@@ -18,14 +18,15 @@ public:
     {
         COLUMN_UNKNOWN = 0,
         COLUMN_NULL,
-        COLUMN_INTEGER,
-        COLUMN_STRING,
-        COLUMN_DOUBLE,
         COLUMN_BOOL,
-        COLUMN_BLOB,
-        COLUMN_DATE,
+        COLUMN_INTEGER,
         COLUMN_LONG_LONG,
+        COLUMN_DOUBLE,
+        COLUMN_TIME,
+        COLUMN_DATE,
         COLUMN_DATETIME,
+        COLUMN_STRING,
+        COLUMN_BLOB,
     };
 };
 

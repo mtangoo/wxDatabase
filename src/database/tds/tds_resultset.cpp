@@ -209,17 +209,23 @@ bool wxTdsResultSet::PopulateFieldMap()
 
 
 // get field
+bool wxTdsResultSet::IsFieldNull(const int nField)
+{
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
+    if (curcol == nullptr) return true;
+    if (curcol->column_cur_size < 0) return true;
+    return false;
+}
+
+bool wxTdsResultSet::GetResultBool(const int nField)
+{
+    const long nValue = GetResultLong(nField);
+    return nValue != 0;
+}
+
 int wxTdsResultSet::GetResultInt(const int nField)
 {
     return CheckedInteger<int>(GetResultLong(nField));
-}
-
-wxString wxTdsResultSet::GetResultString(const int nField)
-{
-    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
-    if (curcol->column_cur_size <= 0 || !curcol->column_data) return {};
-    return ConvertFromUnicodeStream(reinterpret_cast<const char*>(curcol->column_data),
-                                    static_cast<size_t>(curcol->column_cur_size));
 }
 
 long wxTdsResultSet::GetResultLong(const int nField)
@@ -242,10 +248,27 @@ long long wxTdsResultSet::GetResultLongLong(const int nField)
     }
 }
 
-bool wxTdsResultSet::GetResultBool(const int nField)
+double wxTdsResultSet::GetResultDouble(const int nField)
 {
-    const long nValue = GetResultLong(nField);
-    return nValue != 0;
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
+    if (curcol->column_cur_size <= 0) return 0.0;
+    switch (tds_get_conversion_type(curcol->column_type, curcol->column_cur_size))
+    {
+        case SYBREAL: return ReadTdsValue<TDS_REAL>(curcol);
+        case SYBFLT8: return ReadTdsValue<TDS_FLOAT>(curcol);
+        default: return 0.0;
+    }
+}
+
+long long wxTdsResultSet::DoGetResultTime(int field)
+{
+    const auto* column = m_pDatabase->current_results->columns[field - 1];
+    // SQL Server sends TIME as character data on TDS versions before 7.3.
+    if (is_char_type(column->column_type) && !wxTdsIsBlobType(column->column_type))
+        return wxDatabaseResultSet::DoGetResultTime(field);
+    if (column->column_type != SYBMSTIME || column->column_cur_size != sizeof(TDS_DATETIMEALL))
+        return -1;
+    return ReadTdsValue<TDS_DATETIMEALL>(column).time / 10000;
 }
 
 wxDateTime wxTdsResultSet::GetResultDate(const int nField)
@@ -276,16 +299,12 @@ wxDateTime wxTdsResultSet::GetResultDate(const int nField)
     return date;
 }
 
-double wxTdsResultSet::GetResultDouble(const int nField)
+wxString wxTdsResultSet::GetResultString(const int nField)
 {
     TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
-    if (curcol->column_cur_size <= 0) return 0.0;
-    switch (tds_get_conversion_type(curcol->column_type, curcol->column_cur_size))
-    {
-        case SYBREAL: return ReadTdsValue<TDS_REAL>(curcol);
-        case SYBFLT8: return ReadTdsValue<TDS_FLOAT>(curcol);
-        default: return 0.0;
-    }
+    if (curcol->column_cur_size <= 0 || !curcol->column_data) return {};
+    return ConvertFromUnicodeStream(reinterpret_cast<const char*>(curcol->column_data),
+                                    static_cast<size_t>(curcol->column_cur_size));
 }
 
 void* wxTdsResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
@@ -304,14 +323,6 @@ void* wxTdsResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
     Buffer.SetDataLen(nLength);
 
     return Buffer.GetData();
-}
-
-bool wxTdsResultSet::IsFieldNull(const int nField)
-{
-    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
-    if (curcol == nullptr) return true;
-    if (curcol->column_cur_size < 0) return true;
-    return false;
 }
 
 int wxTdsResultSet::LookupField(const wxString& strField)

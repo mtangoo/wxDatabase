@@ -16,6 +16,16 @@ wxPostgresPreparedStatementWrapper::wxPostgresPreparedStatementWrapper(wxDynamic
 }
 
 // set field
+void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition)
+{
+    m_Parameters.SetParam(nPosition);
+}
+
+void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const bool bValue)
+{
+    m_Parameters.SetParam(nPosition, bValue);
+}
+
 void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const int nValue)
 {
     m_Parameters.SetParam(nPosition, nValue);
@@ -26,29 +36,19 @@ void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const dou
     m_Parameters.SetParam(nPosition, dblValue);
 }
 
-void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const wxString& strValue)
-{
-    m_Parameters.SetParam(nPosition, strValue);
-}
-
-void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition)
-{
-    m_Parameters.SetParam(nPosition);
-}
-
-void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const void* pData, long nDataLength)
-{
-    m_Parameters.SetParam(nPosition, pData, nDataLength);
-}
-
 void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const wxDateTime& dateValue)
 {
     m_Parameters.SetParam(nPosition, dateValue);
 }
 
-void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const bool bValue)
+void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const wxString& strValue)
 {
-    m_Parameters.SetParam(nPosition, bValue);
+    m_Parameters.SetParam(nPosition, strValue);
+}
+
+void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const void* pData, long nDataLength)
+{
+    m_Parameters.SetParam(nPosition, pData, nDataLength);
 }
 
 int wxPostgresPreparedStatementWrapper::GetParameterCount()

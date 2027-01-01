@@ -25,16 +25,16 @@ public:
     void Close() override;
 
     // get field
-    int GetResultInt(int nField) override;
-    wxString GetResultString(int nField) override;
-    long GetResultLong(int nField) override;
+    bool IsFieldNull(int nField) override;
     bool GetResultBool(int nField) override;
+    int GetResultInt(int nField) override;
+    long GetResultLong(int nField) override;
+    double GetResultDouble(int nField) override;
+    wxDateTime GetResultDate(int nField) override;
     using wxDatabaseResultSet::GetResultDateTime;
     wxDateTime GetResultDateTime(int field) override { return GetResultDate(field); }
-    wxDateTime GetResultDate(int nField) override;
+    wxString GetResultString(int nField) override;
     void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) override;
-    double GetResultDouble(int nField) override;
-    bool IsFieldNull(int nField) override;
     virtual int GetFieldLength(int nField);
 
     virtual int GetFieldLength(const wxString& strField);

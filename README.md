@@ -160,6 +160,28 @@ stmt->CloseResultSet(rows);
 db.CloseStatement(stmt);
 ```
 
+Use `SetParamTime` and `GetResultTime` with a `wxTimeSpan` measured from
+midnight. Valid times run from `00:00:00.000` through `23:59:59.999`.
+Negative values and durations of 24 hours or more raise
+`wxDATABASE_INCOMPATIBLE_FIELD_TYPE`. Bind NULL with `SetParamNull`.
+A NULL time reads as zero, so check `IsFieldNull` to distinguish it from midnight.
+
+```cpp
+auto* stmt = db.PrepareStatement("SELECT :opening AS start_time"); // SQLite
+stmt->SetParamTime("opening", wxTimeSpan(8, 30, 0, 125));
+auto* rows = stmt->ExecuteQuery();
+if (rows && rows->Next() && !rows->IsFieldNull("start_time"))
+{
+    const wxTimeSpan opening = rows->GetResultTime("start_time");
+}
+stmt->CloseResultSet(rows);
+db.CloseStatement(stmt);
+```
+
+Use a `TIME(3)` column where supported. SQLite stores `HH:MM:SS.sss`.
+Oracle uses `INTERVAL DAY TO SECOND` with zero days. ODBC time precision
+depends on the driver's text conversion. The metadata type is `COLUMN_TIME`.
+
 Use `SetParamLongLong` and `GetResultLongLong` for signed 64-bit integers.
 Use `SetParamDateTime` and `GetResultDateTime` for timestamps with milliseconds.
 For example, this SQLite query returns both bound values.

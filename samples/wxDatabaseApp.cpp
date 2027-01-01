@@ -277,6 +277,31 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
 
     wxPuts(backendName + ": removing test table...");
     database.RunQuery(dropTestTable);
+    // Exercise the driver's time conversion while the connection is still open.
+    wxString timeQuery = "SELECT CAST(:opening AS TIME(3)) AS start_time";
+    if (backendName == "SQLite")
+        timeQuery = "SELECT :opening AS start_time";
+    else if (backendName == "Oracle")
+        timeQuery = "SELECT CAST(:opening AS INTERVAL DAY TO SECOND(3)) AS start_time FROM dual";
+    else if (backendName == "ODBC")
+        timeQuery = "SELECT CAST(:opening AS TIME) AS start_time";
+
+    const wxTimeSpan opening(8, 30, 15, backendName == "ODBC" ? 0 : 125);
+    const auto checkTime = [&]()
+    {
+        const auto closeStatement = [&](wxPreparedStatement* statement) { database.CloseStatement(statement); };
+        std::unique_ptr<wxPreparedStatement, decltype(closeStatement)> statement(
+            database.PrepareStatement(timeQuery), closeStatement);
+        if (!statement) return false;
+
+        statement->SetParamTime("opening", opening);
+        const auto closeRows = [&](wxDatabaseResultSet* rows) { statement->CloseResultSet(rows); };
+        std::unique_ptr<wxDatabaseResultSet, decltype(closeRows)> times(statement->ExecuteQuery(), closeRows);
+        return times && times->Next() && !times->IsFieldNull(1) && times->GetResultTime(1) == opening;
+    };
+    const bool matched = checkTime();
+    wxPuts(backendName + (matched ? ": TIME round trip passed." : ": TIME round trip failed."));
+
     wxPuts(backendName + ": closing connection...");
     database.Close();
     wxPuts(backendName + ": test complete.");
@@ -308,8 +333,6 @@ void wxDatabaseApp::TestSQLite()
     if (wxFileExists(dbPath.GetFullPath())) wxRemoveFile(dbPath.GetFullPath());
 
     const auto database = std::make_unique<wxSqliteDatabase>(dbPath.GetFullPath(), false);
-    RunDatabaseTest(*database, "SQLite");
-
     auto* stmt = database->PrepareStatement("SELECT :id AS event_id, :time AS created_at");
     stmt->SetParamLongLong("id", 9007199254740993LL);
     stmt->SetParamDateTime("time", wxDateTime::UNow());
@@ -322,6 +345,7 @@ void wxDatabaseApp::TestSQLite()
     }
     if (rows) stmt->CloseResultSet(rows);
     database->CloseStatement(stmt);
+    RunDatabaseTest(*database, "SQLite");
 }
 #endif
 
