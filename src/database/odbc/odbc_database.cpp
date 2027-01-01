@@ -471,7 +471,8 @@ wxArrayString wxOdbcDatabase::GetTables()
             return returnArray;
         }
 
-        wxString strTable = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff));
+        wxString strTable = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff),
+            real_size >= 0 && real_size < col_size ? static_cast<size_t>(real_size) : wxNO_LEN);
         returnArray.Add(strTable);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
     }
@@ -519,7 +520,8 @@ wxArrayString wxOdbcDatabase::GetViews()
             return returnArray;
         }
 
-        wxString strView = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff));
+        wxString strView = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff),
+            real_size >= 0 && real_size < col_size ? static_cast<size_t>(real_size) : wxNO_LEN);
         returnArray.Add(strView);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
     }
@@ -567,7 +569,8 @@ wxArrayString wxOdbcDatabase::GetColumns(const wxString& table)
             return returnArray;
         }
 
-        wxString strColumn = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff));
+        wxString strColumn = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff),
+            real_size >= 0 && real_size < col_size ? static_cast<size_t>(real_size) : wxNO_LEN);
         returnArray.Add(strColumn);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
     }
@@ -616,7 +619,8 @@ wxArrayString wxOdbcDatabase::GetPKColumns(const wxString& table)
             return returnArray;
         }
 
-        wxString strColumn = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff));
+        wxString strColumn = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff),
+            real_size >= 0 && real_size < col_size ? static_cast<size_t>(real_size) : wxNO_LEN);
         returnArray.Add(strColumn);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
     }

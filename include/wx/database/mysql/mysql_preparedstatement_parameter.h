@@ -24,10 +24,10 @@ public:
     wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, const void* pData, long nDataLength);
     wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, const wxDateTime& dateValue);
     wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, bool bValue);
-    wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, MYSQL_FIELD* pField);
+    wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, const MYSQL_FIELD* pField);
 
     // dtor
-    ~wxMysqlPreparedStatementParameter() override;
+    ~wxMysqlPreparedStatementParameter() override = default;
 
     MYSQL_BIND* GetMysqlBind() const { return m_pBind; }
     MysqlBindData* GetBindData() { return &m_Data; }
@@ -40,12 +40,12 @@ public:
     void SetDate(const wxDateTime& dateValue);
     void SetBool(bool bValue);
 
-    void ClearBuffer();
+    void ClearBuffer() const;
 
 private:
-    MYSQL_BIND* m_pBind;
-    MysqlBindData m_Data;
-    my_bool m_bIsNull;
+    MYSQL_BIND* m_pBind{};
+    MysqlBindData m_Data{};
+    my_bool m_bIsNull{};
 };
 
 #endif //_WX_DATABASE_MYSQL_PREPARED_STATEMENT_PARAMETER_H_

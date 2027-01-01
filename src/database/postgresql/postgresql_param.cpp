@@ -25,7 +25,6 @@ wxPostgresParameter::wxPostgresParameter(int nValue)
 wxPostgresParameter::wxPostgresParameter(double dblValue)
 {
     m_nParameterType = PARAM_DOUBLE;
-    //m_dblValue = dblValue;
     m_strValue = wxString::Format(_("%f"), dblValue);
 }
 
@@ -63,7 +62,7 @@ long* wxPostgresParameter::GetDataLengthPointer()
 
 const void* wxPostgresParameter::GetDataPtr()
 {
-    const void* pReturn = nullptr;
+    const void* pReturn;
 
     switch (m_nParameterType)
     {

@@ -8,7 +8,7 @@ namespace
 {
     wxString Message(const dpiErrorInfo& error)
     {
-        return wxString::FromUTF8(error.message, error.messageLength);
+        return wxDatabaseStringConverter::ConvertFromUnicodeStream(error.message, error.messageLength, error.encoding);
     }
 
     // Convert portable placeholders outside quoted literals, identifiers and comments.
@@ -159,7 +159,7 @@ namespace
                         break;
                 }
                 metadata.columns.push_back({
-                    wxString::FromUTF8(info.name, info.nameLength),
+                    ConvertFromUnicodeStream(info.name, static_cast<size_t>(info.nameLength)),
                     static_cast<int>(t.dbSizeInBytes), type
                 });
             }
@@ -211,41 +211,41 @@ namespace
             switch (type)
             {
                 case DPI_NATIVE_TYPE_BYTES:
-                    return wxString::FromUTF8(v.asBytes.ptr, v.asBytes.length);
+                    return ConvertFromUnicodeStream(v.asBytes.ptr, v.asBytes.length, v.asBytes.encoding);
                 case DPI_NATIVE_TYPE_FLOAT: return wxString::FromCDouble(v.asFloat);
                 case DPI_NATIVE_TYPE_DOUBLE: return wxString::FromCDouble(v.asDouble);
                 case DPI_NATIVE_TYPE_BOOLEAN: return v.asBoolean ? "1" : "0";
                 case DPI_NATIVE_TYPE_TIMESTAMP: return GetResultDate(i).FormatISOCombined(' ');
                 case DPI_NATIVE_TYPE_LOB:
-                    {
-                        wxMemoryBuffer buffer;
-                        if (ReadLob(v.asLOB, buffer) && buffer.GetDataLen())
-                            return wxString::FromUTF8(static_cast<char*>(buffer.GetData()), buffer.GetDataLen());
-                        return {};
-                    }
+                {
+                    wxMemoryBuffer buffer;
+                    if (ReadLob(v.asLOB, buffer) && buffer.GetDataLen())
+                        return ConvertFromUnicodeStream(static_cast<const char*>(buffer.GetData()), buffer.GetDataLen());
+                    return {};
+                }
                 default: Fail(wxDATABASE_INCOMPATIBLE_FIELD_TYPE, "Unsupported Oracle type");
             }
             return {};
         }
 
-        long GetResultLong(int i) override
+        long GetResultLong(const int i) override
         {
             long value = 0;
             GetResultString(i).ToLong(&value);
             return value;
         }
 
-        int GetResultInt(int i) override { return CheckedInteger<int>(GetResultLong(i)); }
-        bool GetResultBool(int i) override { return GetResultLong(i) != 0; }
+        int GetResultInt(const int i) override { return CheckedInteger<int>(GetResultLong(i)); }
+        bool GetResultBool(const int i) override { return GetResultLong(i) != 0; }
 
-        double GetResultDouble(int i) override
+        double GetResultDouble(const int i) override
         {
             double value = 0;
             GetResultString(i).ToCDouble(&value);
             return value;
         }
 
-        wxDateTime GetResultDate(int i) override
+        wxDateTime GetResultDate(const int i) override
         {
             dpiNativeTypeNum type;
             auto const* data = Value(i, type);
@@ -259,7 +259,7 @@ namespace
         {
             buffer.Clear();
             dpiNativeTypeNum type;
-            auto* data = Value(i, type);
+            const auto* data = Value(i, type);
             if (!data) return nullptr;
             if (type == DPI_NATIVE_TYPE_BYTES)
                 buffer.AppendData(data->value.asBytes.ptr, data->value.asBytes.length);
@@ -330,7 +330,7 @@ namespace
 
         void SetParamString(const int i, const wxString& value) override
         {
-            wxCharBuffer bytes = value.utf8_str();
+            wxCharBuffer bytes = ConvertToUnicodeStream(value);
             if (bytes.length() > UINT32_MAX)
             {
                 Fail(wxDATABASE_ERROR, "Oracle string parameter exceeds the maximum length");
@@ -521,7 +521,7 @@ wxPreparedStatement* wxOracleDatabase::NewStatement(const wxString& sql)
     ResetErrorCodes();
     if (!Check(IsOpen() ? DPI_SUCCESS : DPI_FAILURE)) return nullptr;
     const wxString converted = BindSQL(sql);
-    auto bytes = converted.utf8_str();
+    auto bytes = ConvertToUnicodeStream(converted, "UTF-8");
     if (bytes.length() > UINT32_MAX)
     {
         SetErrorCode(wxDATABASE_ERROR);

@@ -178,13 +178,14 @@ bool wxMysqlDatabase::Open(const wxString& strDatabase)
         databaseNameCharBuffer, m_iPort, nullptr/*socket*/, connectFlags) != nullptr)
     {
 #if wxUSE_UNICODE
-        const auto sqlStatement = "SET CHARACTER_SET_CLIENT=utf8, "
-                "CHARACTER_SET_CONNECTION=utf8, "
-                "CHARACTER_SET_RESULTS=utf8;";
-
-        m_pInterface->GetMysqlRealQuery()(m_pDatabase, sqlStatement, strlen(sqlStatement));
-        const wxCSConv conv(_("UTF-8"));
-        SetEncoding(&conv);
+        if (m_pInterface->GetMysqlSetCharacterSet()(m_pDatabase, "utf8mb4") != 0)
+        {
+            Close();
+            SetErrorCode(wxDATABASE_ENCODING_ERROR);
+            SetErrorMessage("Cannot set the MySQL client encoding to utf8mb4");
+            ThrowDatabaseException();
+        }
+        SetEncoding(wxFONTENCODING_UTF8);
 #endif
 
         return true;
@@ -223,9 +224,7 @@ bool wxMysqlDatabase::Close()
         m_pInterface->GetMysqlClose()(m_pDatabase);
         m_pDatabase = nullptr;
     }
-    //  m_pInterface->GetMysqlServerEnd()();
-    //delete m_pDatabase;
-    //m_pDatabase = nullptr;
+
     return true;
 }
 
@@ -314,7 +313,6 @@ int wxMysqlDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
     while (start != stop)
     {
         wxCharBuffer sqlBuffer = ConvertToUnicodeStream(*start);
-        //puts(sqlBuffer);
         const int nReturn = m_pInterface->GetMysqlQuery()(m_pDatabase, sqlBuffer);
         if (nReturn != 0)
         {
@@ -344,7 +342,6 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
         if (pMysqlStatement != nullptr)
         {
             wxCharBuffer sqlBuffer = ConvertToUnicodeStream(strCurrentQuery);
-            //puts(sqlBuffer);
             wxString sqlUTF8(static_cast<const char*>(sqlBuffer), wxConvUTF8);
             if (m_pInterface->GetMysqlStmtPrepare()(pMysqlStatement, sqlBuffer, sqlUTF8.Length()) == 0)
             {
@@ -369,15 +366,11 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
                     ConvertFromUnicodeStream(m_pInterface->GetMysqlError()(m_pDatabase)));
                 ThrowDatabaseException();
             }
+
             if (i == nArraySize - 1)
             {
                 pResultSet = new wxMysqlPreparedStatementResultSet(m_pInterface, pMysqlStatement, true);
-                if (pResultSet)
-                    pResultSet->SetEncoding(GetEncoding());
-#if wxUSE_UNICODE
-                //wxPrintf(_("Allocating statement at %d\n"), pMysqlStatement);
-                // m_ResultSets[pResultSet] = pMysqlStatement;
-#endif
+                if (pResultSet) pResultSet->SetEncoding(GetEncoding());
                 LogResultSetForCleanup(pResultSet);
                 return pResultSet;
             }
@@ -393,6 +386,7 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
             return nullptr;
         }
     }
+
     LogResultSetForCleanup(pResultSet);
     return pResultSet;
 }
@@ -416,7 +410,6 @@ wxPreparedStatement* wxMysqlDatabase::PrepareStatement(const wxString& strQuery)
         if (pMysqlStatement != nullptr)
         {
             wxCharBuffer sqlBuffer = ConvertToUnicodeStream(*start);
-            //puts(sqlBuffer);
             if (m_pInterface->GetMysqlStmtPrepare()(pMysqlStatement, sqlBuffer, GetEncodedStreamLength((*start))) == 0)
             {
                 pStatement->AddPreparedStatement(pMysqlStatement);
@@ -446,24 +439,6 @@ wxPreparedStatement* wxMysqlDatabase::PrepareStatement(const wxString& strQuery)
 bool wxMysqlDatabase::TableExists(const wxString& table)
 {
     bool bReturn = false;
-    /*
-      // This is the way that I'd prefer to retrieve the list of tables
-      // Unfortunately MySQL returns both tables and view together
-      // So we have to try a SQL call (which may be MySQL version dependent)
-      wxCharBuffer tableBuffer = ConvertToUnicodeStream(table);
-      MYSQL_RES* pResults = m_pInterface->GetMysqlListTables()(m_pDatabase, tableBuffer);
-      if (pResults != nullptr)
-      {
-        MYSQL_ROW currentRow = nullptr;
-        while ((currentRow = m_Interfce.GetMysqlFetchRow()(pResults)) != nullptr)
-        {
-          wxString strTable = ConvertFromUnicodeStream(currentRow[0]);
-          if (strTable == table)
-            bReturn = true;
-        }
-        m_pInterface->GetMysqlFreeResult()(pResults);
-      }
-    */
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
     wxPreparedStatement* pStatement = nullptr;
@@ -526,24 +501,6 @@ bool wxMysqlDatabase::TableExists(const wxString& table)
 bool wxMysqlDatabase::ViewExists(const wxString& view)
 {
     bool bReturn = false;
-    /*
-      // This is the way that I'd prefer to retrieve the list of tables
-      // Unfortunately MySQL returns both tables and view together
-      // So we have to try a SQL call (which may be MySQL version dependent)
-      wxCharBuffer viewBuffer = ConvertToUnicodeStream(view);
-      MYSQL_RES* pResults = m_pInterface->GetMysqlListTables()(m_pDatabase, viewBuffer);
-      if (pResults != nullptr)
-      {
-        MYSQL_ROW currentRow = nullptr;
-        while ((currentRow = m_pInterface->GetMysqlFetchRow()(pResults)) != nullptr)
-        {
-          wxString strView = ConvertFromUnicodeStream(currentRow[0]);
-          if (strView == view)
-            bReturn = true;
-        }
-        m_pInterface->GetMysqlFreeResult()(pResults);
-      }
-    */
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
     wxPreparedStatement* pStatement = nullptr;
@@ -794,7 +751,6 @@ int wxMysqlDatabase::TranslateErrorCode(const int nCode)
     // Ultimately, this will probably be a map of MySQL database error code values to wxDatabase values
     // For now though, we'll just return error
     return nCode;
-    //return wxDATABASE_ERROR;
 }
 
 bool wxMysqlDatabase::IsAvailable()

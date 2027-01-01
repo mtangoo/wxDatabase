@@ -3,19 +3,17 @@
 #if wxUSE_DATABASE_MYSQL
 
 #include <algorithm>
-#include <cstdint>
-#include <cstring>
 
 namespace
 {
-template<typename T>
-T ReadMysqlValue(const MYSQL_BIND* field)
-{
-    T value{};
-    if (field && field->buffer && !*field->is_null && field->buffer_length >= sizeof(T))
-        std::memcpy(&value, field->buffer, sizeof(T));
-    return value;
-}
+    template <typename T>
+    T ReadMysqlValue(const MYSQL_BIND* field)
+    {
+        T value{};
+        if (field && field->buffer && !*field->is_null && field->buffer_length >= sizeof(T))
+            std::memcpy(&value, field->buffer, sizeof(T));
+        return value;
+    }
 }
 
 wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDynamicInterface* pInterface)
@@ -29,7 +27,7 @@ wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDyna
 
 wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDynamicInterface* pInterface,
                                                                      MYSQL_STMT* pStatement,
-                                                                     bool bManageStatement /* = false*/)
+                                                                     const bool bManageStatement /* = false*/)
     : wxDatabaseResultSet()
 {
     m_pInterface = pInterface;
@@ -45,18 +43,19 @@ wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDyna
     }
     else
     {
-        int nParameters = m_pInterface->GetMysqlNumFields()(pResultMetadata);
+        const int nParameters = m_pInterface->GetMysqlNumFields()(pResultMetadata);
         m_pResultBindings = new MYSQL_BIND[nParameters];
         memset(m_pResultBindings, 0, sizeof(MYSQL_BIND) * nParameters);
 
         MYSQL_BIND* pCurrentBinding = m_pResultBindings;
-        MYSQL_FIELD* pCurrentField = m_pInterface->GetMysqlFetchField()(pResultMetadata);
+        MYSQL_FIELD const* pCurrentField = m_pInterface->GetMysqlFetchField()(pResultMetadata);
         for (int i = 0; i < nParameters; i++)
         {
             // Set up the map so we can look this value up later
-            wxString strFieldName = ConvertFromUnicodeStream(pCurrentField->name);
+            wxString strFieldName = ConvertFromUnicodeStream(
+                pCurrentField->name, static_cast<size_t>(pCurrentField->name_length));
 
-            wxMysqlPreparedStatementParameter* pParameter = new wxMysqlPreparedStatementParameter(
+            auto* pParameter = new wxMysqlPreparedStatementParameter(
                 pCurrentBinding, pCurrentField);
             if (pParameter)
                 pParameter->SetEncoding(GetEncoding());
@@ -97,33 +96,15 @@ void wxMysqlPreparedStatementResultSet::Close()
         SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
         ThrowDatabaseException();
     }
-    else
-    {
-        int nParameters = m_pInterface->GetMysqlNumFields()(pResultMetadata);
-        for (int i = 0; i < nParameters; i++)
-        {
-            //      int nType = m_pResultBindings[i].buffer_type;
-            //      if (nType == MYSQL_TYPE_STRING || nType == MYSQL_TYPE_VAR_STRING || nType == MYSQL_TYPE_BLOB
-            //          || nType == MYSQL_TYPE_TINY_BLOB || nType == MYSQL_TYPE_MEDIUM_BLOB || nType == MYSQL_TYPE_LONG_BLOB)
-            //      {
-            //      void* pData = m_pResultBindings[i].buffer;
-            //      if (pData != nullptr)
-            //      {
-            //        free(m_pResultBindings[i].buffer);
-            //        m_pResultBindings[i].buffer = nullptr;
-            //      }
-            //      }
-        }
-        m_pInterface->GetMysqlFreeResult()(pResultMetadata);
-    }
 
-    IntToMysqlParameterMap::iterator start = m_BindingWrappers.begin();
-    IntToMysqlParameterMap::iterator stop = m_BindingWrappers.end();
+    m_pInterface->GetMysqlFreeResult()(pResultMetadata);
 
+    auto start = m_BindingWrappers.begin();
+    const auto stop = m_BindingWrappers.end();
     while (start != stop)
     {
         wxDELETE((*start).second);
-        start++;
+        ++start;
     }
     m_BindingWrappers.clear();
 
@@ -139,20 +120,25 @@ void wxMysqlPreparedStatementResultSet::Close()
 }
 
 // get field
-int wxMysqlPreparedStatementResultSet::GetResultInt(int nField)
+int wxMysqlPreparedStatementResultSet::GetResultInt(const int nField)
 {
     return CheckedInteger<int>(GetResultLong(nField));
 }
 
-wxString wxMysqlPreparedStatementResultSet::GetResultString(int nField)
+wxString wxMysqlPreparedStatementResultSet::GetResultString(const int nField)
 {
     const auto* field = GetResultBinding(nField);
     if (!field || *field->is_null || !field->buffer) return {};
-    const auto length = (std::min)(*field->length, field->buffer_length);
-    return wxString::FromUTF8(static_cast<const char*>(field->buffer), length);
+    if (*field->length > field->buffer_length)
+    {
+        SetErrorCode(wxDATABASE_ENCODING_ERROR);
+        SetErrorMessage("Truncated MySQL text field");
+        ThrowDatabaseException();
+    }
+    return ConvertFromUnicodeStream(static_cast<const char*>(field->buffer), static_cast<size_t>(*field->length));
 }
 
-long wxMysqlPreparedStatementResultSet::GetResultLong(int nField)
+long wxMysqlPreparedStatementResultSet::GetResultLong(const int nField)
 {
     const auto* field = GetResultBinding(nField);
     if (!field || *field->is_null) return 0;
@@ -177,28 +163,28 @@ long wxMysqlPreparedStatementResultSet::GetResultLong(int nField)
             }
             return CheckedInteger<long>(ReadMysqlValue<std::int64_t>(field));
         case MYSQL_TYPE_BIT:
-        {
-            const auto* bytes = static_cast<const unsigned char*>(field->buffer);
-            std::uint64_t bits = 0;
-            for (unsigned long i = 0; i < *field->length && i < field->buffer_length; ++i)
-                bits = (bits << 8) | bytes[i];
-            if (bits > static_cast<std::uint64_t>((std::numeric_limits<long>::max)())) IntegerOutOfRange();
-            return static_cast<long>(bits);
-        }
+            {
+                const auto* bytes = static_cast<const unsigned char*>(field->buffer);
+                std::uint64_t bits = 0;
+                for (unsigned long i = 0; i < *field->length && i < field->buffer_length; ++i)
+                    bits = (bits << 8) | bytes[i];
+                if (bits > static_cast<std::uint64_t>((std::numeric_limits<long>::max)())) IntegerOutOfRange();
+                return static_cast<long>(bits);
+            }
         default: return 0;
     }
 }
 
-bool wxMysqlPreparedStatementResultSet::GetResultBool(int nField)
+bool wxMysqlPreparedStatementResultSet::GetResultBool(const int nField)
 {
     return GetResultLong(nField) != 0;
 }
 
-wxDateTime wxMysqlPreparedStatementResultSet::GetResultDate(int nField)
+wxDateTime wxMysqlPreparedStatementResultSet::GetResultDate(const int nField)
 {
     const auto* field = GetResultBinding(nField);
     if (!field || (field->buffer_type != MYSQL_TYPE_DATE && field->buffer_type != MYSQL_TYPE_DATETIME &&
-                   field->buffer_type != MYSQL_TYPE_TIMESTAMP))
+        field->buffer_type != MYSQL_TYPE_TIMESTAMP))
         return wxInvalidDateTime;
 
     const auto date = ReadMysqlValue<MYSQL_TIME>(field);
@@ -210,7 +196,7 @@ wxDateTime wxMysqlPreparedStatementResultSet::GetResultDate(int nField)
 void* wxMysqlPreparedStatementResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
 {
     void* pReturn = nullptr;
-    MYSQL_BIND* pResultBinding = GetResultBinding(nField);
+    MYSQL_BIND const* pResultBinding = GetResultBinding(nField);
     if (pResultBinding != nullptr)
     {
         if ((*(pResultBinding->is_null) == false))
@@ -246,7 +232,7 @@ void* wxMysqlPreparedStatementResultSet::GetResultBlob(int nField, wxMemoryBuffe
     return pReturn;
 }
 
-double wxMysqlPreparedStatementResultSet::GetResultDouble(int nField)
+double wxMysqlPreparedStatementResultSet::GetResultDouble(const int nField)
 {
     const auto* field = GetResultBinding(nField);
     if (!field) return 0.0;
@@ -255,62 +241,50 @@ double wxMysqlPreparedStatementResultSet::GetResultDouble(int nField)
     return 0.0;
 }
 
-bool wxMysqlPreparedStatementResultSet::IsFieldNull(int nField)
+bool wxMysqlPreparedStatementResultSet::IsFieldNull(const int nField)
 {
-    MYSQL_BIND* pResultBinding = GetResultBinding(nField);
-    my_bool isNull = *(pResultBinding->is_null);
-    if (isNull)
-        return true;
-    else
-        return false;
+    MYSQL_BIND const* pResultBinding = GetResultBinding(nField);
+    return *pResultBinding->is_null;
 }
 
 int wxMysqlPreparedStatementResultSet::LookupField(const wxString& strField)
 {
-    StringToIntMap::iterator SearchIterator = m_FieldLookupMap.find(strField);
+    const auto SearchIterator = m_FieldLookupMap.find(strField);
     if (SearchIterator == m_FieldLookupMap.end())
     {
-        wxString msg(_("Field '") + strField + _("' not found in the resultset"));
+        const wxString msg(_("Field '") + strField + _("' not found in the resultset"));
 #if wxUSE_DATABASE_EXCEPTIONS
-        wxDatabaseException error(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
-        throw error;
+        throw wxDatabaseException(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
 #else
         wxLogError(msg);
         return -1;
 #endif
     }
-    else
-    {
-        return ((*SearchIterator).second + 1); // Add +1 to make the result set 1-based rather than 0-based
-    }
+
+    return SearchIterator->second + 1; // Add +1 to make the result set 1-based rather than 0-based
 }
 
-MYSQL_BIND* wxMysqlPreparedStatementResultSet::GetResultBinding(int nField)
+MYSQL_BIND* wxMysqlPreparedStatementResultSet::GetResultBinding(const int nField)
 {
-    IntToMysqlParameterMap::iterator finder = m_BindingWrappers.find(nField - 1);
-
+    const auto finder = m_BindingWrappers.find(nField - 1);
     if (finder == m_BindingWrappers.end())
     {
-        wxString msg(_("Field '") + wxString::Format(_("%d"), nField) + _("' not found in the resultset"));
+        const wxString msg(_("Field '") + wxString::Format(_("%d"), nField) + _("' not found in the resultset"));
 #if wxUSE_DATABASE_EXCEPTIONS
-        wxDatabaseException error(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
-        throw error;
+        throw wxDatabaseException(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
 #else
         wxLogError(msg);
         return nullptr;
 #endif
     }
-    else
-    {
-        return (*finder).second->GetMysqlBind();
-    }
+
+    return finder->second->GetMysqlBind();
 }
 
 wxResultSetMetaData* wxMysqlPreparedStatementResultSet::GetMetaData()
 {
-    wxResultSetMetaData* pMetaData = new wxMysqlResultSetMetaData(m_pInterface,
-                                                                  m_pInterface->GetMysqlStmtResultMetadata()(
-                                                                      m_pStatement));
+    auto* pMetaData = new wxMysqlResultSetMetaData(m_pInterface, m_pInterface->GetMysqlStmtResultMetadata()
+                                                   (m_pStatement));
     LogMetaDataForCleanup(pMetaData);
     return pMetaData;
 }
@@ -318,12 +292,12 @@ wxResultSetMetaData* wxMysqlPreparedStatementResultSet::GetMetaData()
 void wxMysqlPreparedStatementResultSet::ClearPreviousData()
 {
     // Go through all the bindings and clear the data resetting for the next retrieval
-    IntToMysqlParameterMap::iterator start = m_BindingWrappers.begin();
-    IntToMysqlParameterMap::iterator stop = m_BindingWrappers.end();
+    auto start = m_BindingWrappers.begin();
+    const auto stop = m_BindingWrappers.end();
     while (start != stop)
     {
-        (*start).second->ClearBuffer();
-        start++;
+        start->second->ClearBuffer();
+        ++start;
     }
 }
 

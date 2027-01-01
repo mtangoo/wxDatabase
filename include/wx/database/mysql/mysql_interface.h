@@ -10,8 +10,9 @@ typedef bool my_bool;
 
 typedef void (STDCALL *MysqlServerEndType)();
 typedef MYSQL* (STDCALL *MysqlInitType)(MYSQL*);
-typedef MYSQL* (STDCALL *MysqlRealConnectType)(MYSQL*, const char*, const char*,
-                                               const char*, const char*, unsigned int, const char*, unsigned long);
+typedef MYSQL* (STDCALL *MysqlRealConnectType)(
+    MYSQL*, const char*, const char*, const char*, const char*, unsigned int, const char*, unsigned long);
+typedef int (STDCALL *MysqlSetCharacterSetType)(MYSQL*, const char*);
 typedef int (STDCALL *MysqlRealQueryType)(MYSQL*, const char*, unsigned long);
 typedef const char* (STDCALL *MysqlErrorType)(MYSQL*);
 typedef unsigned int (STDCALL *MysqlErrnoType)(MYSQL*);
@@ -55,6 +56,7 @@ public:
     MysqlServerEndType GetMysqlServerEnd() const { return m_pMysqlServerEnd; }
     MysqlInitType GetMysqlInit() const { return m_pMysqlInit; }
     MysqlRealConnectType GetMysqlRealConnect() const { return m_pMysqlRealConnect; }
+    MysqlSetCharacterSetType GetMysqlSetCharacterSet() const { return m_pMysqlSetCharacterSet; }
     MysqlRealQueryType GetMysqlRealQuery() const { return m_pMysqlRealQuery; }
     MysqlErrorType GetMysqlError() const { return m_pMysqlError; }
     MysqlErrnoType GetMysqlErrno() const { return m_pMysqlErrno; }
@@ -93,6 +95,7 @@ private:
     MysqlServerEndType m_pMysqlServerEnd{};
     MysqlInitType m_pMysqlInit{};
     MysqlRealConnectType m_pMysqlRealConnect{};
+    MysqlSetCharacterSetType m_pMysqlSetCharacterSet{};
     MysqlRealQueryType m_pMysqlRealQuery{};
     MysqlErrorType m_pMysqlError{};
     MysqlErrnoType m_pMysqlErrno{};

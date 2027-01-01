@@ -190,10 +190,14 @@ bool wxPostgresDatabase::Open()
         return false;
     }
 
-    m_pInterface->GetPQsetClientEncoding()(m_pDatabase, "UTF-8");
-    const wxCSConv conv(m_pInterface->GetPQencodingToChar()(
-        m_pInterface->GetPQclientEncoding()(m_pDatabase)));
-    SetEncoding(&conv);
+    if (m_pInterface->GetPQsetClientEncoding()(m_pDatabase, "UTF8") != 0)
+    {
+        Close();
+        SetErrorCode(wxDATABASE_ENCODING_ERROR);
+        SetErrorMessage("Cannot set the PostgreSQL client encoding to UTF-8");
+        ThrowDatabaseException();
+    }
+    SetEncoding(wxFONTENCODING_UTF8);
 
     return true;
 }

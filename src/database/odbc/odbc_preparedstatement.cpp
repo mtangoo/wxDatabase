@@ -92,59 +92,59 @@ void wxOdbcPreparedStatement::AddPreparedStatement(SQLHSTMT sqlStatementHandle)
 }
 
 // get field
-void wxOdbcPreparedStatement::SetParamInt(int nPosition, int nValue)
+void wxOdbcPreparedStatement::SetParamInt(const int nPosition, const int nValue)
 {
     ResetErrorCodes();
 
-    wxOdbcParameter* pParameter = new wxOdbcParameter(nValue);
+    auto* pParameter = new wxOdbcParameter(nValue);
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamDouble(int nPosition, double dblValue)
+void wxOdbcPreparedStatement::SetParamDouble(const int nPosition, const double dblValue)
 {
     ResetErrorCodes();
 
-    wxOdbcParameter* pParameter = new wxOdbcParameter(dblValue);
+    auto* pParameter = new wxOdbcParameter(dblValue);
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamString(int nPosition, const wxString& strValue)
+void wxOdbcPreparedStatement::SetParamString(const int nPosition, const wxString& strValue)
 {
     ResetErrorCodes();
 
-    wxOdbcParameter* pParameter = new wxOdbcParameter(strValue);
+    auto* pParameter = new wxOdbcParameter(strValue, GetEncoding());
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamNull(int nPosition)
+void wxOdbcPreparedStatement::SetParamNull(const int nPosition)
 {
     ResetErrorCodes();
 
-    wxOdbcParameter* pParameter = new wxOdbcParameter();
+    auto* pParameter = new wxOdbcParameter();
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamBlob(int nPosition, const void* pData, long nDataLength)
+void wxOdbcPreparedStatement::SetParamBlob(const int nPosition, const void* pData, const long nDataLength)
 {
     ResetErrorCodes();
 
-    wxOdbcParameter* pParameter = new wxOdbcParameter(pData, nDataLength);
+    auto* pParameter = new wxOdbcParameter(pData, nDataLength);
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamDate(int nPosition, const wxDateTime& dateValue)
+void wxOdbcPreparedStatement::SetParamDate(const int nPosition, const wxDateTime& dateValue)
 {
     ResetErrorCodes();
 
-    wxOdbcParameter* pParameter = new wxOdbcParameter(dateValue);
+    auto* pParameter = new wxOdbcParameter(dateValue);
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamBool(int nPosition, bool bValue)
+void wxOdbcPreparedStatement::SetParamBool(const int nPosition, const bool bValue)
 {
     ResetErrorCodes();
 
-    wxOdbcParameter* pParameter = new wxOdbcParameter(bValue);
+    auto* pParameter = new wxOdbcParameter(bValue);
     SetParam(nPosition, pParameter);
 }
 
@@ -158,7 +158,7 @@ int wxOdbcPreparedStatement::GetParameterCount()
     while (start != stop)
     {
         SQLSMALLINT num = 0;
-        SQLRETURN nRet = m_pInterface->GetSQLNumParams()(*start, &num);
+        const SQLRETURN nRet = m_pInterface->GetSQLNumParams()(*start, &num);
         if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
         {
             InterpretErrorCodes(nRet, *start);
@@ -243,8 +243,9 @@ int wxOdbcPreparedStatement::RunQuery()
         }
 
         // Move to the next query
-        start++;
+        ++start;
     }
+
     return nRows;
 }
 
@@ -253,7 +254,7 @@ wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults()
     return RunQueryWithResults(true);
 }
 
-wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults(bool bLogForCleanup)
+wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults(const bool bLogForCleanup)
 {
     ResetErrorCodes();
     SQLSMALLINT ncol = 0;
@@ -262,29 +263,29 @@ wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults(bool bLogForCl
     {
         BindParameters();
 
-        for (unsigned int i = 0; i < m_Statements.size(); i++)
+        for (const auto& m_Statement : m_Statements)
         {
             SQLRETURN nRet = 0;
-            nRet = m_pInterface->GetSQLFreeStmt()(m_Statements[i], SQL_CLOSE);
+            nRet = m_pInterface->GetSQLFreeStmt()(m_Statement, SQL_CLOSE);
             if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
             {
-                InterpretErrorCodes(nRet, m_Statements[i]);
+                InterpretErrorCodes(nRet, m_Statement);
                 ThrowDatabaseException();
                 return nullptr;
             }
 
-            nRet = m_pInterface->GetSQLExecute()(m_Statements[i]);
+            nRet = m_pInterface->GetSQLExecute()(m_Statement);
             if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
             {
-                InterpretErrorCodes(nRet, m_Statements[i]);
+                InterpretErrorCodes(nRet, m_Statement);
                 ThrowDatabaseException();
                 return nullptr;
             }
 
-            nRet = m_pInterface->GetSQLNumResultCols()(m_Statements[i], &ncol);
+            nRet = m_pInterface->GetSQLNumResultCols()(m_Statement, &ncol);
             if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
             {
-                InterpretErrorCodes(nRet, m_Statements[i]);
+                InterpretErrorCodes(nRet, m_Statement);
                 ThrowDatabaseException();
                 return nullptr;
             }
@@ -292,9 +293,8 @@ wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults(bool bLogForCl
     }
 
     // Work off the assumption that only the last statement will return result
-    wxDatabaseResultSet* pResultSet = new wxOdbcResultSet(m_pInterface, this, m_bOneTimeStatement, static_cast<int>(ncol));
-    if (bLogForCleanup)
-        LogResultSetForCleanup(pResultSet);
+    auto* pResultSet = new wxOdbcResultSet(m_pInterface, this, m_bOneTimeStatement, static_cast<int>(ncol));
+    if (bLogForCleanup) LogResultSetForCleanup(pResultSet);
     return pResultSet;
 }
 
@@ -314,8 +314,8 @@ void wxOdbcPreparedStatement::BindParameters()
             SQLULEN dataSize;
             SQLSMALLINT dataDigits;
             SQLSMALLINT isNullable;
-            SQLRETURN ret = m_pInterface->GetSQLDescribeParam()(m_Statements[nIndex], nPosition, &dataType, &dataSize,
-                                                                &dataDigits, &isNullable);
+            const SQLRETURN ret = m_pInterface->GetSQLDescribeParam()(
+                m_Statements[nIndex], nPosition, &dataType, &dataSize, &dataDigits, &isNullable);
             if (ret != SQL_SUCCESS)
             {
                 dataType = pParameter->GetParameterType();
@@ -323,11 +323,12 @@ void wxOdbcPreparedStatement::BindParameters()
                 dataDigits = pParameter->GetDecimalDigits();
             }
 
-            SQLRETURN nRet = m_pInterface->GetSQLBindParameter()(m_Statements[nIndex], nPosition, SQL_PARAM_INPUT,
-                                                                 pParameter->GetValueType(), dataType, dataSize,
-                                                                 dataDigits, pParameter->GetDataPtr(),
-                                                                 pParameter->GetDataLength(),
-                                                                 pParameter->GetParameterLengthPtr());
+            const SQLRETURN nRet = m_pInterface->GetSQLBindParameter()(
+                m_Statements[nIndex], nPosition, SQL_PARAM_INPUT,
+                pParameter->GetValueType(), dataType, dataSize,
+                dataDigits, pParameter->GetDataPtr(),
+                pParameter->GetDataLength(),
+                pParameter->GetParameterLengthPtr());
 
             if (nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO)
             {
@@ -347,7 +348,7 @@ int wxOdbcPreparedStatement::FindStatementAndAdjustPositionIndex(int* pPosition)
 
     // Go through all the elements in the vector
     // Get the number of parameters in each statement
-    // Adjust the nPosition for the the broken up statements
+    // Adjust the nPosition for the broken up statements
     for (unsigned int i = 0; i < m_Statements.size(); i++)
     {
         SQLSMALLINT num = 0;
@@ -359,7 +360,7 @@ int wxOdbcPreparedStatement::FindStatementAndAdjustPositionIndex(int* pPosition)
             return -1;
         }
 
-        int nParametersInThisStatement = static_cast<int>(num);
+        const int nParametersInThisStatement = static_cast<int>(num);
         if (*pPosition > nParametersInThisStatement)
         {
             *pPosition -= nParametersInThisStatement;
@@ -371,6 +372,7 @@ int wxOdbcPreparedStatement::FindStatementAndAdjustPositionIndex(int* pPosition)
             return i;
         }
     }
+
     return -1;
 }
 
@@ -393,26 +395,23 @@ void wxOdbcPreparedStatement::InterpretErrorCodes(long WXUNUSED(nCode), SQLHSTMT
 {
     wxLogDebug(_("OdbcPreparedStatement::InterpretErrorCodes()\n"));
 
-    //if ((nCode != SQL_SUCCESS) ) // && (nCode != SQL_SUCCESS_WITH_INFO))
-    {
-        SQLINTEGER iNativeCode;
-        SQLCHAR strState[ERR_STATE_LEN];
-        SQLCHAR strBuffer[ERR_BUFFER_LEN];
-        SQLSMALLINT iMsgLen;
+    SQLINTEGER iNativeCode;
+    SQLCHAR strState[ERR_STATE_LEN];
+    SQLCHAR strBuffer[ERR_BUFFER_LEN];
+    SQLSMALLINT iMsgLen;
 
-        memset(strState, 0, ERR_STATE_LEN * sizeof(SQLCHAR));
-        memset(strBuffer, 0, ERR_BUFFER_LEN * sizeof(SQLCHAR));
+    memset(strState, 0, ERR_STATE_LEN * sizeof(SQLCHAR));
+    memset(strBuffer, 0, ERR_BUFFER_LEN * sizeof(SQLCHAR));
 
-        if (stmth_ptr)
-            m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_STMT, stmth_ptr, 1, strState, &iNativeCode,
-                                             strBuffer, ERR_BUFFER_LEN, &iMsgLen);
-        else
-            m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_DBC, m_sqlHDBC, 1, strState, &iNativeCode,
-                                             strBuffer, ERR_BUFFER_LEN, &iMsgLen);
+    if (stmth_ptr)
+        m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_STMT, stmth_ptr, 1, strState, &iNativeCode,
+                                         strBuffer, ERR_BUFFER_LEN, &iMsgLen);
+    else
+        m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_DBC, m_sqlHDBC, 1, strState, &iNativeCode,
+                                         strBuffer, ERR_BUFFER_LEN, &iMsgLen);
 
-        SetErrorCode(static_cast<int>(iNativeCode));
-        SetErrorMessage(ConvertFromUnicodeStream(reinterpret_cast<const char*>(strBuffer))); //AML
-    }
+    SetErrorCode(static_cast<int>(iNativeCode));
+    SetErrorMessage(ConvertFromUnicodeStream(reinterpret_cast<const char*>(strBuffer))); //AML
 }
 
 #endif //wxUSE_DATABASE_ODBC

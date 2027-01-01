@@ -24,42 +24,42 @@ void wxMysqlPreparedStatementWrapper::Close()
 }
 
 // set field
-void wxMysqlPreparedStatementWrapper::SetParam(int nPosition, int nValue)
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const int nValue)
 {
     m_Parameters.SetParam(nPosition, nValue);
 }
 
-void wxMysqlPreparedStatementWrapper::SetParam(int nPosition, double dblValue)
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const double dblValue)
 {
     m_Parameters.SetParam(nPosition, dblValue);
 }
 
-void wxMysqlPreparedStatementWrapper::SetParam(int nPosition, const wxString& strValue)
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const wxString& strValue)
 {
     m_Parameters.SetParam(nPosition, strValue);
 }
 
-void wxMysqlPreparedStatementWrapper::SetParam(int nPosition)
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition)
 {
     m_Parameters.SetParam(nPosition);
 }
 
-void wxMysqlPreparedStatementWrapper::SetParam(int nPosition, const void* pData, long nDataLength)
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const void* pData, const long nDataLength)
 {
     m_Parameters.SetParam(nPosition, pData, nDataLength);
 }
 
-void wxMysqlPreparedStatementWrapper::SetParam(int nPosition, const wxDateTime& dateValue)
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const wxDateTime& dateValue)
 {
     m_Parameters.SetParam(nPosition, dateValue);
 }
 
-void wxMysqlPreparedStatementWrapper::SetParam(int nPosition, bool bValue)
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const bool bValue)
 {
     m_Parameters.SetParam(nPosition, bValue);
 }
 
-int wxMysqlPreparedStatementWrapper::GetParameterCount()
+int wxMysqlPreparedStatementWrapper::GetParameterCount() const
 {
     return m_pInterface->GetMysqlStmtParamCount()(m_pStatement);
 }
@@ -77,18 +77,17 @@ int wxMysqlPreparedStatementWrapper::RunQuery()
         ThrowDatabaseException();
         return wxDATABASE_QUERY_RESULT_ERROR;
     }
-    else
+
+    const int nReturn = m_pInterface->GetMysqlStmtExecute()(m_pStatement);
+    if (nReturn != 0)
     {
-        int nReturn = m_pInterface->GetMysqlStmtExecute()(m_pStatement);
-        if (nReturn != 0)
-        {
-            SetErrorCode(wxMysqlDatabase::TranslateErrorCode(m_pInterface->GetMysqlStmtErrno()(m_pStatement)));
-            SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
-            wxDELETEA(pBoundParameters);
-            ThrowDatabaseException();
-            return wxDATABASE_QUERY_RESULT_ERROR;
-        }
+        SetErrorCode(wxMysqlDatabase::TranslateErrorCode(m_pInterface->GetMysqlStmtErrno()(m_pStatement)));
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
+        wxDELETEA(pBoundParameters);
+        ThrowDatabaseException();
+        return wxDATABASE_QUERY_RESULT_ERROR;
     }
+
     wxDELETEA(pBoundParameters);
 
     return m_pInterface->GetMysqlStmtAffectedRows()(m_pStatement);

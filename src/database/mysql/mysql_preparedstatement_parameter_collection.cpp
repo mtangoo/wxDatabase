@@ -2,10 +2,6 @@
 
 #if wxUSE_DATABASE_MYSQL
 
-wxMysqlPreparedStatementParameterCollection::wxMysqlPreparedStatementParameterCollection()
-{
-}
-
 wxMysqlPreparedStatementParameterCollection::~wxMysqlPreparedStatementParameterCollection()
 {
     auto start = m_Parameters.begin();
@@ -13,7 +9,7 @@ wxMysqlPreparedStatementParameterCollection::~wxMysqlPreparedStatementParameterC
 
     while (start != stop)
     {
-        if ((*start) != nullptr)
+        if (*start != nullptr)
         {
             auto* pParameter = *start;
             wxDELETE(pParameter);
@@ -23,15 +19,14 @@ wxMysqlPreparedStatementParameterCollection::~wxMysqlPreparedStatementParameterC
     }
 }
 
-int wxMysqlPreparedStatementParameterCollection::GetSize()
+int wxMysqlPreparedStatementParameterCollection::GetSize() const
 {
     return m_Parameters.size();
 }
 
-MYSQL_BIND* wxMysqlPreparedStatementParameterCollection::GetMysqlParameterBindings()
+MYSQL_BIND* wxMysqlPreparedStatementParameterCollection::GetMysqlParameterBindings() const
 {
     auto* pBindings = new MYSQL_BIND[m_Parameters.size()];
-
     memset(pBindings, 0, sizeof(MYSQL_BIND) * m_Parameters.size());
 
     for (unsigned int i = 0; i < m_Parameters.size(); i++)
@@ -45,76 +40,64 @@ MYSQL_BIND* wxMysqlPreparedStatementParameterCollection::GetMysqlParameterBindin
     return pBindings;
 }
 
-void wxMysqlPreparedStatementParameterCollection::SetParam(int nPosition, int nValue)
+void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, const int nValue)
 {
-    //MysqlParameter Parameter(nValue);
-    //SetParam(nPosition, Parameter);
-    wxMysqlParameter* pParameter = new wxMysqlParameter(nValue);
+    auto* pParameter = new wxMysqlParameter(nValue);
     pParameter->SetEncoding(GetEncoding());
     SetParam(nPosition, pParameter);
 }
 
-void wxMysqlPreparedStatementParameterCollection::SetParam(int nPosition, double dblValue)
+void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, const double dblValue)
 {
-    //MysqlParameter Parameter(dblValue);
-    //SetParam(nPosition, Parameter);
-    wxMysqlParameter* pParameter = new wxMysqlParameter(dblValue);
+    auto* pParameter = new wxMysqlParameter(dblValue);
     pParameter->SetEncoding(GetEncoding());
     SetParam(nPosition, pParameter);
 }
 
-void wxMysqlPreparedStatementParameterCollection::SetParam(int nPosition, const wxString& strValue)
+void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, const wxString& strValue)
 {
-    //MysqlParameter Parameter(strValue);
-    //SetParam(nPosition, Parameter);
-    wxMysqlParameter* pParameter = new wxMysqlParameter(strValue);
+    auto* pParameter = new wxMysqlParameter(strValue);
     pParameter->SetEncoding(GetEncoding());
     SetParam(nPosition, pParameter);
 }
 
-void wxMysqlPreparedStatementParameterCollection::SetParam(int nPosition)
+void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition)
 {
-    //MysqlParameter Parameter;
-    //SetParam(nPosition, Parameter);
-    wxMysqlParameter* pParameter = new wxMysqlParameter();
+    auto* pParameter = new wxMysqlParameter();
     pParameter->SetEncoding(GetEncoding());
     SetParam(nPosition, pParameter);
 }
 
-void wxMysqlPreparedStatementParameterCollection::SetParam(int nPosition, const void* pData, long nDataLength)
+void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, const void* pData,
+                                                           const long nDataLength)
 {
-    //MysqlParameter Parameter(pData, nDataLength);
-    //SetParam(nPosition, Parameter);
-    wxMysqlParameter* pParameter = new wxMysqlParameter(pData, nDataLength);
+    auto* pParameter = new wxMysqlParameter(pData, nDataLength);
     pParameter->SetEncoding(GetEncoding());
     SetParam(nPosition, pParameter);
 }
 
-void wxMysqlPreparedStatementParameterCollection::SetParam(int nPosition, const wxDateTime& dateValue)
+void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, const wxDateTime& dateValue)
 {
-    //MysqlParameter Parameter(dateValue);
-    //SetParam(nPosition, Parameter);
-    wxMysqlParameter* pParameter = new wxMysqlParameter(dateValue);
+    auto* pParameter = new wxMysqlParameter(dateValue);
     pParameter->SetEncoding(GetEncoding());
     SetParam(nPosition, pParameter);
 }
 
-void wxMysqlPreparedStatementParameterCollection::SetParam(int nPosition, bool bValue)
+void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, const bool bValue)
 {
-    //MysqlParameter Parameter(bValue);
-    //SetParam(nPosition, Parameter);
-    wxMysqlParameter* pParameter = new wxMysqlParameter(bValue);
+    auto* pParameter = new wxMysqlParameter(bValue);
     pParameter->SetEncoding(GetEncoding());
     SetParam(nPosition, pParameter);
 }
 
-void wxMysqlPreparedStatementParameterCollection::SetParam(int nPosition, wxMysqlParameter* pParameter)
+void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, wxMysqlParameter* pParameter)
 {
     if (nPosition <= 0)
     {
         delete pParameter;
         return;
     }
+
     const auto position = static_cast<size_t>(nPosition);
     while (m_Parameters.size() < position)
         m_Parameters.push_back(nullptr);

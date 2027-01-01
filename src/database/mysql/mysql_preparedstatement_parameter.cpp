@@ -16,20 +16,20 @@ wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND*
     SetString(strValue);
 }
 
-wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, int nValue)
+wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, const int nValue)
 {
     m_pBind = pBind;
     SetInt(nValue);
 }
 
-wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, double dblValue)
+wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, const double dblValue)
 {
     m_pBind = pBind;
     SetDouble(dblValue);
 }
 
 wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, const void* pData,
-                                                                     long nDataLength)
+                                                                     const long nDataLength)
 {
     m_pBind = pBind;
     SetBlob(pData, nDataLength);
@@ -41,13 +41,13 @@ wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND*
     SetDate(dateValue);
 }
 
-wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, bool bValue)
+wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, const bool bValue)
 {
     m_pBind = pBind;
     SetBool(bValue);
 }
 
-wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, MYSQL_FIELD* pField)
+wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND* pBind, const MYSQL_FIELD* pField)
 {
     m_pBind = pBind;
     m_pBind->is_null = &m_bIsNull;
@@ -60,7 +60,7 @@ wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND*
     if (m_pBind->buffer_length < sizeof(MYSQL_TIME))
         m_pBind->buffer_length = sizeof(MYSQL_TIME);
     void* pBuffer = m_Data.bufferValue.GetWriteBuf(m_pBind->buffer_length);
-    if (pBuffer == 0)
+    if (pBuffer == nullptr)
     {
         SetErrorCode(wxMysqlDatabase::TranslateErrorCode(0));
         SetErrorMessage(_("Error allocating buffer"));
@@ -73,12 +73,7 @@ wxMysqlPreparedStatementParameter::wxMysqlPreparedStatementParameter(MYSQL_BIND*
     m_pBind->length = &m_Data.nBufferLength;
 }
 
-// dtor
-wxMysqlPreparedStatementParameter::~wxMysqlPreparedStatementParameter()
-{
-}
-
-void wxMysqlPreparedStatementParameter::ClearBuffer()
+void wxMysqlPreparedStatementParameter::ClearBuffer() const
 {
     if (m_pBind && m_pBind->buffer && (m_pBind->buffer_length > 0))
     {
@@ -86,14 +81,14 @@ void wxMysqlPreparedStatementParameter::ClearBuffer()
     }
 }
 
-void wxMysqlPreparedStatementParameter::SetInt(int nValue)
+void wxMysqlPreparedStatementParameter::SetInt(const int nValue)
 {
     m_Data.nValue = nValue;
     m_pBind->buffer_type = MYSQL_TYPE_LONG;
     m_pBind->buffer = &m_Data.nValue;
 }
 
-void wxMysqlPreparedStatementParameter::SetDouble(double dblValue)
+void wxMysqlPreparedStatementParameter::SetDouble(const double dblValue)
 {
     m_Data.dblValue = dblValue;
     m_pBind->buffer_type = MYSQL_TYPE_DOUBLE;
@@ -107,18 +102,18 @@ void wxMysqlPreparedStatementParameter::SetString(const wxString& strValue)
     m_pBind->buffer_type = MYSQL_TYPE_STRING;
     m_Data.charBufferValue = ConvertToUnicodeStream(m_Data.strValue);
     m_pBind->buffer = m_Data.charBufferValue.data();
-    m_Data.nBufferLength = GetEncodedStreamLength(m_Data.strValue);
+    m_Data.nBufferLength = m_Data.charBufferValue.length();
     m_pBind->length = &(m_Data.nBufferLength);
     m_pBind->buffer_length = m_Data.nBufferLength;
 }
 
 void wxMysqlPreparedStatementParameter::SetNull()
 {
-    m_bIsNull = 1;
+    m_bIsNull = true;
     m_pBind->is_null = &m_bIsNull;
 }
 
-void wxMysqlPreparedStatementParameter::SetBlob(const void* pData, long nDataLength)
+void wxMysqlPreparedStatementParameter::SetBlob(const void* pData, const long nDataLength)
 {
     void* pBuffer = m_Data.bufferValue.GetWriteBuf(nDataLength);
     memcpy(pBuffer, pData, nDataLength);

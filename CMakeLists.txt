@@ -368,6 +368,15 @@ if(ENABLE_ORACLE)
     target_link_libraries(${LIB_OUTPUT_NAME} ${CMAKE_DL_LIBS})
 endif()
 
+option(WXDATABASE_BUILD_TESTS "Build wxDatabase regression tests" OFF)
+if(WXDATABASE_BUILD_TESTS)
+    enable_testing()
+    add_executable(wxDatabaseStringTests tests/string_converter.cpp)
+    target_compile_features(wxDatabaseStringTests PRIVATE cxx_std_14)
+    target_link_libraries(wxDatabaseStringTests ${LIB_OUTPUT_NAME} ${wxWidgets_LIBRARIES})
+    add_test(NAME string_converter COMMAND wxDatabaseStringTests)
+endif()
+
 if(BUILD_SAMPLE) #build Samples
 	set(SAMPLE_CONF_FILENAME wxDatabaseApp.conf)
 	set(SAMPLE_CONF_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/samples/${SAMPLE_CONF_FILENAME})

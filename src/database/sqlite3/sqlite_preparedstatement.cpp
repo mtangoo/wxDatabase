@@ -104,8 +104,15 @@ void wxSqlitePreparedStatement::SetParamString(int nPosition, const wxString& st
     if (nIndex > -1)
     {
         sqlite3_reset(m_Statements[nIndex]);
-        const wxCharBuffer valueBuffer = ConvertToUnicodeStream(strValue);
-        const int nReturn = sqlite3_bind_text(m_Statements[nIndex], nPosition, valueBuffer, -1, SQLITE_TRANSIENT);
+        const wxCharBuffer valueBuffer = ConvertToUnicodeStream(strValue, "UTF-8");
+        if (valueBuffer.length() > INT_MAX)
+        {
+            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(SQLITE_TOOBIG));
+            SetErrorMessage("SQLite text parameter exceeds the maximum length");
+            ThrowDatabaseException();
+        }
+        const int nReturn = sqlite3_bind_text(m_Statements[nIndex], nPosition, valueBuffer,
+                                             static_cast<int>(valueBuffer.length()), SQLITE_TRANSIENT);
         if (nReturn != SQLITE_OK)
         {
             SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));

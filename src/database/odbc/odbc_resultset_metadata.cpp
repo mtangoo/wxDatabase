@@ -9,7 +9,7 @@ wxOdbcResultSetMetaData::wxOdbcResultSetMetaData(wxOdbcInterface* pInterface, SQ
     m_pOdbcStatement = sqlOdbcStatement;
 }
 
-int wxOdbcResultSetMetaData::GetColumnType(int i)
+int wxOdbcResultSetMetaData::GetColumnType(const int i)
 {
     int returnType = COLUMN_UNKNOWN;
 
@@ -20,11 +20,11 @@ int wxOdbcResultSetMetaData::GetColumnType(int i)
     SQLSMALLINT col_decimal_digits;
     SQLSMALLINT col_nullable;
 
-    memset(col_name, 0, 8192);
+    memset(col_name, 0, sizeof(col_name));
 
-    SQLRETURN nRet = m_pInterface->GetSQLDescribeCol()(m_pOdbcStatement, i, col_name,
-                                                       8192, &col_name_length, &col_data_type, &col_size,
-                                                       &col_decimal_digits, &col_nullable);
+    const SQLRETURN nRet = m_pInterface->GetSQLDescribeCol()(
+        m_pOdbcStatement, i, col_name, sizeof(col_name), &col_name_length,
+        &col_data_type, &col_size, &col_decimal_digits, &col_nullable);
 
     if (nRet != SQL_SUCCESS)
         return returnType;
@@ -71,9 +71,9 @@ int wxOdbcResultSetMetaData::GetColumnType(int i)
     return returnType;
 }
 
-int wxOdbcResultSetMetaData::GetColumnSize(int i)
+int wxOdbcResultSetMetaData::GetColumnSize(const int i)
 {
-    int returnSize = -1;
+    constexpr int returnSize = -1;
 
     SQLCHAR col_name[8192];
     SQLSMALLINT col_name_length;
@@ -82,11 +82,11 @@ int wxOdbcResultSetMetaData::GetColumnSize(int i)
     SQLSMALLINT col_decimal_digits;
     SQLSMALLINT col_nullable;
 
-    memset(col_name, 0, 8192);
+    memset(col_name, 0, sizeof(col_name));
 
-    SQLRETURN nRet = m_pInterface->GetSQLDescribeCol()(m_pOdbcStatement, i, col_name,
-                                                       8192, &col_name_length, &col_data_type, &col_size,
-                                                       &col_decimal_digits, &col_nullable);
+    const SQLRETURN nRet = m_pInterface->GetSQLDescribeCol()(
+        m_pOdbcStatement, i, col_name, sizeof(col_name), &col_name_length,
+        &col_data_type, &col_size, &col_decimal_digits, &col_nullable);
 
     if (nRet == SQL_SUCCESS)
         return col_size;
@@ -105,15 +105,17 @@ wxString wxOdbcResultSetMetaData::GetColumnName(int i)
     SQLSMALLINT col_decimal_digits;
     SQLSMALLINT col_nullable;
 
-    memset(col_name, 0, 8192);
+    memset(col_name, 0, sizeof(col_name));
 
-    SQLRETURN nRet = m_pInterface->GetSQLDescribeCol()(m_pOdbcStatement, i, col_name,
-                                                       8192, &col_name_length, &col_data_type, &col_size,
-                                                       &col_decimal_digits, &col_nullable);
+    const SQLRETURN nRet = m_pInterface->GetSQLDescribeCol()(
+        m_pOdbcStatement, i, col_name, sizeof(col_name), &col_name_length,
+        &col_data_type, &col_size, &col_decimal_digits, &col_nullable);
 
     if (nRet == SQL_SUCCESS)
     {
-        columnName = ConvertFromUnicodeStream(reinterpret_cast<const char*>(col_name));
+        if (col_name_length >= 0 && static_cast<size_t>(col_name_length) < sizeof(col_name))
+            columnName = ConvertFromUnicodeStream(reinterpret_cast<const char*>(col_name),
+                                                  static_cast<size_t>(col_name_length));
     }
 
     return columnName;

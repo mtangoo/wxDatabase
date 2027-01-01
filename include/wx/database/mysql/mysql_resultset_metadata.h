@@ -16,7 +16,7 @@ public:
     int GetColumnCount() override;
 
 private:
-    MYSQL_FIELD* GetColumn(int nField);
+    MYSQL_FIELD* GetColumn(int nField) const;
 
     wxMysqlDynamicInterface* m_pInterface;
     MYSQL_RES* m_pMetaData;

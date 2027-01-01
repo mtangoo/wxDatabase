@@ -6,7 +6,7 @@ class wxOdbcParameter : public wxDatabaseStringConverter
 public:
     // ctor
     wxOdbcParameter();
-    explicit wxOdbcParameter(const wxString& strValue);
+    explicit wxOdbcParameter(const wxString& strValue, const wxCSConv* encoding = nullptr);
     explicit wxOdbcParameter(int nValue);
     explicit wxOdbcParameter(double dblValue);
     explicit wxOdbcParameter(bool bValue);
@@ -27,29 +27,29 @@ public:
         PARAM_NULL
     };
 
-    long GetDataLength();
+    long GetDataLength() const;
     long* GetDataLengthPointer();
 
     void* GetDataPtr();
-    SQLSMALLINT GetValueType();
-    SQLSMALLINT GetParameterType();
-    SQLSMALLINT GetDecimalDigits();
-    SQLUINTEGER GetColumnSize();
+    SQLSMALLINT GetValueType() const;
+    SQLSMALLINT GetParameterType() const;
+    SQLSMALLINT GetDecimalDigits() const;
+    SQLUINTEGER GetColumnSize() const;
 
     SQLLEN* GetParameterLengthPtr(); // ???
 
-    bool IsBinary();
+    bool IsBinary() const;
 
 private:
     int m_nParameterType;
 
     // A union would probably be better here
-    TIMESTAMP_STRUCT m_DateValue;
+    TIMESTAMP_STRUCT m_DateValue{};
     wxString m_strValue;
-    long m_nValue;
-    double m_dblValue;
+    long m_nValue{};
+    double m_dblValue{};
     wxString m_strDateValue;
-    bool m_bValue;
+    bool m_bValue{};
     wxMemoryBuffer m_BufferValue;
     wxCharBuffer m_CharBufferValue;
     long m_nBufferLength;

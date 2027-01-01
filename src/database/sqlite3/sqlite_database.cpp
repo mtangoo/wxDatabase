@@ -9,7 +9,7 @@
 wxSqliteDatabase::wxSqliteDatabase()
     : wxDatabase()
 {
-    m_pDatabase = nullptr; //&m_Database; //new sqlite3;
+    m_pDatabase = nullptr;
     const wxCSConv conv(_("UTF-8"));
     SetEncoding(&conv);
 }
@@ -17,7 +17,7 @@ wxSqliteDatabase::wxSqliteDatabase()
 wxSqliteDatabase::wxSqliteDatabase(const wxString& strDatabase, bool mustExist /*= false*/)
     : wxDatabase()
 {
-    m_pDatabase = nullptr; //new sqlite3;
+    m_pDatabase = nullptr;
     const wxCSConv conv(_("UTF-8"));
     SetEncoding(&conv);
     Open(strDatabase, mustExist);
@@ -26,31 +26,27 @@ wxSqliteDatabase::wxSqliteDatabase(const wxString& strDatabase, bool mustExist /
 // dtor()
 wxSqliteDatabase::~wxSqliteDatabase()
 {
-    //wxPrintf(_("~wxSqliteDatabase()\n"));
     Close();
-    //wxDELETE(m_pDatabase);
 }
 
 // open database
 bool wxSqliteDatabase::Open(const wxString& strDatabase, const bool mustExist)
 {
     if (strDatabase != _(":memory:") && // :memory: is a special SQLite in-memory database
-        mustExist && !(wxFileName::FileExists(strDatabase)))
+        mustExist && !wxFileName::FileExists(strDatabase))
     {
         SetErrorCode(wxDATABASE_ERROR);
         SetErrorMessage(_("The specified database file '") + strDatabase + _("' does not exist."));
         ThrowDatabaseException();
         return false;
     }
+
     return Open(strDatabase);
 }
 
 bool wxSqliteDatabase::Open(const wxString& strDatabase)
 {
     ResetErrorCodes();
-
-    //if (m_pDatabase == nullptr)
-    //  m_pDatabase = new sqlite3;
 
     const wxCharBuffer databaseNameBuffer = ConvertToUnicodeStream(strDatabase);
     const int nReturn = sqlite3_open(databaseNameBuffer, &m_pDatabase);
@@ -61,6 +57,7 @@ bool wxSqliteDatabase::Open(const wxString& strDatabase)
         ThrowDatabaseException();
         return false;
     }
+
     return true;
 }
 
@@ -150,8 +147,9 @@ int wxSqliteDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
             return wxDATABASE_QUERY_RESULT_ERROR;
         }
 
-        start++;
+        ++start;
     }
+
     return (sqlite3_changes(m_pDatabase));
 }
 
@@ -192,8 +190,7 @@ wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQu
         auto* pStatement = static_cast<wxSqlitePreparedStatement*>(PrepareStatement(
             QueryArray[QueryArray.size() - 1], false));
         auto* pResultSet = new wxSqliteResultSet(pStatement, true);
-        if (pResultSet)
-            pResultSet->SetEncoding(GetEncoding());
+        if (pResultSet) pResultSet->SetEncoding(GetEncoding());
 
         LogResultSetForCleanup(pResultSet);
         return pResultSet;
@@ -237,13 +234,12 @@ wxPreparedStatement* wxSqliteDatabase::PrepareStatement(const wxString& strQuery
                 ThrowDatabaseException();
                 return nullptr;
             }
-            if (pStatement)
-                pReturnStatement->AddPreparedStatement(pStatement);
+
+            if (pStatement) pReturnStatement->AddPreparedStatement(pStatement);
             sql = szTail;
         }
 
-        if (bLogForCleanup)
-            LogStatementForCleanup(pReturnStatement);
+        if (bLogForCleanup) LogStatementForCleanup(pReturnStatement);
         return pReturnStatement;
     }
 
@@ -269,16 +265,8 @@ bool wxSqliteDatabase::TableExists(const wxString& table)
         {
             pStatement->SetParamString(1, table);
             pResult = pStatement->ExecuteQuery();
-            if (pResult)
-            {
-                if (pResult->Next())
-                {
-                    if (pResult->GetResultInt(1) != 0)
-                    {
-                        bReturn = true;
-                    }
-                }
-            }
+            if (pResult && pResult->Next() && pResult->GetResultInt(1) != 0)
+                bReturn = true;
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
@@ -319,8 +307,7 @@ bool wxSqliteDatabase::ViewExists(const wxString& view)
 {
     // Initialize variables
     bool bReturn = false;
-    // Keep these variables outside of scope so that we can clean them up
-    //  in case of an error
+    // Keep these variables outside of scope so that we can clean them up in case of an error
     wxPreparedStatement* pStatement = nullptr;
     wxDatabaseResultSet* pResult = nullptr;
 
@@ -328,22 +315,14 @@ bool wxSqliteDatabase::ViewExists(const wxString& view)
     try
     {
 #endif
-        wxString query = _("SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name=?;");
+        const wxString query = _("SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name=?;");
         pStatement = PrepareStatement(query);
         if (pStatement)
         {
             pStatement->SetParamString(1, view);
             pResult = pStatement->ExecuteQuery();
-            if (pResult)
-            {
-                if (pResult->Next())
-                {
-                    if (pResult->GetResultInt(1) != 0)
-                    {
-                        bReturn = true;
-                    }
-                }
-            }
+            if (pResult && pResult->Next() && pResult->GetResultInt(1) != 0)
+                bReturn = true;
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
@@ -389,7 +368,7 @@ wxArrayString wxSqliteDatabase::GetTables()
     try
     {
 #endif
-        wxString query = _("SELECT name FROM sqlite_master WHERE type='table';");
+        const wxString query = _("SELECT name FROM sqlite_master WHERE type='table';");
         pResult = ExecuteQuery(query);
 
         while (pResult->Next())
@@ -462,8 +441,7 @@ wxArrayString wxSqliteDatabase::GetColumns(const wxString& table)
 {
     wxArrayString returnArray;
 
-    // Keep these variables outside of scope so that we can clean them up
-    //  in case of an error
+    // Keep these variables outside of scope so that we can clean them up in case of an error
     wxDatabaseResultSet* pResult = nullptr;
     wxResultSetMetaData* pMetaData = nullptr;
 
@@ -523,8 +501,7 @@ wxArrayString wxSqliteDatabase::GetPKColumns(const wxString& table)
 {
     wxArrayString returnArray;
 
-    // Keep these variables outside of scope so that we can clean them up
-    //  in case of an error
+    // Keep these variables outside of scope so that we can clean them up in case of an error
     wxDatabaseResultSet* pResult = nullptr;
     wxResultSetMetaData* pMetaData = nullptr;
 
@@ -579,7 +556,7 @@ wxArrayString wxSqliteDatabase::GetPKColumns(const wxString& table)
 }
 
 
-int wxSqliteDatabase::TranslateErrorCode(int nCode)
+int wxSqliteDatabase::TranslateErrorCode(const int nCode)
 {
     // Ultimately, this will probably be a map of SQLite database error code values to wxDatabase values
     // For now though, we'll just return error

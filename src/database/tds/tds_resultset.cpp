@@ -2,9 +2,7 @@
 
 #if wxUSE_DATABASE_TDS
 
-#include <cstring>
-
-template<typename T>
+template <typename T>
 static T ReadTdsValue(const TDSCOLUMN* column)
 {
     T value{};
@@ -201,11 +199,8 @@ bool wxTdsResultSet::PopulateFieldMap()
     for (int i = 0; i < m_pResultInfo->num_cols; i++)
     {
         TDSCOLUMN const* curcol = m_pResultInfo->columns[i];
-        auto* pCharBuffer = new char[(curcol->column_name->dstr_size) + 1];
-        memset(pCharBuffer, 0, (curcol->column_name->dstr_size) + 1);
-        strncpy(pCharBuffer, curcol->column_name->dstr_s, curcol->column_name->dstr_size);
-        wxString colName = ConvertFromUnicodeStream(pCharBuffer);
-        wxDELETEA(pCharBuffer);
+        const auto* name = curcol->column_name;
+        const wxString colName = ConvertFromUnicodeStream(name->dstr_s, static_cast<size_t>(name->dstr_size));
         m_FieldLookupMap[colName] = i;
     }
 
@@ -221,10 +216,10 @@ int wxTdsResultSet::GetResultInt(const int nField)
 
 wxString wxTdsResultSet::GetResultString(const int nField)
 {
-    TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField - 1];
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
     if (curcol->column_cur_size <= 0 || !curcol->column_data) return {};
-    return wxString::FromUTF8(reinterpret_cast<const char*>(curcol->column_data),
-                              static_cast<size_t>(curcol->column_cur_size));
+    return ConvertFromUnicodeStream(reinterpret_cast<const char*>(curcol->column_data),
+                                    static_cast<size_t>(curcol->column_cur_size));
 }
 
 long wxTdsResultSet::GetResultLong(const int nField)
@@ -251,7 +246,7 @@ bool wxTdsResultSet::GetResultBool(const int nField)
 wxDateTime wxTdsResultSet::GetResultDate(const int nField)
 {
     // Don't use nField-1 here since GetResultString will take care of that
-    TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField - 1];
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
     if (!curcol->column_data || curcol->column_cur_size != sizeof(TDS_DATETIME) ||
         tds_get_conversion_type(curcol->column_type, curcol->column_cur_size) != SYBDATETIME)
         return wxInvalidDateTime;
@@ -280,9 +275,9 @@ double wxTdsResultSet::GetResultDouble(const int nField)
     }
 }
 
-void* wxTdsResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
+void* wxTdsResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
 {
-    TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField - 1];
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
     if (curcol->column_cur_size < 0 || !curcol->column_data || !wxTdsIsBlobType(curcol->column_type))
         return nullptr;
 

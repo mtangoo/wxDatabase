@@ -44,7 +44,7 @@ private:
     void RetrieveFieldData(int nField);
     void InterpretErrorCodes(long nCode, SQLHSTMT stmth_ptr = nullptr);
     int LookupField(const wxString& strField) override;
-    bool IsBlob(int nField);
+    bool IsBlob(int nField) const;
 
     wxOdbcPreparedStatement* m_pStatement;
     SQLHSTMT m_pOdbcStatement;
@@ -57,7 +57,7 @@ private:
     IntegerSet m_NullValues;
 
     bool m_bManageStatement;
-    SQLHSTMT m_pHStmt;
+    SQLHSTMT m_pHStmt{};
     wxOdbcInterface* m_pInterface;
 
     BlobMap m_BlobMap;

@@ -24,7 +24,7 @@ public:
     void SetParam(int nPosition, const void* pData, long nDataLength);
     void SetParam(int nPosition, const wxDateTime& dateValue);
     void SetParam(int nPosition, bool bValue);
-    int GetParameterCount();
+    int GetParameterCount() const;
 
     int RunQuery();
     wxDatabaseResultSet* RunQueryWithResults();

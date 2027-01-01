@@ -4,11 +4,11 @@
 #include <wx/dynlib.h>
 
 typedef ConnStatusType (*PQstatusType)(const PGconn*);
-typedef PGconn* (*PQsetdbLoginType)(const char*, const char*,
-                                    const char*, const char*, const char*, const char*, const char*);
+typedef PGconn* (*PQsetdbLoginType)(
+    const char*, const char*, const char*, const char*, const char*, const char*, const char*);
 typedef char* (*PQerrorMessageType)(const PGconn*);
 typedef int (*PQclientEncodingType)(const PGconn*);
-typedef int (*PQsetClientEncodingType)(const PGconn*, const char*);
+typedef int (*PQsetClientEncodingType)(PGconn*, const char*);
 typedef const char* (*PQencodingToCharType)(int);
 typedef void (*PQfinishType)(const PGconn*);
 typedef PGresult* (*PQexecType)(const PGconn*, const char*);
@@ -24,7 +24,7 @@ typedef int (*PQbinaryTuplesType)(const PGresult*);
 typedef char* (*PQfnameType)(const PGresult*, int);
 typedef int (*PQgetisnullType)(const PGresult*, int, int);
 typedef char* (*PQgetvalueType)(const PGresult*, int, int);
-typedef int (*PQgetlengthType)(const PGconn*);
+typedef int (*PQgetlengthType)(const PGresult*, int, int);
 typedef unsigned char* (*PQunescapeByteaType)(const unsigned char*, size_t*);
 typedef void (*PQfreememType)(void*);
 typedef Oid (*PQftypeType)(const PGresult*, int);

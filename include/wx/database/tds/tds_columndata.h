@@ -13,8 +13,8 @@ public:
 
 private:
     static int GetColumnType(const TDSCOLUMN* pColumn);
-    static int GetColumnSize(TDSCOLUMN* pColumn);
-    static wxString GetColumnName(TDSCOLUMN* pColumn);
+    static int GetColumnSize(const TDSCOLUMN* pColumn);
+    static wxString GetColumnName(const TDSCOLUMN* pColumn);
 
     int m_nColumnType;
     int m_nColumnSize;

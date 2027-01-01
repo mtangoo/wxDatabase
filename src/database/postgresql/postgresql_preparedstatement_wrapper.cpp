@@ -53,6 +53,7 @@ int wxPostgresPreparedStatementWrapper::GetParameterCount()
     int nParameterCount = 0;
     bool bInStringLiteral = false;
     const size_t len = m_strSQL.length();
+
     for (size_t i = 0; i < len; i++)
     {
         const wxChar character = m_strSQL[i];
@@ -66,6 +67,7 @@ int wxPostgresPreparedStatementWrapper::GetParameterCount()
             nParameterCount++;
         }
     }
+
     return nParameterCount;
 }
 

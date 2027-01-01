@@ -245,17 +245,10 @@ int wxPostgresPreparedStatement::FindStatementAndAdjustPositionIndex(int* pPosit
 wxString wxPostgresPreparedStatement::TranslateSQL(const wxString& strOriginalSQL)
 {
     int nParameterIndex = 1;
-    wxString strReturn = wxEmptyString; //strOriginalSQL;
-    /*
-    int nFound = strReturn.Replace(_("?"), wxString::Format(_("$%d"), nParameterIndex), false);
-    while (nFound != 0)
-    {
-      nParameterIndex++;
-      nFound = strReturn.Replace(_("?"), wxString::Format(_("$%d"), nParameterIndex), false);
-    }
-    */
+    wxString strReturn = wxEmptyString;
     bool bInStringLiteral = false;
     const size_t len = strOriginalSQL.length();
+
     for (size_t i = 0; i < len; i++)
     {
         const wxChar character = strOriginalSQL[i];

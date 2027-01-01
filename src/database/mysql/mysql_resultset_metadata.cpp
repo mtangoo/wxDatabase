@@ -15,7 +15,7 @@ wxMysqlResultSetMetaData::~wxMysqlResultSetMetaData()
     m_pInterface->GetMysqlFreeResult()(m_pMetaData);
 }
 
-int wxMysqlResultSetMetaData::GetColumnType(int i)
+int wxMysqlResultSetMetaData::GetColumnType(const int i)
 {
     int returnType = COLUMN_UNKNOWN;
     MYSQL_FIELD const* pField = GetColumn(i);
@@ -75,7 +75,7 @@ wxString wxMysqlResultSetMetaData::GetColumnName(int i)
     MYSQL_FIELD const* pField = GetColumn(i);
     if (pField)
     {
-        wxString columnName = ConvertFromUnicodeStream(pField->name);
+        wxString columnName = ConvertFromUnicodeStream(pField->name, static_cast<size_t>(pField->name_length));
         return columnName;
     }
     return wxEmptyString;
@@ -86,7 +86,7 @@ int wxMysqlResultSetMetaData::GetColumnCount()
     return m_pInterface->GetMysqlNumFields()(m_pMetaData);
 }
 
-MYSQL_FIELD* wxMysqlResultSetMetaData::GetColumn(int nField)
+MYSQL_FIELD* wxMysqlResultSetMetaData::GetColumn(const int nField) const
 {
     MYSQL_FIELD* pFields = m_pMetaData->fields;
     return &(pFields[nField - 1]);

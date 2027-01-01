@@ -7,13 +7,13 @@ class wxMysqlPreparedStatementParameterCollection : public wxDatabaseStringConve
 {
 public:
     // ctor
-    wxMysqlPreparedStatementParameterCollection();
+    wxMysqlPreparedStatementParameterCollection() = default;
 
     // dtor
     ~wxMysqlPreparedStatementParameterCollection() override;
 
-    int GetSize();
-    MYSQL_BIND* GetMysqlParameterBindings();
+    int GetSize() const;
+    MYSQL_BIND* GetMysqlParameterBindings() const;
 
     void SetParam(int nPosition, int nValue);
     void SetParam(int nPosition, double dblValue);

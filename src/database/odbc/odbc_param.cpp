@@ -9,28 +9,30 @@ wxOdbcParameter::wxOdbcParameter()
     m_nBufferLength = SQL_NULL_DATA;
 }
 
-wxOdbcParameter::wxOdbcParameter(const wxString& strValue)
+wxOdbcParameter::wxOdbcParameter(const wxString& strValue, const wxCSConv* encoding)
 {
+    SetEncoding(encoding);
     m_nParameterType = PARAM_STRING;
     m_strValue = strValue;
-    m_nBufferLength = GetEncodedStreamLength(m_strValue);
+    m_CharBufferValue = ConvertToUnicodeStream(m_strValue);
+    m_nBufferLength = m_CharBufferValue.length();
 }
 
-wxOdbcParameter::wxOdbcParameter(int nValue)
+wxOdbcParameter::wxOdbcParameter(const int nValue)
 {
     m_nParameterType = PARAM_INT;
     m_nValue = nValue;
     m_nBufferLength = 0;
 }
 
-wxOdbcParameter::wxOdbcParameter(double dblValue)
+wxOdbcParameter::wxOdbcParameter(const double dblValue)
 {
     m_nParameterType = PARAM_DOUBLE;
     m_dblValue = dblValue;
     m_nBufferLength = 0;
 }
 
-wxOdbcParameter::wxOdbcParameter(bool bValue)
+wxOdbcParameter::wxOdbcParameter(const bool bValue)
 {
     m_nParameterType = PARAM_BOOL;
     m_bValue = bValue;
@@ -53,7 +55,7 @@ wxOdbcParameter::wxOdbcParameter(const wxDateTime& dateValue)
     m_nBufferLength = 0;
 }
 
-wxOdbcParameter::wxOdbcParameter(const void* pData, long nDataLength)
+wxOdbcParameter::wxOdbcParameter(const void* pData, const long nDataLength)
 {
     m_nParameterType = PARAM_BLOB;
     void* pBuffer = m_BufferValue.GetWriteBuf(nDataLength);
@@ -62,16 +64,9 @@ wxOdbcParameter::wxOdbcParameter(const void* pData, long nDataLength)
 }
 
 
-long wxOdbcParameter::GetDataLength()
+long wxOdbcParameter::GetDataLength() const
 {
-    if (m_nParameterType == PARAM_NULL)
-    {
-        return 0;
-    }
-    else
-    {
-        return m_nBufferLength;
-    }
+    return m_nParameterType == PARAM_NULL ? 0 : m_nBufferLength;
 }
 
 long* wxOdbcParameter::GetDataLengthPointer()
@@ -81,15 +76,12 @@ long* wxOdbcParameter::GetDataLengthPointer()
 
 void* wxOdbcParameter::GetDataPtr()
 {
-    void* pReturn = nullptr;
+    void* pReturn;
 
     switch (m_nParameterType)
     {
         case PARAM_STRING:
-            m_CharBufferValue = ConvertToUnicodeStream(m_strValue);
             pReturn = m_CharBufferValue.data();
-            //wxPrintf(_("Parameter: '%s'\n"), m_strValue.c_str());
-            //pReturn = m_strValue.c_str();
             break;
         case PARAM_INT:
             pReturn = &m_nValue;
@@ -112,13 +104,14 @@ void* wxOdbcParameter::GetDataPtr()
         default:
             pReturn = nullptr;
             break;
-    };
+    }
+
     return pReturn;
 }
 
-SQLSMALLINT wxOdbcParameter::GetValueType()
+SQLSMALLINT wxOdbcParameter::GetValueType() const
 {
-    SQLSMALLINT nReturn = SQL_C_LONG;
+    SQLSMALLINT nReturn;
 
     switch (m_nParameterType)
     {
@@ -146,13 +139,14 @@ SQLSMALLINT wxOdbcParameter::GetValueType()
         default:
             nReturn = SQL_C_NUMERIC;
             break;
-    };
+    }
+
     return nReturn;
 }
 
-SQLSMALLINT wxOdbcParameter::GetParameterType()
+SQLSMALLINT wxOdbcParameter::GetParameterType() const
 {
-    SQLSMALLINT nReturn = SQL_INTEGER;
+    SQLSMALLINT nReturn;
 
     switch (m_nParameterType)
     {
@@ -166,7 +160,6 @@ SQLSMALLINT wxOdbcParameter::GetParameterType()
             nReturn = SQL_DOUBLE;
             break;
         case PARAM_DATETIME:
-            //nReturn = SQL_TYPE_TIMESTAMP;
             nReturn = SQL_TIMESTAMP;
             break;
         case PARAM_BOOL:
@@ -174,7 +167,6 @@ SQLSMALLINT wxOdbcParameter::GetParameterType()
             break;
         case PARAM_BLOB:
             nReturn = SQL_BINARY;
-            //nReturn = SQL_LONGVARBINARY;
             break;
         case PARAM_NULL:
             nReturn = SQL_NULL_DATA;
@@ -182,19 +174,20 @@ SQLSMALLINT wxOdbcParameter::GetParameterType()
         default:
             nReturn = SQL_INTEGER;
             break;
-    };
+    }
+
     return nReturn;
 }
 
-bool wxOdbcParameter::IsBinary()
+bool wxOdbcParameter::IsBinary() const
 {
-    return (PARAM_BLOB == m_nParameterType);
+    return PARAM_BLOB == m_nParameterType;
 }
 
-SQLSMALLINT wxOdbcParameter::GetDecimalDigits()
+SQLSMALLINT wxOdbcParameter::GetDecimalDigits() const
 {
     // either decimal_digits or 0 (date, bool, int)
-    SQLSMALLINT nReturn = 0;
+    SQLSMALLINT nReturn;
 
     switch (m_nParameterType)
     {
@@ -212,13 +205,14 @@ SQLSMALLINT wxOdbcParameter::GetDecimalDigits()
         default:
             nReturn = 0;
             break;
-    };
+    }
+
     return nReturn;
 }
 
-SQLUINTEGER wxOdbcParameter::GetColumnSize()
+SQLUINTEGER wxOdbcParameter::GetColumnSize() const
 {
-    SQLUINTEGER nReturn = 0;
+    SQLUINTEGER nReturn;
 
     switch (m_nParameterType)
     {
@@ -238,7 +232,8 @@ SQLUINTEGER wxOdbcParameter::GetColumnSize()
         default:
             nReturn = 0;
             break;
-    };
+    }
+
     return nReturn;
 }
 

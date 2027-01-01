@@ -79,8 +79,10 @@ wxString wxPostgresResultSet::GetResultString(const int nField)
         {
             if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
             {
-                strValue = ConvertFromUnicodeStream(
-                    m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
+                const int column = nField - 1;
+                const int length = m_pInterface->GetPQgetlength()(m_pResult, m_nCurrentRow, column);
+                const char* data = m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, column);
+                if (length > 0) strValue = ConvertFromUnicodeStream(data, static_cast<size_t>(length));
             }
         }
     }
@@ -95,17 +97,10 @@ long wxPostgresResultSet::GetResultLong(const int nField)
     {
         wxLogError(_("Not implemented\n"));
     }
-    else
+    else if (nField != -1 && m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
     {
-        if (nField != -1)
-        {
-            if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
-            {
-                const wxString strValue = ConvertFromUnicodeStream(
-                    m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
-                strValue.ToLong(&nValue);
-            }
-        }
+        const wxString strValue = GetResultString(nField);
+        strValue.ToLong(&nValue);
     }
 
     return nValue;
@@ -118,17 +113,10 @@ bool wxPostgresResultSet::GetResultBool(const int nField)
     {
         wxLogError(_("Not implemented\n"));
     }
-    else
+    else if (nField != -1 && m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
     {
-        if (nField != -1)
-        {
-            if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
-            {
-                const wxString strValue = ConvertFromUnicodeStream(
-                    m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
-                bValue = (strValue != _("0"));
-            }
-        }
+        const wxString strValue = GetResultString(nField);
+        bValue = (strValue != _("0"));
     }
 
     return bValue;
@@ -142,8 +130,7 @@ wxDateTime wxPostgresResultSet::GetResultDate(const int nField)
     {
         if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
         {
-            const wxString strDateValue = ConvertFromUnicodeStream(
-                m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
+            const wxString strDateValue = GetResultString(nField);
             if (!dateValue.ParseDateTime(strDateValue))
             {
                 if (dateValue.ParseDate(strDateValue))
@@ -164,8 +151,7 @@ wxDateTime wxPostgresResultSet::GetResultDate(const int nField)
     {
         if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
         {
-            const wxString strDateValue = ConvertFromUnicodeStream(
-                m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
+            const wxString strDateValue = GetResultString(nField);
             if (!dateValue.ParseDateTime(strDateValue))
             {
                 if (dateValue.ParseDate(strDateValue))
@@ -188,8 +174,8 @@ wxDateTime wxPostgresResultSet::GetResultDate(const int nField)
 
 void* wxPostgresResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
 {
-    //int nLength = m_pInterface->GetPQgetlength()(m_pResult, m_nCurrentRow, nIndex);
-    unsigned char const* pBlob = reinterpret_cast<const unsigned char*>(m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
+    auto const* pBlob = reinterpret_cast<const unsigned char*>(
+        m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
     size_t nUnescapedLength = 0;
     unsigned char* pUnescapedBlob = m_pInterface->GetPQunescapeBytea()(pBlob, &nUnescapedLength);
 
@@ -218,14 +204,10 @@ double wxPostgresResultSet::GetResultDouble(const int nField)
     {
         wxLogError(_("Not implemented\n"));
     }
-    else
+    else if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
     {
-        if (m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
-        {
-            wxString strValue = ConvertFromUnicodeStream(
-                m_pInterface->GetPQgetvalue()(m_pResult, m_nCurrentRow, nField - 1));
-            strValue.ToDouble(&dblValue);
-        }
+        const wxString strValue = GetResultString(nField);
+        strValue.ToDouble(&dblValue);
     }
 
     return dblValue;

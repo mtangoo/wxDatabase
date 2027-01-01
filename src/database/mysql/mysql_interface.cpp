@@ -59,6 +59,16 @@ bool wxMysqlDynamicInterface::Init()
         return false;
     }
 
+    symbol = wxT("mysql_set_character_set");
+    if (m_MysqlDLL.HasSymbol(symbol))
+    {
+        m_pMysqlSetCharacterSet = reinterpret_cast<MysqlSetCharacterSetType>(m_MysqlDLL.GetSymbol(symbol));
+    }
+    else
+    {
+        return false;
+    }
+
     symbol = wxT("mysql_real_query");
     if (m_MysqlDLL.HasSymbol(symbol))
     {

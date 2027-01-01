@@ -91,7 +91,7 @@ wxString wxSqliteResultSet::GetResultString(const int nField)
     const auto* text = sqlite3_column_text(m_pSqliteStatement, nField - 1);
     if (!text) return {};
     const auto length = static_cast<size_t>(sqlite3_column_bytes(m_pSqliteStatement, nField - 1));
-    return wxString::FromUTF8(reinterpret_cast<const char*>(text), length);
+    return ConvertFromUnicodeStream(reinterpret_cast<const char*>(text), length, "UTF-8");
 }
 
 long wxSqliteResultSet::GetResultLong(const int nField)
@@ -180,10 +180,8 @@ int wxSqliteResultSet::LookupField(const wxString& strField)
 #endif
         //return -1;
     }
-    else
-    {
-        return ((*SearchIterator).second + 1); // Add +1 to make the result set 1-based rather than 0-based
-    }
+
+    return ((*SearchIterator).second + 1); // Add +1 to make the result set 1-based rather than 0-based
 }
 
 wxResultSetMetaData* wxSqliteResultSet::GetMetaData()

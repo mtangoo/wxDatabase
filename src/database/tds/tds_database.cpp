@@ -22,7 +22,15 @@ static int tsql_handle_common(const TDSCONTEXT* pContext, TDSSOCKET* WXUNUSED(pT
         }
         else
         {
-            pLayer->SetError(pMessage->msgno, wxDatabaseStringConverter::ConvertFromUnicodeStream(message, "UTF-8"));
+            // A truncated diagnostic must not propagate a C++ exception through FreeTDS.
+            try
+            {
+                pLayer->SetError(pMessage->msgno, wxDatabaseStringConverter::ConvertFromUnicodeStream(message, "UTF-8"));
+            }
+            catch (const wxDatabaseException& e)
+            {
+                pLayer->SetError(pMessage->msgno, e.GetErrorMessage());
+            }
         }
     }
     return TDS_INT_CANCEL;

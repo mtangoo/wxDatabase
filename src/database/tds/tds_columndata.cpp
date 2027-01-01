@@ -11,7 +11,7 @@ wxTdsColumnData::wxTdsColumnData(TDSCOLUMN* pColumn)
 
 int wxTdsColumnData::GetColumnType(const TDSCOLUMN* pColumn)
 {
-    int returnType = wxResultSetMetaData::COLUMN_UNKNOWN;
+    int returnType;
     switch (pColumn->column_type)
     {
         case SYBSINT1:
@@ -47,12 +47,12 @@ int wxTdsColumnData::GetColumnType(const TDSCOLUMN* pColumn)
     return returnType;
 }
 
-int wxTdsColumnData::GetColumnSize(TDSCOLUMN* pColumn)
+int wxTdsColumnData::GetColumnSize(const TDSCOLUMN* pColumn)
 {
     return pColumn->column_size;
 }
 
-wxString wxTdsColumnData::GetColumnName(TDSCOLUMN* pColumn)
+wxString wxTdsColumnData::GetColumnName(const TDSCOLUMN* pColumn)
 {
     // We might consider a version of ConvertFromUnicodeStream that excepts the string length parameter
     return {pColumn->column_name->dstr_s, pColumn->column_name->dstr_size};
