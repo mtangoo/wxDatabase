@@ -100,6 +100,14 @@ void wxOdbcPreparedStatement::DoSetParamInt(const int nPosition, const int nValu
     SetParam(nPosition, pParameter);
 }
 
+void wxOdbcPreparedStatement::DoSetParamLongLong(const int nPosition, const long long nValue)
+{
+    ResetErrorCodes();
+
+    auto* pParameter = new wxOdbcParameter(nValue);
+    SetParam(nPosition, pParameter);
+}
+
 void wxOdbcPreparedStatement::DoSetParamDouble(const int nPosition, const double dblValue)
 {
     ResetErrorCodes();

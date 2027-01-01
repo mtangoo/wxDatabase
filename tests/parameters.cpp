@@ -4,6 +4,7 @@
 #include "wx/database/sqlite3/sqlite_database.h"
 #endif
 #include <cstdio>
+#include <climits>
 
 #define CHECK(test) do { if (!(test)) { std::fprintf(stderr, "Failed at line %d: %s\n", __LINE__, #test); return 1; } } while (false)
 
@@ -89,6 +90,47 @@ int main()
     stmt->SetParamNull(1);
     rows = stmt->ExecuteQuery();
     CHECK(rows && rows->Next() && rows->IsFieldNull(1) && rows->GetResultInt(2) == 1);
+    stmt->CloseResultSet(rows);
+    db.CloseStatement(stmt);
+
+    db.RunQuery("CREATE TABLE events (id BIGINT, created_at TIMESTAMP)", true);
+    const wxDateTime leap(29, wxDateTime::Feb, 2040, 23, 59, 58, 7);
+    const wxDateTime early(1, wxDateTime::Jan, 1960, 12, 0, 1, 999);
+    stmt = db.PrepareStatement("INSERT INTO events VALUES (:id, :ts)");
+    stmt->SetStrictBinding();
+    stmt->SetParamLongLong("id", LLONG_MIN);
+    stmt->SetParamDateTime("ts", early);
+    CHECK(stmt->ExecuteUpdate() == 1);
+    stmt->SetParamLongLong(1, LLONG_MAX);
+    stmt->SetParamDateTime(2, leap);
+    CHECK(stmt->ExecuteUpdate() == 1);
+    db.CloseStatement(stmt);
+
+    stmt = db.PrepareStatement("SELECT id, created_at FROM events ORDER BY id");
+    rows = stmt->ExecuteQuery();
+    CHECK(rows && rows->Next());
+    auto* meta = rows->GetMetaData();
+    CHECK(meta->GetColumnType(1) == wxResultSetMetaData::COLUMN_LONG_LONG);
+    CHECK(meta->GetColumnType(2) == wxResultSetMetaData::COLUMN_DATETIME);
+    rows->CloseMetaData(meta);
+    CHECK(rows->GetResultLongLong("id") == LLONG_MIN);
+    CHECK(rows->GetResultDateTime(2) == early);
+    CHECK(rows->Next() && rows->GetResultLongLong(1) == LLONG_MAX);
+    CHECK(rows->GetResultDateTime("created_at") == leap);
+    CHECK(Fails([&] { rows->GetResultInt(1); }));
+    stmt->CloseResultSet(rows);
+    db.CloseStatement(stmt);
+
+    stmt = db.PrepareStatement("SELECT :id, :ts, :id, :ts, :nil, '2040-02-29 12:00:00.123456'");
+    stmt->SetParamLongLong("id", 9007199254740993LL);
+    stmt->SetParamDateTime("ts", leap);
+    stmt->SetParamDateTime("nil", wxInvalidDateTime);
+    rows = stmt->ExecuteQuery();
+    CHECK(rows && rows->Next());
+    CHECK(rows->GetResultLongLong(1) == 9007199254740993LL && rows->GetResultLongLong(3) == 9007199254740993LL);
+    CHECK(rows->GetResultDateTime(2) == leap && rows->GetResultDateTime(4) == leap);
+    CHECK(rows->IsFieldNull(5) && !rows->GetResultDateTime(5).IsValid());
+    CHECK(rows->GetResultDateTime(6).GetMillisecond() == 123);
     stmt->CloseResultSet(rows);
     db.CloseStatement(stmt);
 

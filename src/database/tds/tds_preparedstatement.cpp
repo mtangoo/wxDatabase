@@ -126,6 +126,21 @@ void wxTdsPreparedStatement::DoSetParamInt(const int nPosition, const int nValue
     memcpy(curcol->column_data, &nValue, sizeof(nValue));
 }
 
+void wxTdsPreparedStatement::DoSetParamLongLong(const int nPosition, const long long nValue)
+{
+    ResetErrorCodes();
+
+    AllocateParameter(nPosition);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    tds_set_param_type(m_pDatabase->conn, curcol, SYBINTN, 0);
+    curcol->column_size = sizeof(TDS_INT8);
+    curcol->on_server.column_size = sizeof(TDS_INT8);
+    curcol->column_cur_size = sizeof(TDS_INT8);
+
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, &nValue, sizeof(nValue));
+}
+
 void wxTdsPreparedStatement::DoSetParamDouble(const int nPosition, const double dblValue)
 {
     ResetErrorCodes();
@@ -166,7 +181,7 @@ void wxTdsPreparedStatement::DoSetParamNull(int nPosition)
     AllocateParameter(nPosition);
     TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
     tds_set_param_type(m_pDatabase->conn, curcol, SYBVARCHAR, 0);
-
+    curcol->column_cur_size = -1;
     tds_alloc_param_data(curcol);
 }
 

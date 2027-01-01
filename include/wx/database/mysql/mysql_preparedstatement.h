@@ -23,10 +23,12 @@ public:
 
 protected:
     void DoSetParamInt(int nPosition, int nValue) override;
+    void DoSetParamLongLong(int nPosition, long long nValue) override;
     void DoSetParamDouble(int nPosition, double dblValue) override;
     void DoSetParamString(int nPosition, const wxString& strValue) override;
     void DoSetParamNull(int nPosition) override;
     void DoSetParamBlob(int nPosition, const void* pData, long nDataLength) override;
+    void DoSetParamDateTime(int position, const wxDateTime& value) override { DoSetParamDate(position, value); }
     void DoSetParamDate(int nPosition, const wxDateTime& dateValue) override;
     void DoSetParamBool(int nPosition, bool bValue) override;
     int DoGetParameterCount() override;

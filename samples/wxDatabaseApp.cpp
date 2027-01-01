@@ -309,6 +309,19 @@ void wxDatabaseApp::TestSQLite()
 
     const auto database = std::make_unique<wxSqliteDatabase>(dbPath.GetFullPath(), false);
     RunDatabaseTest(*database, "SQLite");
+
+    auto* stmt = database->PrepareStatement("SELECT :id AS event_id, :time AS created_at");
+    stmt->SetParamLongLong("id", 9007199254740993LL);
+    stmt->SetParamDateTime("time", wxDateTime::UNow());
+    auto* rows = stmt->ExecuteQuery();
+    if (rows && rows->Next())
+    {
+        const auto timestamp = rows->GetResultDateTime("created_at");
+        wxPuts(wxString::Format("Event %lld at %s.%03d", rows->GetResultLongLong("event_id"),
+                                timestamp.FormatISOCombined(' '), static_cast<int>(timestamp.GetMillisecond())));
+    }
+    if (rows) stmt->CloseResultSet(rows);
+    database->CloseStatement(stmt);
 }
 #endif
 

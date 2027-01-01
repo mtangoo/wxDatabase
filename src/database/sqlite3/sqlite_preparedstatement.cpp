@@ -78,6 +78,24 @@ void wxSqlitePreparedStatement::DoSetParamInt(int nPosition, int nValue)
     }
 }
 
+void wxSqlitePreparedStatement::DoSetParamLongLong(int nPosition, long long nValue)
+{
+    ResetErrorCodes();
+
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        sqlite3_reset(m_Statements[nIndex]);
+        const int nReturn = sqlite3_bind_int64(m_Statements[nIndex], nPosition, nValue);
+        if (nReturn != SQLITE_OK)
+        {
+            SetErrorCode(wxSqliteDatabase::TranslateErrorCode(nReturn));
+            SetErrorMessage(ConvertFromUnicodeStream(sqlite3_errmsg(m_pDatabase)));
+            ThrowDatabaseException();
+        }
+    }
+}
+
 void wxSqlitePreparedStatement::DoSetParamDouble(int nPosition, double dblValue)
 {
     ResetErrorCodes();

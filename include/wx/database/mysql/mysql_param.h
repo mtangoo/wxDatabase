@@ -8,6 +8,7 @@ public:
     wxMysqlParameter();
     explicit wxMysqlParameter(const wxString& strValue);
     explicit wxMysqlParameter(int nValue);
+    explicit wxMysqlParameter(long long nValue);
     explicit wxMysqlParameter(double dblValue);
     explicit wxMysqlParameter(bool bValue);
     explicit wxMysqlParameter(const wxDateTime& dateValue);
@@ -24,7 +25,8 @@ public:
         PARAM_DATETIME,
         PARAM_BOOL,
         PARAM_BLOB,
-        PARAM_NULL
+        PARAM_NULL,
+        PARAM_LONG_LONG
     };
 
     long unsigned int GetDataLength();
@@ -41,6 +43,7 @@ private:
     // A union would probably be better here
     wxString m_strValue;
     int m_nValue;
+    long long m_longLongValue{};
     double m_dblValue;
     MYSQL_TIME* m_pDate;
     bool m_bValue;

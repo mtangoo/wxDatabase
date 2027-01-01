@@ -22,6 +22,8 @@ public:
     // get field
     int GetResultInt(int nField) override;
     wxString GetResultString(int nField) override;
+    using wxDatabaseResultSet::GetResultLongLong;
+    long long GetResultLongLong(int nField) override;
     long GetResultLong(int nField) override;
     bool GetResultBool(int nField) override;
     wxDateTime GetResultDate(int nField) override;

@@ -60,6 +60,15 @@ void wxMysqlPreparedStatement::DoSetParamInt(int nPosition, int nValue)
     }
 }
 
+void wxMysqlPreparedStatement::DoSetParamLongLong(int nPosition, long long nValue)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition, nValue);
+    }
+}
+
 void wxMysqlPreparedStatement::DoSetParamDouble(int nPosition, double dblValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);

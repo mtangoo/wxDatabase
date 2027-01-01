@@ -25,6 +25,13 @@ wxOdbcParameter::wxOdbcParameter(const int nValue)
     m_nBufferLength = 0;
 }
 
+wxOdbcParameter::wxOdbcParameter(const long long nValue)
+{
+    m_nParameterType = PARAM_LONG_LONG;
+    m_longLongValue = nValue;
+    m_nBufferLength = sizeof(m_longLongValue);
+}
+
 wxOdbcParameter::wxOdbcParameter(const double dblValue)
 {
     m_nParameterType = PARAM_DOUBLE;
@@ -50,7 +57,7 @@ wxOdbcParameter::wxOdbcParameter(const wxDateTime& dateValue)
     m_DateValue.hour = dateValue.GetHour();
     m_DateValue.minute = dateValue.GetMinute();
     m_DateValue.second = dateValue.GetSecond();
-    m_DateValue.fraction = dateValue.GetMillisecond();
+    m_DateValue.fraction = dateValue.GetMillisecond() * 1000000;
 
     m_nBufferLength = 0;
 }
@@ -82,6 +89,9 @@ void* wxOdbcParameter::GetDataPtr()
     {
         case PARAM_STRING:
             pReturn = m_CharBufferValue.data();
+            break;
+        case PARAM_LONG_LONG:
+            pReturn = &m_longLongValue;
             break;
         case PARAM_INT:
             pReturn = &m_nValue;
@@ -118,6 +128,9 @@ SQLSMALLINT wxOdbcParameter::GetValueType() const
         case PARAM_STRING:
             nReturn = SQL_C_CHAR;
             break;
+        case PARAM_LONG_LONG:
+            nReturn = SQL_C_SBIGINT;
+            break;
         case PARAM_INT:
             nReturn = SQL_C_LONG;
             break;
@@ -153,6 +166,9 @@ SQLSMALLINT wxOdbcParameter::GetParameterType() const
         case PARAM_STRING:
             nReturn = SQL_VARCHAR;
             break;
+        case PARAM_LONG_LONG:
+            nReturn = SQL_BIGINT;
+            break;
         case PARAM_INT:
             nReturn = SQL_INTEGER;
             break;
@@ -186,7 +202,6 @@ bool wxOdbcParameter::IsBinary() const
 
 SQLSMALLINT wxOdbcParameter::GetDecimalDigits() const
 {
-    // either decimal_digits or 0 (date, bool, int)
     SQLSMALLINT nReturn;
 
     switch (m_nParameterType)
@@ -194,10 +209,13 @@ SQLSMALLINT wxOdbcParameter::GetDecimalDigits() const
         case PARAM_STRING:
         case PARAM_BLOB:
         case PARAM_INT:
-        case PARAM_DATETIME:
+        case PARAM_LONG_LONG:
         case PARAM_BOOL:
         case PARAM_NULL:
             nReturn = 0;
+            break;
+        case PARAM_DATETIME:
+            nReturn = 3;
             break;
         case PARAM_DOUBLE:
             nReturn = 11;
@@ -220,6 +238,9 @@ SQLUINTEGER wxOdbcParameter::GetColumnSize() const
         case PARAM_BLOB:
             nReturn = m_nBufferLength;
             break;
+        case PARAM_LONG_LONG:
+            nReturn = 19;
+            break;
         case PARAM_INT:
         case PARAM_DOUBLE:
         case PARAM_BOOL:
@@ -227,7 +248,7 @@ SQLUINTEGER wxOdbcParameter::GetColumnSize() const
             nReturn = 0;
             break;
         case PARAM_DATETIME:
-            nReturn = 19;
+            nReturn = 23;
             break;
         default:
             nReturn = 0;

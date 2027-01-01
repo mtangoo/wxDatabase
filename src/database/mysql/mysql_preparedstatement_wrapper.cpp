@@ -29,6 +29,11 @@ void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const int nV
     m_Parameters.SetParam(nPosition, nValue);
 }
 
+void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const long long nValue)
+{
+    m_Parameters.SetParam(nPosition, nValue);
+}
+
 void wxMysqlPreparedStatementWrapper::SetParam(const int nPosition, const double dblValue)
 {
     m_Parameters.SetParam(nPosition, dblValue);

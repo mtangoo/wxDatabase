@@ -24,6 +24,8 @@ public:
         COLUMN_BOOL,
         COLUMN_BLOB,
         COLUMN_DATE,
+        COLUMN_LONG_LONG,
+        COLUMN_DATETIME,
     };
 };
 

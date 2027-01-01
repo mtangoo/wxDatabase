@@ -224,6 +224,11 @@ wxString wxTdsResultSet::GetResultString(const int nField)
 
 long wxTdsResultSet::GetResultLong(const int nField)
 {
+    return CheckedInteger<long>(GetResultLongLong(nField));
+}
+
+long long wxTdsResultSet::GetResultLongLong(const int nField)
+{
     TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
     if (curcol->column_cur_size <= 0) return 0;
     switch (tds_get_conversion_type(curcol->column_type, curcol->column_cur_size))
@@ -232,7 +237,7 @@ long wxTdsResultSet::GetResultLong(const int nField)
         case SYBINT1: return ReadTdsValue<TDS_TINYINT>(curcol);
         case SYBINT2: return ReadTdsValue<TDS_SMALLINT>(curcol);
         case SYBINT4: return ReadTdsValue<TDS_INT>(curcol);
-        case SYBINT8: return CheckedInteger<long>(ReadTdsValue<TDS_INT8>(curcol));
+        case SYBINT8: return CheckedInteger<long long>(ReadTdsValue<TDS_INT8>(curcol));
         default: return 0;
     }
 }
@@ -245,15 +250,23 @@ bool wxTdsResultSet::GetResultBool(const int nField)
 
 wxDateTime wxTdsResultSet::GetResultDate(const int nField)
 {
-    // Don't use nField-1 here since GetResultString will take care of that
-    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
-    if (!curcol->column_data || curcol->column_cur_size != sizeof(TDS_DATETIME) ||
-        tds_get_conversion_type(curcol->column_type, curcol->column_cur_size) != SYBDATETIME)
-        return wxInvalidDateTime;
-
-    const auto dateTime = ReadTdsValue<TDS_DATETIME>(curcol);
-    TDSDATEREC dateRec;
-    const TDS_INT nReturn = tds_datecrack(SYBDATETIME, &dateTime, &dateRec);
+    const TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField - 1];
+    if (!curcol->column_data || curcol->column_cur_size <= 0) return wxInvalidDateTime;
+    const auto type = tds_get_conversion_type(curcol->column_type, curcol->column_cur_size);
+    TDSDATEREC dateRec{};
+    TDSRET nReturn;
+    if (type == SYBDATETIME && curcol->column_cur_size == sizeof(TDS_DATETIME))
+    {
+        const auto value = ReadTdsValue<TDS_DATETIME>(curcol);
+        nReturn = tds_datecrack(type, &value, &dateRec);
+    }
+    else if ((type == SYBMSDATETIME2 || type == SYBMSDATE || type == SYBMSDATETIMEOFFSET) &&
+             curcol->column_cur_size == sizeof(TDS_DATETIMEALL))
+    {
+        const auto value = ReadTdsValue<TDS_DATETIMEALL>(curcol);
+        nReturn = tds_datecrack(type, &value, &dateRec);
+    }
+    else return wxInvalidDateTime;
     if (nReturn == TDS_FAIL) return wxInvalidDateTime;
 
     wxDateTime date;

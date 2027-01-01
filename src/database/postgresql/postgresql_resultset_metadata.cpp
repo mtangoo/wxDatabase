@@ -22,7 +22,6 @@ int wxPostgresResultSetMetaData::GetColumnType(int i)
 
     switch (columnType)
     {
-        case 20: //INT8OID:
         case 21: //INT2OID:
         case 23: //INT4OID:
         case 26: //OIDOID:
@@ -45,9 +44,14 @@ int wxPostgresResultSetMetaData::GetColumnType(int i)
             break;
         case 1082: //DATEOID:
         case 1083: //TIMEOID:
+            returnType = COLUMN_DATE;
+            break;
+        case 20: //INT8OID:
+            returnType = COLUMN_LONG_LONG;
+            break;
         case 1114: //TIMESTAMPOID:
         case 1184: //TIMESTAMPTZOID:
-            returnType = COLUMN_DATE;
+            returnType = COLUMN_DATETIME;
             break;
         default:
             returnType = COLUMN_UNKNOWN;

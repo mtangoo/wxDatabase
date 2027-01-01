@@ -50,6 +50,13 @@ void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, 
     SetParam(nPosition, pParameter);
 }
 
+void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, const long long nValue)
+{
+    auto* pParameter = new wxMysqlParameter(nValue);
+    pParameter->SetEncoding(GetEncoding());
+    SetParam(nPosition, pParameter);
+}
+
 void wxMysqlPreparedStatementParameterCollection::SetParam(const int nPosition, const double dblValue)
 {
     auto* pParameter = new wxMysqlParameter(dblValue);

@@ -108,6 +108,8 @@ namespace
                 {
                     case DPI_ORACLE_TYPE_NUMBER:
                         type = t.scale == 0 ? Metadata::COLUMN_INTEGER : Metadata::COLUMN_DOUBLE;
+                        if (t.scale == 0 && t.precision >= 10 && t.precision <= 19)
+                            type = Metadata::COLUMN_LONG_LONG;
                         // Preserve NUMBER precision until the caller requests conversion.
                         if (!Check(dpiStmt_defineValue(stmt.get(), i, DPI_ORACLE_TYPE_NUMBER,
                                                        DPI_NATIVE_TYPE_BYTES, 0, 1, nullptr)))
@@ -116,10 +118,11 @@ namespace
                     case DPI_ORACLE_TYPE_NATIVE_FLOAT:
                     case DPI_ORACLE_TYPE_NATIVE_DOUBLE: type = Metadata::COLUMN_DOUBLE;
                         break;
-                    case DPI_ORACLE_TYPE_DATE:
+                    case DPI_ORACLE_TYPE_DATE: type = Metadata::COLUMN_DATE;
+                        break;
                     case DPI_ORACLE_TYPE_TIMESTAMP:
                     case DPI_ORACLE_TYPE_TIMESTAMP_TZ:
-                    case DPI_ORACLE_TYPE_TIMESTAMP_LTZ: type = Metadata::COLUMN_DATE;
+                    case DPI_ORACLE_TYPE_TIMESTAMP_LTZ: type = Metadata::COLUMN_DATETIME;
                         break;
                     case DPI_ORACLE_TYPE_RAW:
                     case DPI_ORACLE_TYPE_LONG_RAW:
@@ -215,6 +218,7 @@ namespace
             return value;
         }
 
+        wxDateTime GetResultDateTime(int i) override { return GetResultDate(i); }
         wxDateTime GetResultDate(const int i) override
         {
             dpiNativeTypeNum type;
@@ -282,7 +286,8 @@ namespace
             return count;
         }
 
-        void DoSetParamInt(const int i, const int value) override
+        void DoSetParamInt(int i, int value) override { DoSetParamLongLong(i, value); }
+        void DoSetParamLongLong(int i, long long value) override
         {
             dpiData d{};
             dpiData_setInt64(&d, value);
@@ -318,6 +323,7 @@ namespace
             Bind(i, DPI_NATIVE_TYPE_BYTES, d);
         }
 
+        void DoSetParamDateTime(int i, const wxDateTime& value) override { DoSetParamDate(i, value); }
         void DoSetParamDate(const int i, const wxDateTime& date) override
         {
             if (!date.IsValid()) return DoSetParamNull(i);

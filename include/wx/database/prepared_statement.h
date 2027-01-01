@@ -20,6 +20,8 @@ public:
 
     void SetParamInt(int position, int nValue);
     void SetParamInt(const wxString& name, int nValue);
+    void SetParamLongLong(int position, long long nValue);
+    void SetParamLongLong(const wxString& name, long long nValue);
     void SetParamDouble(int position, double dblValue);
     void SetParamDouble(const wxString& name, double dblValue);
     void SetParamString(int position, const wxString& strValue);
@@ -32,6 +34,8 @@ public:
     void SetParamBlob(const wxString& name, const void* pData, long nDataLength);
     void SetParamDate(int position, const wxDateTime& dateValue);
     void SetParamDate(const wxString& name, const wxDateTime& dateValue);
+    void SetParamDateTime(int position, const wxDateTime& dateValue);
+    void SetParamDateTime(const wxString& name, const wxDateTime& dateValue);
     void SetParamBool(int position, bool bValue);
     void SetParamBool(const wxString& name, bool bValue);
 
@@ -55,6 +59,8 @@ public:
     virtual bool CloseResultSet(wxDatabaseResultSet* pResultSet);
 
 protected:
+    virtual void DoSetParamLongLong(int position, long long value);
+    virtual void DoSetParamDateTime(int position, const wxDateTime& value);
     virtual void DoSetParamInt(int position, int nValue) = 0;
     virtual void DoSetParamDouble(int position, double dblValue) = 0;
     virtual void DoSetParamString(int position, const wxString& strValue) = 0;

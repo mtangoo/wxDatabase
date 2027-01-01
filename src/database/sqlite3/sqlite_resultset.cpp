@@ -96,9 +96,14 @@ wxString wxSqliteResultSet::GetResultString(const int nField)
 
 long wxSqliteResultSet::GetResultLong(const int nField)
 {
+    return CheckedInteger<long>(GetResultLongLong(nField));
+}
+
+long long wxSqliteResultSet::GetResultLongLong(const int nField)
+{
     if (m_pSqliteStatement == nullptr)
         m_pSqliteStatement = m_pStatement->GetLastStatement();
-    return CheckedInteger<long>(sqlite3_column_int64(m_pSqliteStatement, nField - 1));
+    return sqlite3_column_int64(m_pSqliteStatement, nField - 1);
 }
 
 bool wxSqliteResultSet::GetResultBool(const int nField)

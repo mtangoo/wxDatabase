@@ -34,7 +34,6 @@ int wxOdbcResultSetMetaData::GetColumnType(const int i)
         case SQL_SMALLINT:
         case SQL_INTEGER:
         case SQL_TINYINT:
-        case SQL_BIGINT:
             returnType = COLUMN_INTEGER;
             break;
         case SQL_DECIMAL:
@@ -60,8 +59,13 @@ int wxOdbcResultSetMetaData::GetColumnType(const int i)
             break;
         case SQL_TYPE_DATE:
         case SQL_TYPE_TIME:
-        case SQL_TYPE_TIMESTAMP:
             returnType = COLUMN_DATE;
+            break;
+        case SQL_BIGINT:
+            returnType = COLUMN_LONG_LONG;
+            break;
+        case SQL_TYPE_TIMESTAMP:
+            returnType = COLUMN_DATETIME;
             break;
         default:
             returnType = COLUMN_UNKNOWN;

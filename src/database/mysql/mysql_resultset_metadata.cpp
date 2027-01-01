@@ -26,7 +26,6 @@ int wxMysqlResultSetMetaData::GetColumnType(const int i)
             case MYSQL_TYPE_SHORT:
             case MYSQL_TYPE_TINY:
             case MYSQL_TYPE_LONG:
-            case MYSQL_TYPE_LONGLONG:
             case MYSQL_TYPE_INT24:
                 returnType = COLUMN_INTEGER;
                 break;
@@ -35,9 +34,7 @@ int wxMysqlResultSetMetaData::GetColumnType(const int i)
                 returnType = COLUMN_DOUBLE;
                 break;
             case MYSQL_TYPE_DATE:
-            case MYSQL_TYPE_DATETIME:
             case MYSQL_TYPE_NEWDATE:
-            case MYSQL_TYPE_TIMESTAMP:
             case MYSQL_TYPE_TIME:
                 returnType = COLUMN_DATE;
                 break;
@@ -50,6 +47,13 @@ int wxMysqlResultSetMetaData::GetColumnType(const int i)
             case MYSQL_TYPE_VAR_STRING:
             case MYSQL_TYPE_STRING:
                 returnType = COLUMN_STRING;
+                break;
+            case MYSQL_TYPE_LONGLONG:
+                returnType = COLUMN_LONG_LONG;
+                break;
+            case MYSQL_TYPE_DATETIME:
+            case MYSQL_TYPE_TIMESTAMP:
+                returnType = COLUMN_DATETIME;
                 break;
             default:
                 wxPrintf(_("Don't understand type : %d\n"), returnType);

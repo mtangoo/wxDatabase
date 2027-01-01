@@ -124,8 +124,11 @@ void wxMysqlPreparedStatementParameter::SetBlob(const void* pData, const long nD
 
 void wxMysqlPreparedStatementParameter::SetDate(const wxDateTime& dateValue)
 {
+    m_Data.dateValue = {};
+    m_Data.dateValue.time_type = MYSQL_TIMESTAMP_DATETIME;
+    m_Data.dateValue.second_part = dateValue.GetMillisecond() * 1000;
     m_Data.dateValue.year = dateValue.GetYear();
-    m_Data.dateValue.month = dateValue.GetMonth();
+    m_Data.dateValue.month = dateValue.GetMonth() + 1;
     m_Data.dateValue.day = dateValue.GetDay();
     m_Data.dateValue.hour = dateValue.GetHour();
     m_Data.dateValue.minute = dateValue.GetMinute();

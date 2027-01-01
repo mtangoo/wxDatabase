@@ -31,10 +31,14 @@ public:
     virtual int GetResultInt(int nField) = 0;
     /// Retrieve a wxString from the result set by the 1-based field index
     virtual wxString GetResultString(int nField) = 0;
+    /// Read a signed 64-bit integer.
+    virtual long long GetResultLongLong(int nField);
     /// Retrieve a long from the result set by the 1-based field index
     virtual long GetResultLong(int nField) = 0;
     /// Retrieve a boolean from the result set by the 1-based field index
     virtual bool GetResultBool(int nField) = 0;
+    /// Read a timestamp with millisecond precision, or wxInvalidDateTime for NULL.
+    virtual wxDateTime GetResultDateTime(int nField);
     /// Retrieve a wxDateTime from the result set by the 1-based field index
     virtual wxDateTime GetResultDate(int nField) = 0;
     /// Retrieve a BLOB from the result set by the 1-based field index
@@ -48,10 +52,14 @@ public:
     virtual int GetResultInt(const wxString& strField);
     /// Retrieve a wxString from the result set by the result set column name
     virtual wxString GetResultString(const wxString& strField);
+    /// Read a signed 64-bit integer.
+    virtual long long GetResultLongLong(const wxString& strField);
     /// Retrieve a long from the result set by the result set column name
     virtual long GetResultLong(const wxString& strField);
     /// Retrieve a boolean from the result set by the result set column name
     virtual bool GetResultBool(const wxString& strField);
+    /// Read a timestamp with millisecond precision, or wxInvalidDateTime for NULL.
+    virtual wxDateTime GetResultDateTime(const wxString& strField);
     /// Retrieve a wxDateTime from the result set by the result set column name
     virtual wxDateTime GetResultDate(const wxString& strField);
     /// Retrieve a BLOB from the result set by the result set column name

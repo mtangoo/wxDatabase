@@ -8,6 +8,7 @@ public:
     wxOdbcParameter();
     explicit wxOdbcParameter(const wxString& strValue, const wxCSConv* encoding = nullptr);
     explicit wxOdbcParameter(int nValue);
+    explicit wxOdbcParameter(long long nValue);
     explicit wxOdbcParameter(double dblValue);
     explicit wxOdbcParameter(bool bValue);
     explicit wxOdbcParameter(const wxDateTime& dateValue);
@@ -24,7 +25,8 @@ public:
         PARAM_DATETIME,
         PARAM_BOOL,
         PARAM_BLOB,
-        PARAM_NULL
+        PARAM_NULL,
+        PARAM_LONG_LONG
     };
 
     long GetDataLength() const;
@@ -47,6 +49,7 @@ private:
     TIMESTAMP_STRUCT m_DateValue{};
     wxString m_strValue;
     long m_nValue{};
+    long long m_longLongValue{};
     double m_dblValue{};
     wxString m_strDateValue;
     bool m_bValue{};

@@ -27,6 +27,51 @@ wxString wxDatabaseResultSet::GetResultString(const wxString& strField)
     return GetResultString(nIndex);
 }
 
+long long wxDatabaseResultSet::GetResultLongLong(const wxString& field)
+{
+    const int index = LookupField(field);
+    return index == -1 ? -1 : GetResultLongLong(index);
+}
+
+long long wxDatabaseResultSet::GetResultLongLong(int field)
+{
+    const wxString text = GetResultString(field);
+    if (text.empty()) return 0;
+    long long value;
+    if (!text.ToLongLong(&value)) IntegerOutOfRange();
+    return value;
+}
+
+wxDateTime wxDatabaseResultSet::GetResultDateTime(const wxString& field)
+{
+    const int index = LookupField(field);
+    return index == -1 ? wxInvalidDateTime : GetResultDateTime(index);
+}
+
+wxDateTime wxDatabaseResultSet::GetResultDateTime(int field)
+{
+    const wxString text = GetResultString(field);
+    if (text.empty()) return wxInvalidDateTime;
+
+    wxDateTime value;
+    if (text.size() < 19 || (text[10] != ' ' && text[10] != 'T') ||
+        !value.ParseISOCombined(text.Left(19), text[10]))
+        return GetResultDate(field);
+
+    // PostgreSQL may omit trailing zeros or supply microseconds.
+    if (text.size() > 19 && text[19] == '.')
+    {
+        int millis = 0;
+        size_t i = 20;
+        for (; i < text.size() && text[i] >= '0' && text[i] <= '9'; ++i)
+            if (i < 23) millis = millis * 10 + (text[i] - '0');
+        if (i == 20) return wxInvalidDateTime;
+        while (i++ < 23) millis *= 10;
+        value.SetMillisecond(millis);
+    }
+    return value;
+}
+
 long wxDatabaseResultSet::GetResultLong(const wxString& strField)
 {
     const int nIndex = LookupField(strField);

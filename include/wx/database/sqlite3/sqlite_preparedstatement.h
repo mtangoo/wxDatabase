@@ -22,6 +22,7 @@ public:
 
 protected:
     void DoSetParamInt(int nPosition, int nValue) override;
+    void DoSetParamLongLong(int nPosition, long long nValue) override;
     void DoSetParamDouble(int nPosition, double dblValue) override;
     void DoSetParamString(int nPosition, const wxString& strValue) override;
     void DoSetParamNull(int nPosition) override;

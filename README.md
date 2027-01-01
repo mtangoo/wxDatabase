@@ -160,6 +160,35 @@ stmt->CloseResultSet(rows);
 db.CloseStatement(stmt);
 ```
 
+Use `SetParamLongLong` and `GetResultLongLong` for signed 64-bit integers.
+Use `SetParamDateTime` and `GetResultDateTime` for timestamps with milliseconds.
+For example, this SQLite query returns both bound values.
+
+```cpp
+auto* stmt = db.PrepareStatement("SELECT :id AS event_id, :time AS created_at");
+stmt->SetParamLongLong("id", 9007199254740993LL);
+stmt->SetParamDateTime("time", wxDateTime::UNow());
+auto* rows = stmt->ExecuteQuery();
+if (rows && rows->Next())
+{
+    const long long id = rows->GetResultLongLong("event_id");
+    const wxDateTime created = rows->GetResultDateTime(2);
+}
+stmt->CloseResultSet(rows);
+db.CloseStatement(stmt);
+```
+
+An invalid `wxDateTime` binds SQL NULL. A NULL timestamp reads back as
+`wxInvalidDateTime`. Use `IsFieldNull` to distinguish a NULL integer from zero.
+SQLite stores timestamps as `YYYY-MM-DD HH:MM:SS.sss`. Use a column with at
+least three fractional digits on other databases, such as MySQL `DATETIME(3)`
+or SQL Server `DATETIME2(3)`. The API preserves wall-clock fields without
+an explicit time zone conversion. Finer fractions are truncated on read.
+
+Metadata now distinguishes `COLUMN_LONG_LONG` and `COLUMN_DATETIME` where
+the declared SQL type provides that information. Rebuild applications and
+driver modules after updating the library because its virtual interfaces changed.
+
 All `SetParam*` methods accept a name without the colon or a one-based index.
 Named parameters receive indices in order of first appearance.
 `GetParameterIndex(name)` returns zero for unknown names. In this example

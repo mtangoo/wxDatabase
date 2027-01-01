@@ -115,7 +115,7 @@ bool wxOdbcResultSet::IsFieldNull(const int nField)
     // Some ODBC drivers (i.e. MS SQL SERVER) need the fields to be retrieved in order
     for (int ctr = 1; ctr < nField; ctr++)
     {
-        if (m_fieldValues[ctr - 1].IsNull())
+        if (m_RetrievedValues.find(ctr) == m_RetrievedValues.end())
         {
             if (IsBlob(ctr))
             {
@@ -152,7 +152,7 @@ int wxOdbcResultSet::GetFieldLength(const int nField)
     // Some ODBC drivers (i.e. MS SQL SERVER) need the fields to be retrieved in order
     for (int ctr = 1; ctr <= nField; ctr++)
     {
-        if (m_fieldValues[ctr - 1].IsNull())
+        if (m_RetrievedValues.find(ctr) == m_RetrievedValues.end())
         {
             if (!IsBlob(ctr))
             {
@@ -229,7 +229,7 @@ void wxOdbcResultSet::RetrieveFieldData(const int nField)
             else
             {
                 const wxDateTime dt(ret.day, static_cast<wxDateTime::Month>(ret.month - 1), ret.year, ret.hour,
-                                    ret.minute, ret.second, ret.fraction);
+                                    ret.minute, ret.second, ret.fraction / 1000000);
                 m_fieldValues[nField - 1] = dt;
             }
         }

@@ -14,8 +14,12 @@ int wxTdsColumnData::GetColumnType(const TDSCOLUMN* pColumn)
     int returnType;
     switch (pColumn->column_type)
     {
-        case SYBSINT1:
+        case SYBINT8:
+            return wxResultSetMetaData::COLUMN_LONG_LONG;
         case SYBINTN:
+            return pColumn->column_size == 8 ? wxResultSetMetaData::COLUMN_LONG_LONG
+                                             : wxResultSetMetaData::COLUMN_INTEGER;
+        case SYBSINT1:
         case SYBNUMERIC:
             returnType = wxResultSetMetaData::COLUMN_INTEGER;
             break;
@@ -35,9 +39,13 @@ int wxTdsColumnData::GetColumnType(const TDSCOLUMN* pColumn)
         case SYBIMAGE:
             returnType = wxResultSetMetaData::COLUMN_BLOB;
             break;
+        case SYBMSDATE:
+            return wxResultSetMetaData::COLUMN_DATE;
+        case SYBMSDATETIME2:
+        case SYBMSDATETIMEOFFSET:
         case SYBDATETIME:
         case SYBDATETIMN:
-            returnType = wxResultSetMetaData::COLUMN_DATE;
+            returnType = wxResultSetMetaData::COLUMN_DATETIME;
             break;
         default:
             returnType = wxResultSetMetaData::COLUMN_UNKNOWN;

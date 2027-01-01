@@ -140,6 +140,11 @@ wxString wxMysqlPreparedStatementResultSet::GetResultString(const int nField)
 
 long wxMysqlPreparedStatementResultSet::GetResultLong(const int nField)
 {
+    return CheckedInteger<long>(GetResultLongLong(nField));
+}
+
+long long wxMysqlPreparedStatementResultSet::GetResultLongLong(const int nField)
+{
     const auto* field = GetResultBinding(nField);
     if (!field || *field->is_null) return 0;
 
@@ -152,24 +157,24 @@ long wxMysqlPreparedStatementResultSet::GetResultLong(const int nField)
             return field->is_unsigned ? ReadMysqlValue<std::uint16_t>(field) : ReadMysqlValue<std::int16_t>(field);
         case MYSQL_TYPE_INT24:
         case MYSQL_TYPE_LONG:
-            if (field->is_unsigned) return CheckedInteger<long>(ReadMysqlValue<std::uint32_t>(field));
+            if (field->is_unsigned) return ReadMysqlValue<std::uint32_t>(field);
             return ReadMysqlValue<std::int32_t>(field);
         case MYSQL_TYPE_LONGLONG:
             if (field->is_unsigned)
             {
                 const auto value = ReadMysqlValue<std::uint64_t>(field);
-                if (value > static_cast<std::uint64_t>((std::numeric_limits<long>::max)())) IntegerOutOfRange();
-                return static_cast<long>(value);
+                if (value > static_cast<std::uint64_t>((std::numeric_limits<long long>::max)())) IntegerOutOfRange();
+                return static_cast<long long>(value);
             }
-            return CheckedInteger<long>(ReadMysqlValue<std::int64_t>(field));
+            return ReadMysqlValue<std::int64_t>(field);
         case MYSQL_TYPE_BIT:
             {
                 const auto* bytes = static_cast<const unsigned char*>(field->buffer);
                 std::uint64_t bits = 0;
                 for (unsigned long i = 0; i < *field->length && i < field->buffer_length; ++i)
                     bits = (bits << 8) | bytes[i];
-                if (bits > static_cast<std::uint64_t>((std::numeric_limits<long>::max)())) IntegerOutOfRange();
-                return static_cast<long>(bits);
+                if (bits > static_cast<std::uint64_t>((std::numeric_limits<long long>::max)())) IntegerOutOfRange();
+                return static_cast<long long>(bits);
             }
         default: return 0;
     }
@@ -190,7 +195,7 @@ wxDateTime wxMysqlPreparedStatementResultSet::GetResultDate(const int nField)
     const auto date = ReadMysqlValue<MYSQL_TIME>(field);
     if (!date.day || !date.month || date.month > 12) return wxInvalidDateTime;
     return wxDateTime(date.day, static_cast<wxDateTime::Month>(date.month - 1), date.year,
-                      date.hour, date.minute, date.second);
+                      date.hour, date.minute, date.second, date.second_part / 1000);
 }
 
 void* wxMysqlPreparedStatementResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)

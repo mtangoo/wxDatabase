@@ -120,6 +120,18 @@ wxDatabaseResultSet* wxPreparedStatement::RunQueryWithResults()
     return CheckBindings() ? DoRunQueryWithResults() : nullptr;
 }
 
+// Text protocols can bind these losslessly without converting through double.
+void wxPreparedStatement::DoSetParamLongLong(int position, long long value)
+{
+    DoSetParamString(position, wxString::Format("%lld", value));
+}
+
+void wxPreparedStatement::DoSetParamDateTime(int position, const wxDateTime& value)
+{
+    DoSetParamString(position, value.FormatISOCombined(' ') +
+                     wxString::Format(".%03d", static_cast<int>(value.GetMillisecond())));
+}
+
 void wxPreparedStatement::SetParamInt(int position, int nValue)
 {
     Bind(position, [&](int slot) { DoSetParamInt(slot, nValue); });
@@ -128,6 +140,16 @@ void wxPreparedStatement::SetParamInt(int position, int nValue)
 void wxPreparedStatement::SetParamInt(const wxString& name, int nValue)
 {
     SetParamInt(GetParameterIndex(name), nValue);
+}
+
+void wxPreparedStatement::SetParamLongLong(int position, long long nValue)
+{
+    Bind(position, [&](int slot) { DoSetParamLongLong(slot, nValue); });
+}
+
+void wxPreparedStatement::SetParamLongLong(const wxString& name, long long nValue)
+{
+    SetParamLongLong(GetParameterIndex(name), nValue);
 }
 
 void wxPreparedStatement::SetParamDouble(int position, double dblValue)
@@ -188,6 +210,17 @@ void wxPreparedStatement::SetParamDate(int position, const wxDateTime& dateValue
 void wxPreparedStatement::SetParamDate(const wxString& name, const wxDateTime& dateValue)
 {
     SetParamDate(GetParameterIndex(name), dateValue);
+}
+
+void wxPreparedStatement::SetParamDateTime(int position, const wxDateTime& dateValue)
+{
+    if (!dateValue.IsValid()) return SetParamNull(position);
+    Bind(position, [&](int slot) { DoSetParamDateTime(slot, dateValue); });
+}
+
+void wxPreparedStatement::SetParamDateTime(const wxString& name, const wxDateTime& dateValue)
+{
+    SetParamDateTime(GetParameterIndex(name), dateValue);
 }
 
 void wxPreparedStatement::SetParamBool(int position, bool bValue)

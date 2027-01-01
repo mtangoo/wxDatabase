@@ -20,7 +20,11 @@ int wxSqliteResultSetMetaData::GetColumnType(const int i)
     int returnType = COLUMN_UNKNOWN;
     wxString columnTypeString = ConvertFromUnicodeStream(sqlite3_column_decltype(m_pSqliteStatement, i - 1));
     columnTypeString.MakeUpper();
-    if (columnTypeString.IsSameAs(_("INTEGER")) || columnTypeString.IsSameAs(_("INT")) || columnTypeString.
+    if (columnTypeString == "BIGINT" || columnTypeString == "INT8")
+        returnType = COLUMN_LONG_LONG;
+    else if (columnTypeString == "DATETIME" || columnTypeString == "TIMESTAMP")
+        returnType = COLUMN_DATETIME;
+    else if (columnTypeString.IsSameAs(_("INTEGER")) || columnTypeString.IsSameAs(_("INT")) || columnTypeString.
         IsSameAs(_("LONG")))
         returnType = COLUMN_INTEGER;
     else if (columnTypeString.IsSameAs(_("STRING")) || columnTypeString.StartsWith(_("VARCHAR")))
@@ -31,8 +35,7 @@ int wxSqliteResultSetMetaData::GetColumnType(const int i)
         returnType = COLUMN_BOOL;
     else if (columnTypeString.IsSameAs(_("BLOB")))
         returnType = COLUMN_BLOB;
-    else if (columnTypeString.IsSameAs(_("DATE")) || columnTypeString.IsSameAs(_("DATETIME")) || columnTypeString.
-        IsSameAs(_("TIMESTAMP")))
+    else if (columnTypeString == "DATE")
         returnType = COLUMN_DATE;
     else
         returnType = COLUMN_UNKNOWN;
