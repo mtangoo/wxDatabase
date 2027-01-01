@@ -4,7 +4,6 @@
 
 TdsContextToDatabaseLayerMap wxTdsDatabase::m_ContextLookupMap;
 
-//AML start
 static int tsql_handle_common(const TDSCONTEXT* pContext, TDSSOCKET* WXUNUSED(pTdsSocket), TDSMESSAGE* pMessage,
                               const bool error)
 {
@@ -36,7 +35,6 @@ static int tsql_handle_common(const TDSCONTEXT* pContext, TDSSOCKET* WXUNUSED(pT
     return TDS_INT_CANCEL;
 }
 
-//AML end
 
 static int tsql_handle_message(const TDSCONTEXT* pContext, TDSSOCKET* pTdsSocket, TDSMESSAGE* pMessage)
 {
@@ -107,7 +105,7 @@ bool wxTdsDatabase::Open(const wxString& strDatabase)
 // Connect to the server
 bool wxTdsDatabase::Connect()
 {
-    m_pLogin = tds_alloc_login(/*AML*/true);
+    m_pLogin = tds_alloc_login(true);
     if (m_pLogin == nullptr)
     {
         SetError(wxDATABASE_ERROR, wxT("Failed to allocate login"));
@@ -284,7 +282,7 @@ bool wxTdsDatabase::IsOpen()
     return (m_pDatabase != nullptr);
 }
 
-void wxTdsDatabase::FreeAllocatedResultSets(/*AML start*/status_t* status/*AML end*/) const
+void wxTdsDatabase::FreeAllocatedResultSets(status_t* status) const
 {
     int rc;
     int result_type;
@@ -306,7 +304,7 @@ void wxTdsDatabase::FreeAllocatedResultSets(/*AML start*/status_t* status/*AML e
                 {
                     while (tds_process_tokens(m_pDatabase, &result_type, nullptr,
                                               TDS_STOPAT_ROWFMT | TDS_RETURN_DONE | TDS_RETURN_ROW) ==
-                        /*AML TDS_SUCCEED*/TDS_SUCCESS)
+                        TDS_SUCCESS)
                     {
                         if (result_type != TDS_ROW_RESULT)
                             break;
@@ -323,13 +321,11 @@ void wxTdsDatabase::FreeAllocatedResultSets(/*AML start*/status_t* status/*AML e
         }
     }
 
-    //AML start
     if (m_pDatabase != nullptr && status != nullptr)
     {
         status->has = m_pDatabase->has_status;
         status->ret = m_pDatabase->ret_status;
     }
-    //AML end
 
     // Make sure to clean up after ourselves
     if (m_pDatabase != nullptr)
@@ -384,11 +380,9 @@ int wxTdsDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
     auto start = QueryArray.begin();
     const auto stop = QueryArray.end();
 
-    //AML start
     status_t status;
     status.has = false;
     status.ret = 0;
-    //AML end
 
     while (start != stop)
     {
@@ -397,20 +391,17 @@ int wxTdsDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
         wxCharBuffer sqlBuffer = ConvertToUnicodeStream(sql);
 
         const int nReturn = tds_submit_query(m_pDatabase, sqlBuffer);
-        if (nReturn != /*AML TDS_SUCCEED*/TDS_SUCCESS)
+        if (nReturn != TDS_SUCCESS)
         {
             FreeAllocatedResultSets();
             ThrowDatabaseException();
             return false;
         }
-        FreeAllocatedResultSets(/*AML start*/&status/*AML end*/);
+        FreeAllocatedResultSets(&status);
 
         ++start;
     }
-    //AML start
-    //AML return true;
     return status.has ? status.ret : m_pDatabase->rows_affected;
-    //AML end
 }
 
 wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery)
@@ -443,7 +434,7 @@ wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery
         wxString strQuery = RemoveLastSemiColon(QueryArray[QueryArray.size() - 1]);
         const wxCharBuffer sqlBuffer = ConvertToUnicodeStream(strQuery);
         const int nReturn = tds_submit_query(m_pDatabase, sqlBuffer);
-        if (nReturn != /*AML TDS_SUCCEED*/TDS_SUCCESS)
+        if (nReturn != TDS_SUCCESS)
         {
             FreeAllocatedResultSets();
             ThrowDatabaseException();

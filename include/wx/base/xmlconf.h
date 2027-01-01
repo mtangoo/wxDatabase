@@ -20,13 +20,6 @@
 
 class wxXmlConfig;
 
-/*AML
-#ifdef wxConfig
-        #undef wxConfig
-#endif
-#define wxConfig wxXmlConfig
-AML*/
-
 #define wxXmlConfigEntry        wxXmlNode
 #define wxXmlConfigGroup        wxXmlNode
 

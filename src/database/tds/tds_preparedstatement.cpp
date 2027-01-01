@@ -36,7 +36,7 @@ void wxTdsPreparedStatement::FreeAllocatedResultSets()
 {
     int rc;
     int result_type;
-    TDS_INT8 saved_rows_affected = 0; //AML
+    TDS_INT8 saved_rows_affected = 0;
     while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_TOKEN_RESULTS)) == TDS_SUCCESS)
     {
         switch (result_type)
@@ -313,7 +313,7 @@ int wxTdsPreparedStatement::FindStatementAndAdjustPositionIndex(int* WXUNUSED(pP
 void wxTdsPreparedStatement::SetErrorInformationFromDatabaseLayer()
 {
     wxTdsDatabase* pDatabase = wxTdsDatabase::LookupTdsLayer(
-        /*AML this->m_pDatabase->tds_ctx*/tds_get_ctx(this->m_pDatabase));
+        tds_get_ctx(this->m_pDatabase));
     if (pDatabase != nullptr)
     {
         SetErrorCode(pDatabase->GetErrorCode());

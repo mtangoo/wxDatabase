@@ -54,7 +54,7 @@ void wxTdsResultSet::FreeResultSets()
     int result_type;
 
     while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr,
-                                    TDS_RETURN_ROW | TDS_TOKEN_RESULTS | TDS_RETURN_COMPUTE)) == /*AML TDS_SUCCEED*/
+                                    TDS_RETURN_ROW | TDS_TOKEN_RESULTS | TDS_RETURN_COMPUTE)) ==
         TDS_SUCCESS)
     {
         switch (result_type)
@@ -74,7 +74,7 @@ void wxTdsResultSet::FreeResultSets()
                 {
                     while (tds_process_tokens(m_pDatabase, &result_type, nullptr,
                                               TDS_RETURN_ROWFMT | TDS_RETURN_DONE | TDS_RETURN_ROW) ==
-                        /*AML TDS_SUCCEED*/TDS_SUCCESS)
+                        TDS_SUCCESS)
                     {
                         if (result_type != TDS_ROW_RESULT)
                             break;

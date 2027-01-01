@@ -3,12 +3,11 @@
 #include "wx/database/sqlite3/sqlite_database.h"
 #endif
 #include <cstdio>
-#include <cstring>
 
 #define CHECK(test) do { if (!(test)) { std::fprintf(stderr, "Failed at line %d: %s\n", __LINE__, #test); return 1; } } while (false)
 
-template<typename F>
-bool EncodingError(F action)
+template <typename F>
+static bool EncodingError(F action)
 {
     try { action(); }
     catch (const wxDatabaseException& e) { return e.GetErrorCode() == wxDATABASE_ENCODING_ERROR; }

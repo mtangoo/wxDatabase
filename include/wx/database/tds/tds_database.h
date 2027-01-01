@@ -71,17 +71,15 @@ public:
     static wxTdsDatabase* LookupTdsLayer(const TDSCONTEXT* pContext);
     void SetError(int nCode, const wxString& strMessage);
 
-    //AML start
     typedef struct
     {
         TDS_TINYINT has;
         TDS_INT ret;
     } status_t;
 
-    //AML end
 private:
     static int TranslateErrorCode(int nCode);
-    void FreeAllocatedResultSets(/*AML start*/status_t* status = nullptr/*AML end*/) const;
+    void FreeAllocatedResultSets(status_t* status = nullptr) const;
     static void AddTdsLayer(const TDSCONTEXT* pContext, wxTdsDatabase* pLayer);
     static void RemoveTdsLayer(const TDSCONTEXT* pContext);
 

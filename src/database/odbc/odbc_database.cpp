@@ -102,7 +102,7 @@ bool wxOdbcDatabase::Open()
 
         memset(buff, 0, 8192 * sizeof(SQLCHAR));
 
-        wxCharBuffer connectionCharBuffer = ConvertToUnicodeStream(m_strConnection); //AML
+        wxCharBuffer connectionCharBuffer = ConvertToUnicodeStream(m_strConnection);
 #if wxUSE_GUI
         const SQLRETURN nRet = m_pInterface->GetSQLDriverConnect()(
             m_sqlHDBC,

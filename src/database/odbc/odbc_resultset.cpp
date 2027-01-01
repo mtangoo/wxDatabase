@@ -461,7 +461,7 @@ void wxOdbcResultSet::InterpretErrorCodes(long WXUNUSED(nCode), SQLHSTMT stmth_p
                                          strBuffer, ERR_BUFFER_LEN, &iMsgLen);
 
         SetErrorCode(static_cast<int>(iNativeCode));
-        SetErrorMessage(ConvertFromUnicodeStream(reinterpret_cast<const char*>(strBuffer))); // AML
+        SetErrorMessage(ConvertFromUnicodeStream(reinterpret_cast<const char*>(strBuffer)));
     }
 }
 

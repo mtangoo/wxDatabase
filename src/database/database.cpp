@@ -900,8 +900,6 @@ wxArrayDouble wxDatabase::GetResultsArrayDouble(const wxString& strSQL, const wx
     return returnArray;
 }
 
-//AML start
-
 wxDatabase* wxDatabase::GetDatabase(wxConfigBase& config, wxString* err, const wxString& path)
 {
     long index;
@@ -1304,5 +1302,3 @@ wxDatabase* wxDatabase::GetOracleDatabase(wxConfigBase& config, wxString* err)
     return pDatabase;
 }
 #endif
-
-//AML end

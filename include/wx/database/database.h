@@ -155,7 +155,6 @@ public:
     /// Close all prepared statement objects that have been generated but not yet closed
     void CloseStatements();
 
-    //AML start
     /**
       Get a descriptive name for the type of database
     */
@@ -192,7 +191,6 @@ private:
 #if wxUSE_DATABASE_ORACLE
     static wxDatabase* GetOracleDatabase(wxConfigBase& config, wxString* err = nullptr);
 #endif
-    //AML end
 
 protected:
     /// Add result set object pointer to the list for "garbage collection"
@@ -218,11 +216,9 @@ private:
 
     wxDatabaseResultSetHashSet m_ResultSets;
     wxDatabaseStatementHashSet m_Statements;
-    //AML start
     wxString m_typeName{wxEmptyString};
     bool m_isViaODBC{false};
     wxString m_libraryPath{wxEmptyString};
-    //AML end
 };
 
 #endif //_WX_DATABASE_H_

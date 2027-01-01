@@ -170,7 +170,7 @@ bool wxOdbcInterface::Init()
     symbol = wxT("SQLPrimaryKeys");
     if (m_OdbcDLL.HasSymbol(symbol))
     {
-        m_pSQLPKColumns = reinterpret_cast<SQLColumnsType>(m_OdbcDLL.GetSymbol(symbol)); // AML
+        m_pSQLPKColumns = reinterpret_cast<SQLColumnsType>(m_OdbcDLL.GetSymbol(symbol));
     }
     else
     {

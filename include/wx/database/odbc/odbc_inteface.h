@@ -64,7 +64,7 @@ public:
     SQLFetchType GetSQLFetch() const { return m_pSQLFetch; }
     SQLGetDataType GetSQLGetData() const { return m_pSQLGetData; }
     SQLColumnsType GetSQLColumns() const { return m_pSQLColumns; }
-    SQLColumnsType GetSQLPKColumns() const { return m_pSQLPKColumns; } // AML
+    SQLColumnsType GetSQLPKColumns() const { return m_pSQLPKColumns; }
     SQLGetDiagRecType GetSQLGetDiagRec() const { return m_pSQLGetDiagRec; }
     SQLNumParamsType GetSQLNumParams() const { return m_pSQLNumParams; }
     SQLExecuteType GetSQLExecute() const { return m_pSQLExecute; }
@@ -95,7 +95,7 @@ private:
     SQLFetchType m_pSQLFetch{};
     SQLGetDataType m_pSQLGetData{};
     SQLColumnsType m_pSQLColumns{};
-    SQLColumnsType m_pSQLPKColumns{}; // AML
+    SQLColumnsType m_pSQLPKColumns{};
     SQLGetDiagRecType m_pSQLGetDiagRec{};
     SQLNumParamsType m_pSQLNumParams{};
     SQLExecuteType m_pSQLExecute{};
