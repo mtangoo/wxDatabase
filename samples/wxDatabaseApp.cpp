@@ -69,6 +69,11 @@ private:
 
 wxIMPLEMENT_APP_CONSOLE(wxDatabaseApp);
 
+static void PrintLine(const wxString& message)
+{
+    std::cout << message.utf8_str().data() << std::endl;
+}
+
 static wxString GetSampleConfigPath()
 {
     wxFileName path(wxStandardPaths::Get().GetExecutablePath());
@@ -198,7 +203,7 @@ int wxDatabaseApp::OnRun()
             const wxString errorMessage = e.GetErrorMessage().IsEmpty()
                                               ? "The backend did not provide an error message."
                                               : e.GetErrorMessage();
-            wxPuts(wxString::Format("Error (%d): %s", e.GetErrorCode(), errorMessage.c_str()));
+            PrintLine(wxString::Format("Error (%d): %s", e.GetErrorCode(), errorMessage.c_str()));
         }
     }
 }
@@ -207,7 +212,7 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
 {
     if (!database.IsOpen())
     {
-        wxPuts(backendName + ": connection is not open.");
+        PrintLine(backendName + ": connection is not open.");
         return;
     }
 
@@ -230,7 +235,7 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     const auto table = createTestTable.find(backendName);
     if (table == createTestTable.end())
     {
-        wxPuts(backendName + ": no test table definition.");
+        PrintLine(backendName + ": no test table definition.");
         return;
     }
 
@@ -251,7 +256,7 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
 
     const auto PrintData = [&](const wxString& message)
     {
-        wxPuts(backendName + ": " + message + "...");
+        PrintLine(backendName + ": " + message + "...");
         wxDatabaseResultSet* results = database.RunQueryWithResults(
             "SELECT ID, Name, Salary, CreatedAt FROM wxDatabaseAppTest ORDER BY ID");
         int rowCount = 0;
@@ -267,21 +272,21 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
             const wxString timestamp = createdAt.IsValid()
                 ? wxString::Format("%s.%03d", createdAt.FormatISOCombined(' '), static_cast<int>(createdAt.GetMillisecond()))
                 : wxString("invalid timestamp");
-            wxPuts(wxString::Format("ID: %d, Name: %s, Salary: %s, CreatedAt: %s",
+            PrintLine(wxString::Format("ID: %d, Name: %s, Salary: %s, CreatedAt: %s",
                                     id, name, salary, timestamp));
             ++rowCount;
         }
         database.CloseResultSet(results);
-        if (rowCount == 0) wxPuts(backendName + ": No row found");
+        if (rowCount == 0) PrintLine(backendName + ": No row found");
     };
 
-    wxPuts(backendName + ": removing previous test table...");
+    PrintLine(backendName + ": removing previous test table...");
     database.RunQuery(dropTestTable);
 
-    wxPuts(backendName + ": creating test table...");
+    PrintLine(backendName + ": creating test table...");
     database.RunQuery(table->second);
 
-    wxPuts(backendName + ": inserting test rows...");
+    PrintLine(backendName + ": inserting test rows...");
     wxPreparedStatement* stmt = database.PrepareStatement(
         "INSERT INTO wxDatabaseAppTest (ID, Name, Salary, CreatedAt) VALUES (?, ?, ?, ?)");
     for (const auto& test : testData)
@@ -295,7 +300,7 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     database.CloseStatement(stmt);
     PrintData("reading inserted rows");
 
-    wxPuts(backendName + ": updating test rows...");
+    PrintLine(backendName + ": updating test rows...");
     stmt = database.PrepareStatement("UPDATE wxDatabaseAppTest SET Name = :name WHERE ID = :id");
     for (const auto& test : testData)
     {
@@ -306,7 +311,7 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     database.CloseStatement(stmt);
     PrintData("reading updated rows");
 
-    wxPuts(backendName + ": deleting test rows...");
+    PrintLine(backendName + ": deleting test rows...");
     stmt = database.PrepareStatement("DELETE FROM wxDatabaseAppTest WHERE ID = ?1");
     for (const auto& test : testData)
     {
@@ -316,7 +321,7 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     database.CloseStatement(stmt);
     PrintData("reading test rows after deletion");
 
-    wxPuts(backendName + ": removing test table...");
+    PrintLine(backendName + ": removing test table...");
     database.RunQuery(dropTestTable);
 
     // Exercise the driver's time conversion while the connection is still open.
@@ -343,11 +348,11 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     };
 
     const bool matched = checkTime();
-    wxPuts(backendName + (matched ? ": TIME round trip passed." : ": TIME round trip failed."));
+    PrintLine(backendName + (matched ? ": TIME round trip passed." : ": TIME round trip failed."));
 
-    wxPuts(backendName + ": closing connection...");
+    PrintLine(backendName + ": closing connection...");
     database.Close();
-    wxPuts(backendName + ": test complete.");
+    PrintLine(backendName + ": test complete.");
 }
 
 #if wxUSE_DATABASE_ODBC
@@ -383,7 +388,7 @@ void wxDatabaseApp::TestSQLite()
     if (rows && rows->Next())
     {
         const auto timestamp = rows->GetResultDateTime("created_at");
-        wxPuts(wxString::Format("Event %lld at %s.%03d", rows->GetResultLongLong("event_id"),
+        PrintLine(wxString::Format("Event %lld at %s.%03d", rows->GetResultLongLong("event_id"),
                                 timestamp.FormatISOCombined(' '), static_cast<int>(timestamp.GetMillisecond())));
     }
     if (rows) stmt->CloseResultSet(rows);

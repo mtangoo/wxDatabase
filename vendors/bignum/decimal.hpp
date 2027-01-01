@@ -28,6 +28,7 @@
 #endif
 
 #include "integer.hpp"  // already #includes everything we need except:
+#include <cmath>
 #include <deque>
 
 #ifndef DECIMAL_MAX_DIGS

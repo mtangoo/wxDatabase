@@ -67,7 +67,7 @@ class integer final
     #elif ULLONG_MAX / UCHAR_MAX > UCHAR_MAX
       using val_type = unsigned char;
     #else
-      #error Can't find a value type for the unbounded integer.
+      #error Cannot find a value type for the unbounded integer.
     #endif
 
     static constexpr unsigned val_bits = sizeof(val_type) * CHAR_BIT;

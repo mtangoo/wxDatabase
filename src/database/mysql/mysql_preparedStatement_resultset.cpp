@@ -3,6 +3,8 @@
 #if wxUSE_DATABASE_MYSQL
 
 #include <algorithm>
+#include <cstdint>
+#include <cstring>
 
 namespace
 {

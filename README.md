@@ -47,9 +47,11 @@ For SQLite alone, skip unixODBC. On Windows, see the
 [vcpkg instructions](#optional-vcpkg-build-on-windows).
 
 For bundled FreeTDS on Unix, run `git submodule update --init --recursive vendors/freetds`
-from the repository root. Install Autoconf, Automake, Libtool and Make
-(`sudo apt install autoconf automake libtool make` or
-`brew install autoconf automake libtool make`). To use an external build,
+from the repository root. Install Autoconf, Automake, Libtool, gperf and Make
+(`sudo apt install autoconf automake libtool gperf make` or
+`brew install autoconf automake libtool gperf make`). If gperf is outside your PATH, set
+`-DFREETDS_GPERF_EXECUTABLE=/path/to/gperf` or place the executable at
+`.tools/gperf/usr/bin/gperf` in the project root. To use an external FreeTDS build,
 pass `-DBUILD_BUNDLED_FREETDS=OFF -DFreeTDS_ROOT=/path/to/prefix`.
 The TDS backend needs internal headers such as `freetds/tds.h` as well as
 the DB-Library client.

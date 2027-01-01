@@ -31,3 +31,6 @@ Icon?
 DerivedData/
 *.xcuserstate
 xcuserdata/
+
+# Local FreeTDS build tool.
+/.tools/gperf/
