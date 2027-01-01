@@ -20,7 +20,7 @@ void wxDatabase::CloseResultSets()
     while (start != stop)
     {
         wxLogDebug(_("ResultSet NOT closed and cleaned up by the wxDatabase dtor: Cleaning!"));
-        delete (*start);
+        delete *start;
         ++start;
     }
     m_ResultSets.clear();
@@ -136,19 +136,17 @@ int wxDatabase::GetSingleResultInt(const wxString& strSQL, const wxVariant* fiel
                 ThrowDatabaseException();
                 return value;
             }
-            else
-            {
-                if (field->IsType(_("string")))
-                    value = pResult->GetResultInt(field->GetString());
-                else
-                    value = pResult->GetResultInt(field->GetLong());
-                valueRetrievedFlag = true;
 
-                // If the user isn't concerned about returning a unique result,
-                //  then just exit after the first record is found
-                if (!bRequireUniqueResult)
-                    break;
-            }
+            if (field->IsType(_("string")))
+                value = pResult->GetResultInt(field->GetString());
+            else
+                value = pResult->GetResultInt(field->GetLong());
+            valueRetrievedFlag = true;
+
+            // If the user isn't concerned about returning a unique result,
+            //  then just exit after the first record is found
+            if (!bRequireUniqueResult)
+                break;
         }
 #if wxUSE_DATABASE_EXCEPTIONS
     }
@@ -919,48 +917,33 @@ wxDatabase* wxDatabase::GetDatabase(wxConfigBase& config, wxString* err, const w
 
 #if wxUSE_DATABASE_ODBC
         if (name.IsSameAs("ODBC"))
-        {
             database = GetOdbcDatabase(config, err);
-            if (database) database->m_isViaODBC = true;
-        }
 #endif
 #if wxUSE_DATABASE_SQLITE
         else if (name.IsSameAs("SQLITE"))
-        {
             database = GetSqliteDatabase(config, err);
-        }
 #endif
 #if wxUSE_DATABASE_TDS
         else if (name.IsSameAs("TDS"))
-        {
             database = GetTdsDatabase(config, err);
-        }
 #endif
 #if wxUSE_DATABASE_MYSQL
         else if (name.IsSameAs("MYSQL"))
-        {
             database = GetMysqlDatabase(config, err);
-        }
 #endif
 #if wxUSE_DATABASE_POSTGRESQL
         else if (name.IsSameAs("POSTGRESQL"))
-        {
             database = GetPostgresDatabase(config, err);
-        }
 #endif
 #if wxUSE_DATABASE_ORACLE
         else if (name.IsSameAs("ORACLE"))
-        {
             database = GetOracleDatabase(config, err);
-        }
 #endif
 
         if (!database) continue;
 
         if (database->m_typeName.IsEmpty())
-        {
             database->m_typeName = name;
-        }
     }
 
     return database;
@@ -982,15 +965,8 @@ wxDatabase* wxDatabase::GetOdbcDatabase(wxConfigBase& config, wxString* err)
         return nullptr;
     }
 
-    wxString dbType;
-    if (!config.Read("DbType", &dbType))
-    {
-        if (err) err->Append("/ODBC/DbType not defined");
-        return nullptr;
-    }
-
-    wxOdbcDatabase* pDatabase = new wxOdbcDatabase();
-    pDatabase->m_typeName = dbType;
+    auto* pDatabase = new wxOdbcDatabase();
+    pDatabase->m_isViaODBC = true;
 
     wxString connection;
     wxString user;
@@ -1047,7 +1023,7 @@ wxDatabase* wxDatabase::GetSqliteDatabase(wxConfigBase& config, wxString* err)
         return nullptr;
     }
 
-    wxSqliteDatabase* pDatabase = new wxSqliteDatabase(database, true);
+    auto* pDatabase = new wxSqliteDatabase(database, true);
 
     wxString libraryPath;
     if (config.Read("library_path", &libraryPath))
@@ -1129,7 +1105,7 @@ wxDatabase* wxDatabase::GetTdsDatabase(wxConfigBase& config, wxString* err)
             tdsVersion = wxTdsDatabase::TDS_80;
     }
 
-    wxTdsDatabase* pDatabase = new wxTdsDatabase(freetds, server, database, user, password, tdsVersion);
+    auto* pDatabase = new wxTdsDatabase(freetds, server, database, user, password, tdsVersion);
 
     wxString libraryPath;
     if (config.Read("library_path", &libraryPath))
@@ -1185,7 +1161,7 @@ wxDatabase* wxDatabase::GetMysqlDatabase(wxConfigBase& config, wxString* err)
         return nullptr;
     }
 
-    wxMysqlDatabase* pDatabase = new wxMysqlDatabase(server, database, user, password);
+    auto* pDatabase = new wxMysqlDatabase(server, database, user, password);
 
     wxString libraryPath;
     if (config.Read("library_path", &libraryPath))
@@ -1261,8 +1237,8 @@ wxDatabase* wxDatabase::GetOracleDatabase(wxConfigBase& config, wxString* err)
     }
     config.SetPath("Oracle");
 
-    wxOracleDatabase* pDatabase = new wxOracleDatabase();
-    bool databaseIsValid = false;;
+    auto* pDatabase = new wxOracleDatabase();
+    bool databaseIsValid = false;
 
     wxString service, user, password, library;
     config.Read("library_path", &library);
@@ -1277,7 +1253,6 @@ wxDatabase* wxDatabase::GetOracleDatabase(wxConfigBase& config, wxString* err)
             if (pDatabase->Open(service, user, password, library))
             {
                 pDatabase->m_libraryPath = library;
-                pDatabase->m_typeName = "ORACLE";
                 databaseIsValid = true;
             }
             else if (err)
