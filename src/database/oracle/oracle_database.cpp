@@ -1,4 +1,5 @@
 #include "wx/database/oracle/oracle_database.h"
+#include "../parameter_parser.h"
 #include <dpi.h>
 #include <memory>
 #include <utility>
@@ -14,38 +15,7 @@ namespace
     // Convert portable placeholders outside quoted literals, identifiers and comments.
     wxString BindSQL(const wxString& sql)
     {
-        const size_t limit = sql.size();
-        int index = 0;
-        wxString out;
-
-        for (size_t i = 0; i < limit; ++i)
-        {
-            const wxUniChar c = sql[i];
-            const size_t start = i;
-
-            if (c == '?')
-            {
-                out += wxString::Format(":%d", ++index);
-                continue;
-            }
-            if (c == '\'' || c == '"')
-            {
-                while (++i < limit && sql[i] != c);
-            }
-            else if (i + 1 < limit && c == '-' && sql[i + 1] == '-')
-            {
-                while (++i < limit && sql[i] != '\n');
-            }
-            else if (i + 1 < limit && c == '/' && sql[i + 1] == '*')
-            {
-                i += 2;
-                while (i < limit && !(sql[i - 1] == '*' && sql[i] == '/')) ++i;
-            }
-
-            out += sql.Mid(start, i - start + 1);
-        }
-
-        return out;
+        return wxDatabaseParameters::Parse(sql, wxDatabaseDialect::Oracle, ':').sql;
     }
 
     template <class Base>
@@ -305,30 +275,30 @@ namespace
             stmt.reset();
         }
 
-        int GetParameterCount() override
+        int DoGetParameterCount() override
         {
             uint32_t count = 0;
             if (stmt) Check(dpiStmt_getBindCount(stmt.get(), &count));
             return count;
         }
 
-        void SetParamInt(const int i, const int value) override
+        void DoSetParamInt(const int i, const int value) override
         {
             dpiData d{};
             dpiData_setInt64(&d, value);
             Bind(i, DPI_NATIVE_TYPE_INT64, d);
         }
 
-        void SetParamBool(const int i, const bool value) override { SetParamInt(i, value); }
+        void DoSetParamBool(const int i, const bool value) override { DoSetParamInt(i, value); }
 
-        void SetParamDouble(const int i, const double value) override
+        void DoSetParamDouble(const int i, const double value) override
         {
             dpiData d{};
             dpiData_setDouble(&d, value);
             Bind(i, DPI_NATIVE_TYPE_DOUBLE, d);
         }
 
-        void SetParamString(const int i, const wxString& value) override
+        void DoSetParamString(const int i, const wxString& value) override
         {
             wxCharBuffer bytes = ConvertToUnicodeStream(value);
             if (bytes.length() > UINT32_MAX)
@@ -341,16 +311,16 @@ namespace
             Bind(i, DPI_NATIVE_TYPE_BYTES, d);
         }
 
-        void SetParamNull(const int i) override
+        void DoSetParamNull(const int i) override
         {
             dpiData d{};
             dpiData_setNull(&d);
             Bind(i, DPI_NATIVE_TYPE_BYTES, d);
         }
 
-        void SetParamDate(const int i, const wxDateTime& date) override
+        void DoSetParamDate(const int i, const wxDateTime& date) override
         {
-            if (!date.IsValid()) return SetParamNull(i);
+            if (!date.IsValid()) return DoSetParamNull(i);
             dpiData d{};
             dpiData_setTimestamp(&d, date.GetYear(), date.GetMonth() + 1, date.GetDay(),
                                  date.GetHour(), date.GetMinute(), date.GetSecond(),
@@ -358,12 +328,8 @@ namespace
             Bind(i, DPI_NATIVE_TYPE_TIMESTAMP, d);
         }
 
-        void SetParamBlob(const int i, const wxMemoryBuffer& buffer) override
-        {
-            SetParamBlob(i, buffer.GetData(), buffer.GetDataLen());
-        }
 
-        void SetParamBlob(const int i, const void* bytes, const long length) override
+        void DoSetParamBlob(const int i, const void* bytes, const long length) override
         {
             if (!stmt || length < 0 || (!bytes && length))
             {
@@ -383,7 +349,7 @@ namespace
             if (Check(dpiVar_setFromLob(var, 0, lob))) Check(dpiStmt_bindByPos(stmt.get(), i, var));
         }
 
-        int RunQuery() override
+        int DoRunQuery() override
         {
             uint32_t count;
             uint64_t rows;
@@ -400,7 +366,7 @@ namespace
             return results->Describe(count) ? results.release() : nullptr;
         }
 
-        wxDatabaseResultSet* RunQueryWithResults() override
+        wxDatabaseResultSet* DoRunQueryWithResults() override
         {
             auto* results = Query();
             if (results) LogResultSetForCleanup(results);
@@ -536,7 +502,7 @@ wxPreparedStatement* wxOracleDatabase::NewStatement(const wxString& sql)
     return new Statement(session->context, session->conn, handle, session->transaction);
 }
 
-wxPreparedStatement* wxOracleDatabase::PrepareStatement(const wxString& sql)
+wxPreparedStatement* wxOracleDatabase::DoPrepareStatement(const wxString& sql)
 {
     auto* stmt = NewStatement(sql);
     if (stmt) LogStatementForCleanup(stmt);

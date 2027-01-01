@@ -326,7 +326,7 @@ void* wxOdbcDatabase::allocStmth()
     return handle;
 }
 
-wxPreparedStatement* wxOdbcDatabase::PrepareStatement(const wxString& strQuery)
+wxPreparedStatement* wxOdbcDatabase::DoPrepareStatement(const wxString& strQuery)
 {
     wxPreparedStatement* pStatement = PrepareStatement(strQuery, true);
     LogStatementForCleanup(pStatement);

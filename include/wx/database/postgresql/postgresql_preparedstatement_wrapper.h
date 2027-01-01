@@ -24,6 +24,7 @@ public:
     void SetParam(int nPosition, const wxDateTime& dateValue);
     void SetParam(int nPosition, bool bValue);
     int GetParameterCount();
+    const wxString& GetTranslatedSQL() const { return m_strSQL; }
 
     int RunQuery();
     wxDatabaseResultSet* RunQueryWithResults();
@@ -31,6 +32,7 @@ public:
 private:
     wxDynamicPostgresInterface* m_pInterface;
     PGconn* m_pDatabase;
+    int m_parameterCount = 0;
     wxString m_strSQL;
     wxString m_strStatementName;
 

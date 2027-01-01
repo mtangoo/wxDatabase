@@ -92,7 +92,7 @@ void wxOdbcPreparedStatement::AddPreparedStatement(SQLHSTMT sqlStatementHandle)
 }
 
 // get field
-void wxOdbcPreparedStatement::SetParamInt(const int nPosition, const int nValue)
+void wxOdbcPreparedStatement::DoSetParamInt(const int nPosition, const int nValue)
 {
     ResetErrorCodes();
 
@@ -100,7 +100,7 @@ void wxOdbcPreparedStatement::SetParamInt(const int nPosition, const int nValue)
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamDouble(const int nPosition, const double dblValue)
+void wxOdbcPreparedStatement::DoSetParamDouble(const int nPosition, const double dblValue)
 {
     ResetErrorCodes();
 
@@ -108,7 +108,7 @@ void wxOdbcPreparedStatement::SetParamDouble(const int nPosition, const double d
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamString(const int nPosition, const wxString& strValue)
+void wxOdbcPreparedStatement::DoSetParamString(const int nPosition, const wxString& strValue)
 {
     ResetErrorCodes();
 
@@ -116,7 +116,7 @@ void wxOdbcPreparedStatement::SetParamString(const int nPosition, const wxString
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamNull(const int nPosition)
+void wxOdbcPreparedStatement::DoSetParamNull(const int nPosition)
 {
     ResetErrorCodes();
 
@@ -124,7 +124,7 @@ void wxOdbcPreparedStatement::SetParamNull(const int nPosition)
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamBlob(const int nPosition, const void* pData, const long nDataLength)
+void wxOdbcPreparedStatement::DoSetParamBlob(const int nPosition, const void* pData, const long nDataLength)
 {
     ResetErrorCodes();
 
@@ -132,7 +132,7 @@ void wxOdbcPreparedStatement::SetParamBlob(const int nPosition, const void* pDat
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamDate(const int nPosition, const wxDateTime& dateValue)
+void wxOdbcPreparedStatement::DoSetParamDate(const int nPosition, const wxDateTime& dateValue)
 {
     ResetErrorCodes();
 
@@ -140,7 +140,7 @@ void wxOdbcPreparedStatement::SetParamDate(const int nPosition, const wxDateTime
     SetParam(nPosition, pParameter);
 }
 
-void wxOdbcPreparedStatement::SetParamBool(const int nPosition, const bool bValue)
+void wxOdbcPreparedStatement::DoSetParamBool(const int nPosition, const bool bValue)
 {
     ResetErrorCodes();
 
@@ -148,7 +148,7 @@ void wxOdbcPreparedStatement::SetParamBool(const int nPosition, const bool bValu
     SetParam(nPosition, pParameter);
 }
 
-int wxOdbcPreparedStatement::GetParameterCount()
+int wxOdbcPreparedStatement::DoGetParameterCount()
 {
     ResetErrorCodes();
 
@@ -171,7 +171,7 @@ int wxOdbcPreparedStatement::GetParameterCount()
     return nReturn;
 }
 
-int wxOdbcPreparedStatement::RunQuery()
+int wxOdbcPreparedStatement::DoRunQuery()
 {
     ResetErrorCodes();
 
@@ -249,7 +249,7 @@ int wxOdbcPreparedStatement::RunQuery()
     return nRows;
 }
 
-wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults()
+wxDatabaseResultSet* wxOdbcPreparedStatement::DoRunQueryWithResults()
 {
     return RunQueryWithResults(true);
 }

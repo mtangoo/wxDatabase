@@ -43,7 +43,7 @@ void wxSqlitePreparedStatement::Close()
             *start = nullptr;
             //wxDELETE(*start);
         }
-        start++;
+        ++start;
     }
     m_Statements.Clear();
 }
@@ -60,7 +60,7 @@ void wxSqlitePreparedStatement::AddPreparedStatement(sqlite3_stmt* pStatement)
 }
 
 // get field
-void wxSqlitePreparedStatement::SetParamInt(int nPosition, int nValue)
+void wxSqlitePreparedStatement::DoSetParamInt(int nPosition, int nValue)
 {
     ResetErrorCodes();
 
@@ -78,7 +78,7 @@ void wxSqlitePreparedStatement::SetParamInt(int nPosition, int nValue)
     }
 }
 
-void wxSqlitePreparedStatement::SetParamDouble(int nPosition, double dblValue)
+void wxSqlitePreparedStatement::DoSetParamDouble(int nPosition, double dblValue)
 {
     ResetErrorCodes();
 
@@ -96,7 +96,7 @@ void wxSqlitePreparedStatement::SetParamDouble(int nPosition, double dblValue)
     }
 }
 
-void wxSqlitePreparedStatement::SetParamString(int nPosition, const wxString& strValue)
+void wxSqlitePreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
 {
     ResetErrorCodes();
 
@@ -122,7 +122,7 @@ void wxSqlitePreparedStatement::SetParamString(int nPosition, const wxString& st
     }
 }
 
-void wxSqlitePreparedStatement::SetParamNull(int nPosition)
+void wxSqlitePreparedStatement::DoSetParamNull(int nPosition)
 {
     ResetErrorCodes();
 
@@ -140,7 +140,7 @@ void wxSqlitePreparedStatement::SetParamNull(int nPosition)
     }
 }
 
-void wxSqlitePreparedStatement::SetParamBlob(int nPosition, const void* pData, long nDataLength)
+void wxSqlitePreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
 {
     ResetErrorCodes();
 
@@ -159,7 +159,7 @@ void wxSqlitePreparedStatement::SetParamBlob(int nPosition, const void* pData, l
     }
 }
 
-void wxSqlitePreparedStatement::SetParamDate(int nPosition, const wxDateTime& dateValue)
+void wxSqlitePreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dateValue)
 {
     ResetErrorCodes();
 
@@ -196,7 +196,7 @@ void wxSqlitePreparedStatement::SetParamDate(int nPosition, const wxDateTime& da
     }
 }
 
-void wxSqlitePreparedStatement::SetParamBool(int nPosition, bool bValue)
+void wxSqlitePreparedStatement::DoSetParamBool(int nPosition, bool bValue)
 {
     ResetErrorCodes();
 
@@ -214,7 +214,7 @@ void wxSqlitePreparedStatement::SetParamBool(int nPosition, bool bValue)
     }
 }
 
-int wxSqlitePreparedStatement::GetParameterCount()
+int wxSqlitePreparedStatement::DoGetParameterCount()
 {
     ResetErrorCodes();
 
@@ -229,7 +229,7 @@ int wxSqlitePreparedStatement::GetParameterCount()
     return nReturn;
 }
 
-int wxSqlitePreparedStatement::RunQuery()
+int wxSqlitePreparedStatement::DoRunQuery()
 {
     ResetErrorCodes();
 
@@ -255,7 +255,7 @@ int wxSqlitePreparedStatement::RunQuery()
     return sqlite3_changes(m_pDatabase);
 }
 
-wxDatabaseResultSet* wxSqlitePreparedStatement::RunQueryWithResults()
+wxDatabaseResultSet* wxSqlitePreparedStatement::DoRunQueryWithResults()
 {
     ResetErrorCodes();
 

@@ -56,8 +56,12 @@ public:
     int RunQuery(const wxString& strQuery, bool bParseQuery) override;
     wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery) override;
 
+protected:
     // wxPreparedStatement support
-    wxPreparedStatement* PrepareStatement(const wxString& strQuery) override;
+    wxDatabaseDialect ParameterDialect() const override { return wxDatabaseDialect::Postgresql; }
+    wxPreparedStatement* DoPrepareStatement(const wxString& strQuery) override;
+
+public:
 
     // Database schema API contributed by M. Szeftel (author of wxActiveRecordGenerator)
     bool TableExists(const wxString& table) override;

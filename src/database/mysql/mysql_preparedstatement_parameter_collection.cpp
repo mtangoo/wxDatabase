@@ -26,6 +26,9 @@ int wxMysqlPreparedStatementParameterCollection::GetSize() const
 
 MYSQL_BIND* wxMysqlPreparedStatementParameterCollection::GetMysqlParameterBindings() const
 {
+    for (auto* parameter : m_Parameters)
+        if (!parameter) return nullptr;
+
     auto* pBindings = new MYSQL_BIND[m_Parameters.size()];
     memset(pBindings, 0, sizeof(MYSQL_BIND) * m_Parameters.size());
 

@@ -199,7 +199,7 @@ wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQu
     return nullptr;
 }
 
-wxPreparedStatement* wxSqliteDatabase::PrepareStatement(const wxString& strQuery)
+wxPreparedStatement* wxSqliteDatabase::DoPrepareStatement(const wxString& strQuery)
 {
     return PrepareStatement(strQuery, true);
 }

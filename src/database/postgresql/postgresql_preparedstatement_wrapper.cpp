@@ -1,4 +1,5 @@
 #include "wx/database/wxprec.h"
+#include "../parameter_parser.h"
 
 #if wxUSE_DATABASE_POSTGRESQL
 
@@ -8,7 +9,9 @@ wxPostgresPreparedStatementWrapper::wxPostgresPreparedStatementWrapper(wxDynamic
 {
     m_pInterface = pInterface;
     m_pDatabase = pDatabase;
-    m_strSQL = strSQL;
+    auto parsed = wxDatabaseParameters::Parse(strSQL, wxDatabaseDialect::Postgresql, '$');
+    m_parameterCount = parsed.parameters.count;
+    m_strSQL = std::move(parsed.sql);
     m_strStatementName = strStatementName;
 }
 
@@ -50,25 +53,7 @@ void wxPostgresPreparedStatementWrapper::SetParam(const int nPosition, const boo
 
 int wxPostgresPreparedStatementWrapper::GetParameterCount()
 {
-    int nParameterCount = 0;
-    bool bInStringLiteral = false;
-    const size_t len = m_strSQL.length();
-
-    for (size_t i = 0; i < len; i++)
-    {
-        const wxChar character = m_strSQL[i];
-        if ('\'' == character)
-        {
-            // Signify that we are inside a string literal inside the SQL
-            bInStringLiteral = !bInStringLiteral;
-        }
-        else if (('?' == character) && !bInStringLiteral)
-        {
-            nParameterCount++;
-        }
-    }
-
-    return nParameterCount;
+    return m_parameterCount;
 }
 
 int wxPostgresPreparedStatementWrapper::RunQuery()

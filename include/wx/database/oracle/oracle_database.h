@@ -18,8 +18,12 @@ public:
     using wxDatabase::RunQuery;
     int RunQuery(const wxString&, bool) override;
     wxDatabaseResultSet* RunQueryWithResults(const wxString&) override;
-    wxPreparedStatement* PrepareStatement(const wxString&) override;
 
+protected:
+    wxDatabaseDialect ParameterDialect() const override { return wxDatabaseDialect::Oracle; }
+    wxPreparedStatement* DoPrepareStatement(const wxString&) override;
+
+public:
     bool TableExists(const wxString&) override;
     bool ViewExists(const wxString&) override;
     wxArrayString GetTables() override;

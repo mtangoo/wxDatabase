@@ -1,4 +1,5 @@
 #include "wx/database/wxprec.h"
+#include "../parameter_parser.h"
 
 #if wxUSE_DATABASE_TDS
 
@@ -110,7 +111,7 @@ void wxTdsPreparedStatement::AllocateParameter(int nPosition)
 }
 
 // set parameter
-void wxTdsPreparedStatement::SetParamInt(const int nPosition, const int nValue)
+void wxTdsPreparedStatement::DoSetParamInt(const int nPosition, const int nValue)
 {
     ResetErrorCodes();
 
@@ -125,7 +126,7 @@ void wxTdsPreparedStatement::SetParamInt(const int nPosition, const int nValue)
     memcpy(curcol->column_data, &nValue, sizeof(nValue));
 }
 
-void wxTdsPreparedStatement::SetParamDouble(const int nPosition, const double dblValue)
+void wxTdsPreparedStatement::DoSetParamDouble(const int nPosition, const double dblValue)
 {
     ResetErrorCodes();
 
@@ -140,7 +141,7 @@ void wxTdsPreparedStatement::SetParamDouble(const int nPosition, const double db
     memcpy(curcol->column_data, &dblValue, sizeof(dblValue));
 }
 
-void wxTdsPreparedStatement::SetParamString(int nPosition, const wxString& strValue)
+void wxTdsPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
 {
     ResetErrorCodes();
 
@@ -158,7 +159,7 @@ void wxTdsPreparedStatement::SetParamString(int nPosition, const wxString& strVa
     memcpy(curcol->column_data, valueBuffer, nLength + 1);
 }
 
-void wxTdsPreparedStatement::SetParamNull(int nPosition)
+void wxTdsPreparedStatement::DoSetParamNull(int nPosition)
 {
     ResetErrorCodes();
 
@@ -169,7 +170,7 @@ void wxTdsPreparedStatement::SetParamNull(int nPosition)
     tds_alloc_param_data(curcol);
 }
 
-void wxTdsPreparedStatement::SetParamBlob(int nPosition, const void* pData, long nDataLength)
+void wxTdsPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
 {
     ResetErrorCodes();
 
@@ -189,7 +190,7 @@ void wxTdsPreparedStatement::SetParamBlob(int nPosition, const void* pData, long
     free(cr.ib);
 }
 
-void wxTdsPreparedStatement::SetParamDate(int nPosition, const wxDateTime& dateValue)
+void wxTdsPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dateValue)
 {
     ResetErrorCodes();
 
@@ -219,11 +220,11 @@ void wxTdsPreparedStatement::SetParamDate(int nPosition, const wxDateTime& dateV
     tds_alloc_param_data(curcol);
     memcpy(curcol->column_data, &cr.dt, valueSize);
 #else
-    SetParamString(nPosition, dateAsString);
+    DoSetParamString(nPosition, dateAsString);
 #endif
 }
 
-void wxTdsPreparedStatement::SetParamBool(int nPosition, bool bValue)
+void wxTdsPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
 {
     ResetErrorCodes();
 
@@ -238,31 +239,12 @@ void wxTdsPreparedStatement::SetParamBool(int nPosition, bool bValue)
     memcpy(curcol->column_data, &bValue, sizeof(bool));
 }
 
-int wxTdsPreparedStatement::GetParameterCount()
+int wxTdsPreparedStatement::DoGetParameterCount()
 {
-    ResetErrorCodes();
-
-    int nReturn = 0;
-    // It would probably be better to iterate through the query string to make sure that
-    //  none of the '?' are in string literals
-    bool bInStringLiteral = false;
-    for (const auto& character : m_strOriginalQuery)
-    {
-        if ('\'' == character)
-        {
-            // Signify that we are inside a string literal inside the SQL
-            bInStringLiteral = !bInStringLiteral;
-        }
-        else if (('?' == character) && !bInStringLiteral)
-        {
-            nReturn++;
-        }
-    }
-
-    return nReturn;
+    return wxDatabaseParameters::Parse(m_strOriginalQuery, wxDatabaseDialect::Tds).parameters.count;
 }
 
-int wxTdsPreparedStatement::RunQuery()
+int wxTdsPreparedStatement::DoRunQuery()
 {
     ResetErrorCodes();
 
@@ -282,7 +264,7 @@ int wxTdsPreparedStatement::RunQuery()
     return m_pDatabase->rows_affected;
 }
 
-wxDatabaseResultSet* wxTdsPreparedStatement::RunQueryWithResults()
+wxDatabaseResultSet* wxTdsPreparedStatement::DoRunQueryWithResults()
 {
     ResetErrorCodes();
 

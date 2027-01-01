@@ -1,6 +1,7 @@
 #ifndef _WX_DATABASE_H_
 #define _WX_DATABASE_H_
 
+#include "wx/database/private/parameter_map.h"
 #include "wx/config.h"
 
 WX_DECLARE_HASH_SET(wxDatabaseResultSet*, wxPointerHash, wxPointerEqual, wxDatabaseResultSetHashSet);
@@ -54,7 +55,9 @@ public:
 
     // wxPreparedStatement support
     /// Prepare a SQL statement which can be reused with different parameters
-    virtual wxPreparedStatement* PrepareStatement(const wxString& strQuery) = 0;
+    wxPreparedStatement* PrepareStatement(const wxString& strQuery);
+    /// Bypass portable parameter mapping for driver-specific SQL.
+    wxPreparedStatement* PrepareNativeStatement(const wxString& sql) { return DoPrepareStatement(sql); }
     /// Close a prepared statement previously prepared by the database
     virtual bool CloseStatement(wxPreparedStatement* pStatement);
 
@@ -193,6 +196,8 @@ private:
 #endif
 
 protected:
+    virtual wxPreparedStatement* DoPrepareStatement(const wxString& sql) = 0;
+    virtual wxDatabaseDialect ParameterDialect() const { return wxDatabaseDialect::Generic; }
     /// Add result set object pointer to the list for "garbage collection"
     void LogResultSetForCleanup(wxDatabaseResultSet* pResultSet) { m_ResultSets.insert(pResultSet); }
     /// Add prepared statement object pointer to the list for "garbage collection"

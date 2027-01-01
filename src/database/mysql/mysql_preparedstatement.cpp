@@ -51,7 +51,7 @@ void wxMysqlPreparedStatement::AddPreparedStatement(MYSQL_STMT* pStatement)
 }
 
 // get field
-void wxMysqlPreparedStatement::SetParamInt(int nPosition, int nValue)
+void wxMysqlPreparedStatement::DoSetParamInt(int nPosition, int nValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -60,7 +60,7 @@ void wxMysqlPreparedStatement::SetParamInt(int nPosition, int nValue)
     }
 }
 
-void wxMysqlPreparedStatement::SetParamDouble(int nPosition, double dblValue)
+void wxMysqlPreparedStatement::DoSetParamDouble(int nPosition, double dblValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -69,7 +69,7 @@ void wxMysqlPreparedStatement::SetParamDouble(int nPosition, double dblValue)
     }
 }
 
-void wxMysqlPreparedStatement::SetParamString(int nPosition, const wxString& strValue)
+void wxMysqlPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -78,7 +78,7 @@ void wxMysqlPreparedStatement::SetParamString(int nPosition, const wxString& str
     }
 }
 
-void wxMysqlPreparedStatement::SetParamNull(int nPosition)
+void wxMysqlPreparedStatement::DoSetParamNull(int nPosition)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -87,7 +87,7 @@ void wxMysqlPreparedStatement::SetParamNull(int nPosition)
     }
 }
 
-void wxMysqlPreparedStatement::SetParamBlob(int nPosition, const void* pData, long nDataLength)
+void wxMysqlPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -96,7 +96,7 @@ void wxMysqlPreparedStatement::SetParamBlob(int nPosition, const void* pData, lo
     }
 }
 
-void wxMysqlPreparedStatement::SetParamDate(int nPosition, const wxDateTime& dateValue)
+void wxMysqlPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dateValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -105,7 +105,7 @@ void wxMysqlPreparedStatement::SetParamDate(int nPosition, const wxDateTime& dat
     }
 }
 
-void wxMysqlPreparedStatement::SetParamBool(int nPosition, bool bValue)
+void wxMysqlPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -114,7 +114,7 @@ void wxMysqlPreparedStatement::SetParamBool(int nPosition, bool bValue)
     }
 }
 
-int wxMysqlPreparedStatement::GetParameterCount()
+int wxMysqlPreparedStatement::DoGetParameterCount()
 {
     auto start = m_Statements.begin();
     const auto stop = m_Statements.end();
@@ -128,7 +128,7 @@ int wxMysqlPreparedStatement::GetParameterCount()
     return nParameters;
 }
 
-int wxMysqlPreparedStatement::RunQuery()
+int wxMysqlPreparedStatement::DoRunQuery()
 {
     auto start = m_Statements.begin();
     const auto stop = m_Statements.end();
@@ -149,7 +149,7 @@ int wxMysqlPreparedStatement::RunQuery()
     return nRows;
 }
 
-wxDatabaseResultSet* wxMysqlPreparedStatement::RunQueryWithResults()
+wxDatabaseResultSet* wxMysqlPreparedStatement::DoRunQueryWithResults()
 {
     if (!m_Statements.IsEmpty())
     {

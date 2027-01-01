@@ -1,6 +1,9 @@
 #ifndef _WX_DATABASE_TDS_DATABASE_H_
 #define _WX_DATABASE_TDS_DATABASE_H_
 
+#include <config.h>
+#include <freetds/tds.h>
+
 class wxPreparedStatement;
 class wxTdsDatabase;
 
@@ -37,8 +40,12 @@ public:
     int RunQuery(const wxString& strQuery, bool bParseQuery) override;
     wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery) override;
 
+protected:
     // wxPreparedStatement support
-    wxPreparedStatement* PrepareStatement(const wxString& strQuery) override;
+    wxDatabaseDialect ParameterDialect() const override { return wxDatabaseDialect::Tds; }
+    wxPreparedStatement* DoPrepareStatement(const wxString& strQuery) override;
+
+public:
 
     void SetFreeTDS(const wxString& strFreeTDS) { m_strFreeTDS = strFreeTDS; }
     void SetServer(const wxString& strServer) { m_strServer = strServer; }

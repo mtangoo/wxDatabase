@@ -39,8 +39,12 @@ public:
     wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery) override;
 
     // wxPreparedStatement support
-    wxPreparedStatement* PrepareStatement(const wxString& strQuery) override;
+    using wxDatabase::PrepareStatement;
 
+protected:
+    wxPreparedStatement* DoPrepareStatement(const wxString& strQuery) override;
+
+public:
     // Database schema API contributed by M. Szeftel (author of wxActiveRecordGenerator)
     bool TableExists(const wxString& table) override;
     bool ViewExists(const wxString& view) override;

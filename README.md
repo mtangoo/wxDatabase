@@ -141,6 +141,45 @@ the local sample configuration next to the executable. Installation omits
 it to keep credentials private. To run the installed sample, create
 `wxDatabaseApp.conf` beside it from the prototype.
 
+## Prepared statement parameters
+
+Use one style per call to `PrepareStatement(sql)`. Each `?` takes a separate
+value in appearance order. Numbered parameters such as `?2, ?1, ?2` may be
+reordered and repeated. Indices must be contiguous from 1. Named parameters
+such as `:user_id` are case sensitive and use ASCII letters, digits and
+underscores, starting with a letter or underscore.
+
+```cpp
+auto* stmt = db.PrepareStatement(
+    "SELECT id FROM users WHERE first_name = :name OR last_name = :name");
+stmt->SetParamString("name", "Michel");
+auto* rows = stmt->ExecuteQuery();
+while (rows->Next())
+    wxPrintf("%d\n", rows->GetResultInt(1));
+stmt->CloseResultSet(rows);
+db.CloseStatement(stmt);
+```
+
+All `SetParam*` methods accept a name without the colon or a one-based index.
+Named parameters receive indices in order of first appearance.
+`GetParameterIndex(name)` returns zero for unknown names. In this example
+`HasParameter("name")` is true, `GetParameterCount()` returns 1 and
+`GetPlaceholderCount()` returns 2.
+
+Bind every value before executing. Use `SetParamNull` for SQL NULL. The
+library checks for missing bindings by default for named and numbered
+parameters. Call `SetStrictBinding()` to enable this check for anonymous
+markers. Close the result set before rebinding or executing again.
+
+For PostgreSQL, write `??` for a literal JSON question-mark operator.
+The operators `?|` and `?&` are preserved. For driver-specific syntax such
+as sparse SQLite indices, `PrepareNativeStatement(sql)` skips portable
+mapping and uses the driver's existing preparation logic.
+
+Rebuild applications against this version. Custom drivers must override
+`DoPrepareStatement`, `DoSetParam*`, `DoGetParameterCount`, `DoRunQuery`
+and `DoRunQueryWithResults` to handle physical positions.
+
 ## Using Oracle Instant Client
 
 Install Oracle Instant Client Basic for the architecture of your application.
@@ -171,8 +210,7 @@ library_path=/absolute/path/to/instantclient
 The database value can also be a TNS alias. Omit `library_path` when the
 client is already discoverable. Keep credentials out of version control.
 
-Use one-based positional bindings with `?` or Oracle placeholders such as
-`:1`. Close a result set before executing its statement again. Omit the
+Oracle also accepts native positional placeholders such as `:1`. Close a result set before executing its statement again. Omit the
 trailing semicolon for prepared SQL and SELECT queries. Pass PL/SQL blocks
 with their final semicolon to `RunQuery(block, false)` to disable splitting.
 Writes commit automatically outside `BeginTransaction()` through `Commit()`

@@ -1,5 +1,30 @@
 #include "wx/database/wxprec.h"
 
+#include "parameter_parser.h"
+
+wxPreparedStatement* wxDatabase::PrepareStatement(const wxString& strQuery)
+{
+    ResetErrorCodes();
+
+    auto parsed = wxDatabaseParameters::Parse(strQuery, ParameterDialect());
+    if (!parsed.error.empty())
+    {
+        SetErrorCode(wxDATABASE_SQL_SYNTAX_ERROR);
+        SetErrorMessage(parsed.error);
+        ThrowDatabaseException();
+        return nullptr;
+    }
+
+    auto* statement = DoPrepareStatement(parsed.sql);
+    if (statement)
+    {
+        statement->m_parameters = std::move(parsed.parameters);
+        statement->SetStrictBinding(parsed.explicitParameters);
+    }
+
+    return statement;
+}
+
 // dtor()
 wxDatabase::~wxDatabase()
 {
@@ -34,7 +59,7 @@ void wxDatabase::CloseStatements()
     while (start != stop)
     {
         wxLogDebug(_("wxPreparedStatement NOT closed and cleaned up by the wxDatabase dtor"));
-        delete (*start);
+        delete *start;
         ++start;
     }
     m_Statements.clear();

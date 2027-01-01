@@ -1,4 +1,5 @@
 #include "wx/database/wxprec.h"
+#include "../parameter_parser.h"
 
 #if wxUSE_DATABASE_POSTGRESQL
 
@@ -59,7 +60,7 @@ wxPostgresPreparedStatement* wxPostgresPreparedStatement::CreateStatement(
         wxString strName = GenerateRandomStatementName();
         pStatement->AddStatement(pDatabase, (*start), strName);
         wxCharBuffer nameBuffer = ConvertToUnicodeStream(strName, strEncoding);
-        wxCharBuffer sqlBuffer = ConvertToUnicodeStream(TranslateSQL(*start), strEncoding);
+        wxCharBuffer sqlBuffer = ConvertToUnicodeStream(pStatement->m_Statements.Last().GetTranslatedSQL(), strEncoding);
         PGresult* pResult = pInterface->GetPQprepare()(pDatabase, nameBuffer, sqlBuffer, 0, nullptr);
         if (pResult == nullptr)
         {
@@ -86,7 +87,7 @@ wxPostgresPreparedStatement* wxPostgresPreparedStatement::CreateStatement(
 }
 
 // set field
-void wxPostgresPreparedStatement::SetParamInt(int nPosition, int nValue)
+void wxPostgresPreparedStatement::DoSetParamInt(int nPosition, int nValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -95,7 +96,7 @@ void wxPostgresPreparedStatement::SetParamInt(int nPosition, int nValue)
     }
 }
 
-void wxPostgresPreparedStatement::SetParamDouble(int nPosition, double dblValue)
+void wxPostgresPreparedStatement::DoSetParamDouble(int nPosition, double dblValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -104,7 +105,7 @@ void wxPostgresPreparedStatement::SetParamDouble(int nPosition, double dblValue)
     }
 }
 
-void wxPostgresPreparedStatement::SetParamString(int nPosition, const wxString& strValue)
+void wxPostgresPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -113,7 +114,7 @@ void wxPostgresPreparedStatement::SetParamString(int nPosition, const wxString& 
     }
 }
 
-void wxPostgresPreparedStatement::SetParamNull(int nPosition)
+void wxPostgresPreparedStatement::DoSetParamNull(int nPosition)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -122,7 +123,7 @@ void wxPostgresPreparedStatement::SetParamNull(int nPosition)
     }
 }
 
-void wxPostgresPreparedStatement::SetParamBlob(int nPosition, const void* pData, long nDataLength)
+void wxPostgresPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -131,7 +132,7 @@ void wxPostgresPreparedStatement::SetParamBlob(int nPosition, const void* pData,
     }
 }
 
-void wxPostgresPreparedStatement::SetParamDate(int nPosition, const wxDateTime& dateValue)
+void wxPostgresPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dateValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -140,7 +141,7 @@ void wxPostgresPreparedStatement::SetParamDate(int nPosition, const wxDateTime& 
     }
 }
 
-void wxPostgresPreparedStatement::SetParamBool(int nPosition, bool bValue)
+void wxPostgresPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
 {
     const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
     if (nIndex > -1)
@@ -149,7 +150,7 @@ void wxPostgresPreparedStatement::SetParamBool(int nPosition, bool bValue)
     }
 }
 
-int wxPostgresPreparedStatement::GetParameterCount()
+int wxPostgresPreparedStatement::DoGetParameterCount()
 {
     int nParameters = 0;
 
@@ -161,7 +162,7 @@ int wxPostgresPreparedStatement::GetParameterCount()
 }
 
 
-int wxPostgresPreparedStatement::RunQuery()
+int wxPostgresPreparedStatement::DoRunQuery()
 {
     // Iterate through the statements and have them run their queries
     int nRows = wxDATABASE_QUERY_RESULT_ERROR;
@@ -179,7 +180,7 @@ int wxPostgresPreparedStatement::RunQuery()
     return nRows;
 }
 
-wxDatabaseResultSet* wxPostgresPreparedStatement::RunQueryWithResults()
+wxDatabaseResultSet* wxPostgresPreparedStatement::DoRunQueryWithResults()
 {
     for (unsigned int i = 0; i < (m_Statements.size() - 1); i++)
     {
@@ -244,46 +245,7 @@ int wxPostgresPreparedStatement::FindStatementAndAdjustPositionIndex(int* pPosit
 
 wxString wxPostgresPreparedStatement::TranslateSQL(const wxString& strOriginalSQL)
 {
-    int nParameterIndex = 1;
-    wxString strReturn = wxEmptyString;
-    bool bInStringLiteral = false;
-    const size_t len = strOriginalSQL.length();
-
-    for (size_t i = 0; i < len; i++)
-    {
-        const wxChar character = strOriginalSQL[i];
-        if ('\'' == character)
-        {
-            // Signify that we are inside a string literal inside the SQL
-            bInStringLiteral = !bInStringLiteral;
-            // Pass the character on to the return string
-            strReturn += character;
-        }
-        else
-        {
-            if ('?' == character)
-            {
-                if (bInStringLiteral)
-                {
-                    // Pass the character on to the return string
-                    strReturn += character;
-                }
-                else
-                {
-                    // Replace the question mark with a prepared statement placeholder
-                    strReturn += wxString::Format(_("$%d"), nParameterIndex);
-                    nParameterIndex++;
-                }
-            }
-            else
-            {
-                // Pass the character on to the return string
-                strReturn += character;
-            }
-        }
-    }
-
-    return strReturn;
+    return wxDatabaseParameters::Parse(strOriginalSQL, wxDatabaseDialect::Postgresql, '$').sql;
 }
 
 #endif //wxUSE_DATABASE_POSTGRESQL

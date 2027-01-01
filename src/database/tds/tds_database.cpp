@@ -450,7 +450,7 @@ wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery
     return nullptr;
 }
 
-wxPreparedStatement* wxTdsDatabase::PrepareStatement(const wxString& strQuery)
+wxPreparedStatement* wxTdsDatabase::DoPrepareStatement(const wxString& strQuery)
 {
     ResetErrorCodes();
 

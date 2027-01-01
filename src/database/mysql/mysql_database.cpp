@@ -392,7 +392,7 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
 }
 
 // wxPreparedStatement support
-wxPreparedStatement* wxMysqlDatabase::PrepareStatement(const wxString& strQuery)
+wxPreparedStatement* wxMysqlDatabase::DoPrepareStatement(const wxString& strQuery)
 {
     ResetErrorCodes();
 

@@ -1,7 +1,7 @@
 // For compilers that support precompilation, includes "wx/wx.h".
 #include <wx/wxprec.h>
 #ifndef WX_PRECOMP
-    #include <wx/wx.h>
+#include <wx/wx.h>
 #endif
 
 #include <wx/filename.h>
@@ -14,24 +14,22 @@
 #include <string>
 
 #if wxUSE_DATABASE_ODBC
-    #include <wx/database/odbc/odbc_database.h>
+#include <wx/database/odbc/odbc_database.h>
 #endif
 #if wxUSE_DATABASE_SQLITE
-    #include <wx/database/sqlite3/sqlite_database.h>
+#include <wx/database/sqlite3/sqlite_database.h>
 #endif
 #if wxUSE_DATABASE_TDS
-    #include <config.h>
-    #include <freetds/tds.h>
-    #include <wx/database/tds/tds_database.h>
+#include <wx/database/tds/tds_database.h>
 #endif
 #if wxUSE_DATABASE_MYSQL
-    #include <wx/database/mysql/mysql_database.h>
+#include <wx/database/mysql/mysql_database.h>
 #endif
 #if wxUSE_DATABASE_POSTGRESQL
-    #include <wx/database/postgresql/postgresql_database.h>
+#include <wx/database/postgresql/postgresql_database.h>
 #endif
 #if wxUSE_DATABASE_ORACLE
-    #include <wx/database/oracle/oracle_database.h>
+#include <wx/database/oracle/oracle_database.h>
 #endif
 
 /**
@@ -45,25 +43,25 @@ public:
     int OnRun() override;
 
 private:
-    void RunDatabaseTest(wxDatabase& database, const wxString& backendName);
+    static void RunDatabaseTest(wxDatabase& database, const wxString& backendName);
 
 #if wxUSE_DATABASE_ODBC
-    void TestODBC();
+    static void TestODBC();
 #endif
 #if wxUSE_DATABASE_SQLITE
-    void TestSQLite();
+    static void TestSQLite();
 #endif
 #if wxUSE_DATABASE_TDS
-    void TestTDS();
+    static void TestTDS();
 #endif
 #if wxUSE_DATABASE_MYSQL
-    void TestMySQL();
+    static void TestMySQL();
 #endif
 #if wxUSE_DATABASE_POSTGRESQL
-    void TestPostgreSQL();
+    static void TestPostgreSQL();
 #endif
 #if wxUSE_DATABASE_ORACLE
-    void TestOracle();
+    static void TestOracle();
 #endif
 };
 
@@ -79,7 +77,7 @@ static wxString GetSampleConfigPath()
 static std::unique_ptr<wxFileConfig> LoadSampleConfig()
 {
     return std::make_unique<wxFileConfig>(wxEmptyString, wxEmptyString, GetSampleConfigPath(),
-        wxEmptyString, wxCONFIG_USE_LOCAL_FILE);
+                                          wxEmptyString, wxCONFIG_USE_LOCAL_FILE);
 }
 
 bool wxDatabaseApp::OnInit()
@@ -149,22 +147,46 @@ int wxDatabaseApp::OnRun()
         {
             bool handled = false;
 #if wxUSE_DATABASE_ODBC
-            if (choice == odbcChoice) { TestODBC(); handled = true; }
+            if (choice == odbcChoice)
+            {
+                TestODBC();
+                handled = true;
+            }
 #endif
 #if wxUSE_DATABASE_SQLITE
-            if (choice == sqliteChoice) { TestSQLite(); handled = true; }
+            if (choice == sqliteChoice)
+            {
+                TestSQLite();
+                handled = true;
+            }
 #endif
 #if wxUSE_DATABASE_TDS
-            if (choice == tdsChoice) { TestTDS(); handled = true; }
+            if (choice == tdsChoice)
+            {
+                TestTDS();
+                handled = true;
+            }
 #endif
 #if wxUSE_DATABASE_MYSQL
-            if (choice == mysqlChoice) { TestMySQL(); handled = true; }
+            if (choice == mysqlChoice)
+            {
+                TestMySQL();
+                handled = true;
+            }
 #endif
 #if wxUSE_DATABASE_POSTGRESQL
-            if (choice == postgresChoice) { TestPostgreSQL(); handled = true; }
+            if (choice == postgresChoice)
+            {
+                TestPostgreSQL();
+                handled = true;
+            }
 #endif
 #if wxUSE_DATABASE_ORACLE
-            if (choice == oracleChoice) { TestOracle(); handled = true; }
+            if (choice == oracleChoice)
+            {
+                TestOracle();
+                handled = true;
+            }
 #endif
             if (!handled)
                 std::cout << "That backend is not enabled in this build." << std::endl;
@@ -172,8 +194,8 @@ int wxDatabaseApp::OnRun()
         catch (const wxDatabaseException& e)
         {
             const wxString errorMessage = e.GetErrorMessage().IsEmpty()
-                ? "The backend did not provide an error message."
-                : e.GetErrorMessage();
+                                              ? "The backend did not provide an error message."
+                                              : e.GetErrorMessage();
             wxPuts(wxString::Format("Error (%d): %s", e.GetErrorCode(), errorMessage.c_str()));
         }
     }
@@ -189,14 +211,30 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
 
     const wxString dropTestTable = "DROP TABLE IF EXISTS wxDatabaseAppTest";
     const wxString createTestTable = backendName == "Oracle"
-            ? "CREATE TABLE wxDatabaseAppTest (ID NUMBER(5) PRIMARY KEY, Name VARCHAR2(50) NOT NULL)"
-            : "CREATE TABLE wxDatabaseAppTest (ID INTEGER PRIMARY KEY, Name VARCHAR(50) NOT NULL)";
+             ? "CREATE TABLE wxDatabaseAppTest (ID NUMBER(5) PRIMARY KEY, Name VARCHAR2(50) NOT NULL)"
+             : "CREATE TABLE wxDatabaseAppTest (ID INTEGER PRIMARY KEY, Name VARCHAR(50) NOT NULL)";
     const std::vector<std::tuple<int, wxString>> testData = {
         {1, wxT("wxDatabase")},
         {2, wxT("backend test")},
         {3, wxT("apple juice")},
         {4, wxT("tomato sauce")},
         {5, wxT("hot pepper")},
+    };
+    const auto PrintData = [&](const wxString& message)
+    {
+        wxPuts(backendName + ": " + message + "...");
+        wxDatabaseResultSet* results = database.RunQueryWithResults(
+            "SELECT ID, Name FROM wxDatabaseAppTest ORDER BY ID");
+        int rowCount = 0;
+        while (results->Next())
+        {
+            wxPuts(wxString::Format("ID: %d, Name: %s",
+                                    results->GetResultInt("ID"),
+                                    results->GetResultString("Name")));
+            ++rowCount;
+        }
+        database.CloseResultSet(results);
+        if (rowCount == 0) wxPuts(backendName + ": No row found");
     };
 
     wxPuts(backendName + ": removing previous test table...");
@@ -214,22 +252,33 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
         stmt->ExecuteUpdate();
     }
     database.CloseStatement(stmt);
+    PrintData("reading inserted rows");
 
-    wxPuts(backendName + ": reading test rows...");
-    wxDatabaseResultSet* results = database.RunQueryWithResults("SELECT ID, Name FROM wxDatabaseAppTest ORDER BY ID");
-    while (results->Next())
+    wxPuts(backendName + ": updating test rows...");
+    stmt = database.PrepareStatement("UPDATE wxDatabaseAppTest SET Name = :name WHERE ID = :id");
+    for (const auto& test : testData)
     {
-        wxPuts(wxString::Format("ID: %d  Name: %s", results->GetResultInt("ID"),
-            results->GetResultString("Name").c_str()));
+        stmt->SetParamInt("id", std::get<0>(test));
+        stmt->SetParamString("name", std::get<1>(test).Upper());
+        stmt->ExecuteUpdate();
     }
-    database.CloseResultSet(results);
+    database.CloseStatement(stmt);
+    PrintData("reading updated rows");
+
+    wxPuts(backendName + ": deleting test rows...");
+    stmt = database.PrepareStatement("DELETE FROM wxDatabaseAppTest WHERE ID = ?1");
+    for (const auto& test : testData)
+    {
+        stmt->SetParamInt(1, std::get<0>(test));
+        stmt->ExecuteUpdate();
+    }
+    database.CloseStatement(stmt);
+    PrintData("reading test rows after deletion");
 
     wxPuts(backendName + ": removing test table...");
     database.RunQuery(dropTestTable);
-
     wxPuts(backendName + ": closing connection...");
     database.Close();
-
     wxPuts(backendName + ": test complete.");
 }
 

@@ -35,7 +35,13 @@ public:
     wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery) override;
 
     // wxPreparedStatement support
-    wxPreparedStatement* PrepareStatement(const wxString& strQuery) override;
+    using wxDatabase::PrepareStatement;
+
+protected:
+    wxDatabaseDialect ParameterDialect() const override { return wxDatabaseDialect::Sqlite3; }
+    wxPreparedStatement* DoPrepareStatement(const wxString& strQuery) override;
+
+public:
     wxPreparedStatement* PrepareStatement(const wxString& strQuery, bool bLogForCleanup);
 
     // Database schema API contributed by M. Szeftel (author of wxActiveRecordGenerator)

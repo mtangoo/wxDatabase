@@ -66,7 +66,15 @@ int wxMysqlPreparedStatementWrapper::GetParameterCount() const
 
 int wxMysqlPreparedStatementWrapper::RunQuery()
 {
-    MYSQL_BIND* pBoundParameters = m_Parameters.GetMysqlParameterBindings();
+    MYSQL_BIND* pBoundParameters = m_Parameters.GetSize() == GetParameterCount()
+        ? m_Parameters.GetMysqlParameterBindings() : nullptr;
+    if (!pBoundParameters)
+    {
+        SetErrorCode(wxDATABASE_ERROR);
+        SetErrorMessage("Unbound MySQL parameter");
+        ThrowDatabaseException();
+        return wxDATABASE_QUERY_RESULT_ERROR;
+    }
 
     int nBindReturn = m_pInterface->GetMysqlStmtBindParam()(m_pStatement, pBoundParameters);
     if (nBindReturn != 0)
@@ -96,7 +104,15 @@ int wxMysqlPreparedStatementWrapper::RunQuery()
 wxDatabaseResultSet* wxMysqlPreparedStatementWrapper::RunQueryWithResults()
 {
     wxMysqlPreparedStatementResultSet* pResultSet = nullptr;
-    MYSQL_BIND* pBoundParameters = m_Parameters.GetMysqlParameterBindings();
+    MYSQL_BIND* pBoundParameters = m_Parameters.GetSize() == GetParameterCount()
+        ? m_Parameters.GetMysqlParameterBindings() : nullptr;
+    if (!pBoundParameters)
+    {
+        SetErrorCode(wxDATABASE_ERROR);
+        SetErrorMessage("Unbound MySQL parameter");
+        ThrowDatabaseException();
+        return nullptr;
+    }
 
     if (m_pInterface->GetMysqlStmtBindParam()(m_pStatement, pBoundParameters))
     {

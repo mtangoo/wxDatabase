@@ -341,7 +341,7 @@ wxDatabaseResultSet* wxPostgresDatabase::RunQueryWithResults(const wxString& str
 }
 
 // wxPreparedStatement support
-wxPreparedStatement* wxPostgresDatabase::PrepareStatement(const wxString& strQuery)
+wxPreparedStatement* wxPostgresDatabase::DoPrepareStatement(const wxString& strQuery)
 {
     ResetErrorCodes();
 

@@ -21,18 +21,18 @@ public:
 
     void AddPreparedStatement(MYSQL_STMT* pStatement);
 
-    // get field
-    void SetParamInt(int nPosition, int nValue) override;
-    void SetParamDouble(int nPosition, double dblValue) override;
-    void SetParamString(int nPosition, const wxString& strValue) override;
-    void SetParamNull(int nPosition) override;
-    void SetParamBlob(int nPosition, const void* pData, long nDataLength) override;
-    void SetParamDate(int nPosition, const wxDateTime& dateValue) override;
-    void SetParamBool(int nPosition, bool bValue) override;
-    int GetParameterCount() override;
+protected:
+    void DoSetParamInt(int nPosition, int nValue) override;
+    void DoSetParamDouble(int nPosition, double dblValue) override;
+    void DoSetParamString(int nPosition, const wxString& strValue) override;
+    void DoSetParamNull(int nPosition) override;
+    void DoSetParamBlob(int nPosition, const void* pData, long nDataLength) override;
+    void DoSetParamDate(int nPosition, const wxDateTime& dateValue) override;
+    void DoSetParamBool(int nPosition, bool bValue) override;
+    int DoGetParameterCount() override;
 
-    int RunQuery() override;
-    wxDatabaseResultSet* RunQueryWithResults() override;
+    int DoRunQuery() override;
+    wxDatabaseResultSet* DoRunQueryWithResults() override;
 
 private:
     int FindStatementAndAdjustPositionIndex(int* pPosition);

@@ -375,6 +375,10 @@ if(WXDATABASE_BUILD_TESTS)
     target_compile_features(wxDatabaseStringTests PRIVATE cxx_std_14)
     target_link_libraries(wxDatabaseStringTests ${LIB_OUTPUT_NAME} ${wxWidgets_LIBRARIES})
     add_test(NAME string_converter COMMAND wxDatabaseStringTests)
+    add_executable(wxDatabaseParameterTests tests/parameters.cpp)
+    target_compile_features(wxDatabaseParameterTests PRIVATE cxx_std_14)
+    target_link_libraries(wxDatabaseParameterTests ${LIB_OUTPUT_NAME} ${wxWidgets_LIBRARIES})
+    add_test(NAME parameters COMMAND wxDatabaseParameterTests)
 endif()
 
 if(BUILD_SAMPLE) #build Samples
