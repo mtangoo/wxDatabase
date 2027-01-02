@@ -1,8 +1,15 @@
 #ifndef _WX_DATABASE_H_
 #define _WX_DATABASE_H_
 
-#include "wx/database/private/parameter_map.h"
+#include <bignum/decimal.hpp>
 #include "wx/config.h"
+#include "wx/database/private/parameter_map.h"
+
+using wxArrayBool = wxBaseArray<bool>;
+using wxArrayLongLong = wxBaseArray<long long>;
+using wxArrayDecimal = wxBaseArray<bignum::decimal>;
+using wxArrayTimeSpan = wxBaseArray<wxTimeSpan>;
+using wxArrayDateTime = wxBaseArray<wxDateTime>;
 
 WX_DECLARE_HASH_SET(wxResultSet*, wxPointerHash, wxPointerEqual, wxResultSetHashSet);
 
@@ -88,72 +95,97 @@ public:
     virtual wxArrayString GetPKColumns(const wxString& table) = 0;
     virtual wxArrayString GetPKColumns(const wxString& table, const wxString& schema) { return wxArrayString(); }
 
-    // Database single result retrieval API contributed by Guru Kathiresan
-    /// With the GetSingleResultX API, two additional exception types are thrown:
-    ///   wxDATABASE_NO_ROWS_FOUND - No database rows were returned
-    ///   wxDATABASE_NON_UNIQUE_RESULTSET - More than one database row was returned
-
-    /// Retrieve a single integer value from a query
-    /// If multiple records are returned from the query, a wxDATABASE_NON_UNIQUE_RESULTSET exception
-    ///  is thrown unless bRequireUniqueResult is false
-    virtual int GetSingleResultInt(const wxString& strSQL, int nField, bool bRequireUniqueResult = true);
-    virtual int GetSingleResultInt(const wxString& strSQL, const wxString& strField, bool bRequireUniqueResult = true);
-
-    /// Retrieve a single string value from a query
-    /// If multiple records are returned from the query, a wxDATABASE_NON_UNIQUE_RESULTSET exception
-    ///  is thrown unless bRequireUniqueResult is false
-    virtual wxString GetSingleResultString(const wxString& strSQL, int nField, bool bRequireUniqueResult = true);
-    virtual wxString GetSingleResultString(const wxString& strSQL, const wxString& strField,
-                                           bool bRequireUniqueResult = true);
-
-    /// Retrieve a single long value from a query
-    /// If multiple records are returned from the query, a wxDATABASE_NON_UNIQUE_RESULTSET exception
-    ///  is thrown unless bRequireUniqueResult is false
-    virtual long GetSingleResultLong(const wxString& strSQL, int nField, bool bRequireUniqueResult = true);
-    virtual long GetSingleResultLong(const wxString& strSQL, const wxString& strField,
+    /// Fields are one-based and default to the first column. Single-value queries
+    /// report wxDATABASE_NO_ROWS_FOUND for zero rows and wxDATABASE_NON_UNIQUE_RESULTSET
+    /// for multiple rows unless bRequireUniqueResult is false.
+    /// Time is elapsed time since midnight, Date discards the time, and DateTime keeps both.
+    virtual bool GetSingleResultBool(const wxString& strSQL, int nField = 1,
                                      bool bRequireUniqueResult = true);
-
-    /// Retrieve a single bool value from a query
-    /// If multiple records are returned from the query, a wxDATABASE_NON_UNIQUE_RESULTSET exception
-    ///  is thrown unless bRequireUniqueResult is false
-    virtual bool GetSingleResultBool(const wxString& strSQL, int nField, bool bRequireUniqueResult = true);
     virtual bool GetSingleResultBool(const wxString& strSQL, const wxString& strField,
                                      bool bRequireUniqueResult = true);
 
-    /// Retrieve a single date/time value from a query
-    /// If multiple records are returned from the query, a wxDATABASE_NON_UNIQUE_RESULTSET exception
-    ///  is thrown unless bRequireUniqueResult is false
-    virtual wxDateTime GetSingleResultDate(const wxString& strSQL, int nField, bool bRequireUniqueResult = true);
-    virtual wxDateTime GetSingleResultDate(const wxString& strSQL, const wxString& strField,
-                                           bool bRequireUniqueResult = true);
+    virtual int GetSingleResultInt(const wxString& strSQL, int nField = 1,
+                                   bool bRequireUniqueResult = true);
+    virtual int GetSingleResultInt(const wxString& strSQL, const wxString& strField,
+                                   bool bRequireUniqueResult = true);
 
-    /// Retrieve a single Blob value from a query
-    /// If multiple records are returned from the query, a wxDATABASE_NON_UNIQUE_RESULTSET exception
-    ///  is thrown unless bRequireUniqueResult is false
-    virtual void* GetSingleResultBlob(const wxString& strSQL, int nField, wxMemoryBuffer& Buffer,
-                                      bool bRequireUniqueResult = true);
-    virtual void* GetSingleResultBlob(const wxString& strSQL, const wxString& strField, wxMemoryBuffer& Buffer,
-                                      bool bRequireUniqueResult = true);
+    virtual long GetSingleResultLong(const wxString& strSQL, int nField = 1,
+                                     bool bRequireUniqueResult = true);
+    virtual long GetSingleResultLong(const wxString& strSQL, const wxString& strField,
+                                     bool bRequireUniqueResult = true);
 
-    /// Retrieve a single double value from a query
-    /// If multiple records are returned from the query, a wxDATABASE_NON_UNIQUE_RESULTSET exception
-    ///  is thrown unless bRequireUniqueResult is false
-    virtual double GetSingleResultDouble(const wxString& strSQL, int nField, bool bRequireUniqueResult = true);
+    virtual long long GetSingleResultLongLong(const wxString& strSQL, int nField = 1,
+                                              bool bRequireUniqueResult = true);
+    virtual long long GetSingleResultLongLong(const wxString& strSQL, const wxString& strField,
+                                              bool bRequireUniqueResult = true);
+
+    virtual double GetSingleResultDouble(const wxString& strSQL, int nField = 1,
+                                         bool bRequireUniqueResult = true);
     virtual double GetSingleResultDouble(const wxString& strSQL, const wxString& strField,
                                          bool bRequireUniqueResult = true);
 
-    /// Retrieve all the values of one field in a result set
-    virtual wxArrayInt GetResultsArrayInt(const wxString& strSQL, int nField);
-    virtual wxArrayInt GetResultsArrayInt(const wxString& strSQL, const wxString& Field);
+    virtual bignum::decimal GetSingleResultDecimal(const wxString& strSQL, int nField = 1,
+                                                   bool bRequireUniqueResult = true);
+    virtual bignum::decimal GetSingleResultDecimal(const wxString& strSQL, const wxString& strField,
+                                                   bool bRequireUniqueResult = true);
 
-    virtual wxArrayString GetResultsArrayString(const wxString& strSQL, int nField);
-    virtual wxArrayString GetResultsArrayString(const wxString& strSQL, const wxString& Field);
+    virtual wxTimeSpan GetSingleResultTime(const wxString& strSQL, int nField = 1,
+                                           bool bRequireUniqueResult = true);
+    virtual wxTimeSpan GetSingleResultTime(const wxString& strSQL, const wxString& strField,
+                                           bool bRequireUniqueResult = true);
 
-    virtual wxArrayLong GetResultsArrayLong(const wxString& strSQL, int nField);
-    virtual wxArrayLong GetResultsArrayLong(const wxString& strSQL, const wxString& Field);
+    virtual wxDateTime GetSingleResultDate(const wxString& strSQL, int nField = 1,
+                                           bool bRequireUniqueResult = true);
+    virtual wxDateTime GetSingleResultDate(const wxString& strSQL, const wxString& strField,
+                                           bool bRequireUniqueResult = true);
 
-    virtual wxArrayDouble GetResultsArrayDouble(const wxString& strSQL, int nField);
-    virtual wxArrayDouble GetResultsArrayDouble(const wxString& strSQL, const wxString& Field);
+    virtual wxDateTime GetSingleResultDateTime(const wxString& strSQL, int nField = 1,
+                                               bool bRequireUniqueResult = true);
+    virtual wxDateTime GetSingleResultDateTime(const wxString& strSQL, const wxString& strField,
+                                               bool bRequireUniqueResult = true);
+
+    virtual wxString GetSingleResultString(const wxString& strSQL, int nField = 1,
+                                           bool bRequireUniqueResult = true);
+    virtual wxString GetSingleResultString(const wxString& strSQL, const wxString& strField,
+                                           bool bRequireUniqueResult = true);
+
+    virtual void* GetSingleResultBlob(const wxString& strSQL, wxMemoryBuffer& buffer, int nField = 1,
+                                      bool bRequireUniqueResult = true);
+    virtual void* GetSingleResultBlob(const wxString& strSQL, int nField, wxMemoryBuffer& buffer,
+                                      bool bRequireUniqueResult = true);
+    virtual void* GetSingleResultBlob(const wxString& strSQL, const wxString& strField, wxMemoryBuffer& buffer,
+                                      bool bRequireUniqueResult = true);
+
+    /// Return one value per row in query order, or an empty array for zero rows.
+    virtual wxArrayBool GetResultsArrayBool(const wxString& strSQL, int nField = 1);
+    virtual wxArrayBool GetResultsArrayBool(const wxString& strSQL, const wxString& strField);
+
+    virtual wxArrayInt GetResultsArrayInt(const wxString& strSQL, int nField = 1);
+    virtual wxArrayInt GetResultsArrayInt(const wxString& strSQL, const wxString& strField);
+
+    virtual wxArrayLong GetResultsArrayLong(const wxString& strSQL, int nField = 1);
+    virtual wxArrayLong GetResultsArrayLong(const wxString& strSQL, const wxString& strField);
+
+    virtual wxArrayLongLong GetResultsArrayLongLong(const wxString& strSQL, int nField = 1);
+    virtual wxArrayLongLong GetResultsArrayLongLong(const wxString& strSQL, const wxString& strField);
+
+    virtual wxArrayDouble GetResultsArrayDouble(const wxString& strSQL, int nField = 1);
+    virtual wxArrayDouble GetResultsArrayDouble(const wxString& strSQL, const wxString& strField);
+
+    virtual wxArrayDecimal GetResultsArrayDecimal(const wxString& strSQL, int nField = 1);
+    virtual wxArrayDecimal GetResultsArrayDecimal(const wxString& strSQL, const wxString& strField);
+
+    virtual wxArrayTimeSpan GetResultsArrayTime(const wxString& strSQL, int nField = 1);
+    virtual wxArrayTimeSpan GetResultsArrayTime(const wxString& strSQL, const wxString& strField);
+
+    virtual wxArrayDateTime GetResultsArrayDate(const wxString& strSQL, int nField = 1);
+    virtual wxArrayDateTime GetResultsArrayDate(const wxString& strSQL, const wxString& strField);
+
+    virtual wxArrayDateTime GetResultsArrayDateTime(const wxString& strSQL, int nField = 1);
+    virtual wxArrayDateTime GetResultsArrayDateTime(const wxString& strSQL, const wxString& strField);
+
+    virtual wxArrayString GetResultsArrayString(const wxString& strSQL, int nField = 1);
+    virtual wxArrayString GetResultsArrayString(const wxString& strSQL, const wxString& strField);
 
     /// Close all result set objects that have been generated but not yet closed
     void CloseResultSets();
@@ -208,20 +240,11 @@ protected:
     void LogStatementForCleanup(wxPreparedStatement* pStatement) { m_Statements.insert(pStatement); }
 
 private:
-    int GetSingleResultInt(const wxString& strSQL, const wxVariant* field, bool bRequireUniqueResult = true);
-    wxString GetSingleResultString(const wxString& strSQL, const wxVariant* field, bool bRequireUniqueResult = true);
-    long GetSingleResultLong(const wxString& strSQL, const wxVariant* field, bool bRequireUniqueResult = true);
-    bool GetSingleResultBool(const wxString& strSQL, const wxVariant* field, bool bRequireUniqueResult = true);
-    wxDateTime GetSingleResultDate(const wxString& strSQL, const wxVariant* field, bool bRequireUniqueResult = true);
-    void* GetSingleResultBlob(const wxString& strSQL, const wxVariant* field, wxMemoryBuffer& Buffer,
-                              bool bRequireUniqueResult = true);
-    double GetSingleResultDouble(const wxString& strSQL, const wxVariant* field, bool bRequireUniqueResult = true);
-    wxArrayInt GetResultsArrayInt(const wxString& strSQL, const wxVariant* field);
-    wxArrayString GetResultsArrayString(const wxString& strSQL, const wxVariant* field);
-    wxArrayLong GetResultsArrayLong(const wxString& strSQL, const wxVariant* field);
-#if wxCHECK_VERSION(2, 7, 0)
-    wxArrayDouble GetResultsArrayDouble(const wxString& strSQL, const wxVariant* field);
-#endif
+    template <typename T, typename Reader>
+    T ReadSingle(const wxString& sql, bool unique, T fallback, Reader read);
+
+    template <typename Array, typename Reader>
+    Array ReadArray(const wxString& sql, Reader read);
 
     wxResultSetHashSet m_ResultSets;
     wxStatementHashSet m_Statements;

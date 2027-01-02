@@ -1,6 +1,6 @@
 #include "wx/database/wxprec.h"
-
 #include "parameter_parser.h"
+#include <memory>
 
 wxPreparedStatement* wxDatabase::PrepareStatement(const wxString& strQuery)
 {
@@ -123,804 +123,320 @@ bool wxDatabase::CloseStatement(wxPreparedStatement* pStatement)
 }
 
 
-int wxDatabase::GetSingleResultInt(const wxString& strSQL, const wxString& strField,
-                                   bool bRequireUniqueResult /*= true*/)
+namespace
 {
-    const wxVariant variant(strField);
-    return GetSingleResultInt(strSQL, &variant, bRequireUniqueResult);
-}
-
-int wxDatabase::GetSingleResultInt(const wxString& strSQL, int nField, bool bRequireUniqueResult /*= true*/)
-{
-    const wxVariant variant(static_cast<long>(nField));
-    return GetSingleResultInt(strSQL, &variant, bRequireUniqueResult);
-}
-
-int wxDatabase::GetSingleResultInt(const wxString& strSQL, const wxVariant* field, bool bRequireUniqueResult /*= true*/)
-{
-    bool valueRetrievedFlag = false;
-    int value = -1;
-
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
+    auto OpenResults(wxDatabase& db, const wxString& sql)
     {
-#endif
-        pResult = ExecuteQuery(strSQL);
-
-        while (pResult->Next())
-        {
-            if (valueRetrievedFlag)
-            {
-                // Close the result set, reset the value and throw an exception
-                CloseResultSet(pResult);
-                pResult = nullptr;
-                value = -1;
-                SetErrorCode(wxDATABASE_NON_UNIQUE_RESULTSET);
-                SetErrorMessage(wxT("A non-unique result was returned."));
-                ThrowDatabaseException();
-                return value;
-            }
-
-            if (field->IsType(_("string")))
-                value = pResult->GetResultInt(field->GetString());
-            else
-                value = pResult->GetResultInt(field->GetLong());
-            valueRetrievedFlag = true;
-
-            // If the user isn't concerned about returning a unique result,
-            //  then just exit after the first record is found
-            if (!bRequireUniqueResult)
-                break;
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
-
-        throw;
-    }
-#endif
-
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
+        auto close = [&db](wxResultSet* rows) { db.CloseResultSet(rows); };
+        return std::unique_ptr<wxResultSet, decltype(close)>(db.ExecuteQuery(sql), close);
     }
 
-    // Make sure that a value was retrieved from the database
-    if (!valueRetrievedFlag)
+    wxDateTime DateOnly(wxDateTime value)
     {
-        value = -1;
-        SetErrorCode(wxDATABASE_NO_ROWS_FOUND);
-        SetErrorMessage(wxT("No result was returned."));
-        ThrowDatabaseException();
+        if (value.IsValid())
+            value.ResetTime();
         return value;
     }
-
-    return value;
 }
 
-wxString wxDatabase::GetSingleResultString(const wxString& strSQL, int nField, bool bRequireUniqueResult /*= true*/)
+template <typename T, typename Reader>
+T wxDatabase::ReadSingle(const wxString& sql, const bool unique, T fallback, Reader read)
 {
-    const wxVariant variant(static_cast<long>(nField));
-    return GetSingleResultString(strSQL, &variant, bRequireUniqueResult);
-}
+    auto rows = OpenResults(*this, sql);
+    if (!rows) return fallback;
 
-wxString wxDatabase::GetSingleResultString(const wxString& strSQL, const wxString& strField,
-                                           bool bRequireUniqueResult /*= true*/)
-{
-    const wxVariant variant(strField);
-    return GetSingleResultString(strSQL, &variant, bRequireUniqueResult);
-}
-
-wxString wxDatabase::GetSingleResultString(const wxString& strSQL, const wxVariant* field,
-                                           bool bRequireUniqueResult /*= true*/)
-{
-    bool valueRetrievedFlag = false;
-    wxString value = wxEmptyString;
-
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
+    if (!rows->Next())
     {
-#endif
-        pResult = ExecuteQuery(strSQL);
-
-        while (pResult->Next())
-        {
-            if (valueRetrievedFlag)
-            {
-                // Close the result set, reset the value and throw an exception
-                CloseResultSet(pResult);
-                pResult = nullptr;
-                value = wxEmptyString;
-                SetErrorCode(wxDATABASE_NON_UNIQUE_RESULTSET);
-                SetErrorMessage(wxT("A non-unique result was returned."));
-                ThrowDatabaseException();
-                return value;
-            }
-
-            if (field->IsType(_("string")))
-                value = pResult->GetResultString(field->GetString());
-            else
-                value = pResult->GetResultString(field->GetLong());
-            valueRetrievedFlag = true;
-
-            // If the user isn't concerned about returning a unique result,
-            //  then just exit after the first record is found
-            if (!bRequireUniqueResult)
-                break;
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
-
-        throw;
-    }
-#endif
-
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
-
-    // Make sure that a value was retrieved from the database
-    if (!valueRetrievedFlag)
-    {
-        value = wxEmptyString;
+        rows.reset();
         SetErrorCode(wxDATABASE_NO_ROWS_FOUND);
         SetErrorMessage(wxT("No result was returned."));
-        ThrowDatabaseException();
-        return value;
+    }
+    else
+    {
+        T value = read(*rows);
+        if (!unique || !rows->Next())
+            return value;
+
+        rows.reset();
+        SetErrorCode(wxDATABASE_NON_UNIQUE_RESULTSET);
+        SetErrorMessage(wxT("A non-unique result was returned."));
     }
 
-    return value;
+    ThrowDatabaseException();
+    return fallback;
 }
 
-long wxDatabase::GetSingleResultLong(const wxString& strSQL, int nField, bool bRequireUniqueResult /*= true*/)
+template <typename Array, typename Reader>
+Array wxDatabase::ReadArray(const wxString& sql, Reader read)
 {
-    const wxVariant variant(static_cast<long>(nField));
-    return GetSingleResultLong(strSQL, &variant, bRequireUniqueResult);
+    Array values;
+    auto rows = OpenResults(*this, sql);
+    while (rows && rows->Next())
+        values.Add(read(*rows));
+    return values;
 }
 
-long wxDatabase::GetSingleResultLong(const wxString& strSQL, const wxString& strField,
-                                     bool bRequireUniqueResult /*= true*/)
+bool wxDatabase::GetSingleResultBool(const wxString& strSQL, int nField, bool bRequireUniqueResult)
 {
-    const wxVariant variant(strField);
-    return GetSingleResultLong(strSQL, &variant, bRequireUniqueResult);
+    return ReadSingle<bool>(strSQL, bRequireUniqueResult, false,
+                            [&](wxResultSet& row) { return row.GetResultBool(nField); });
 }
 
-long wxDatabase::GetSingleResultLong(const wxString& strSQL, const wxVariant* field,
-                                     bool bRequireUniqueResult /*= true*/)
+bool wxDatabase::GetSingleResultBool(const wxString& strSQL, const wxString& strField, bool bRequireUniqueResult)
 {
-    bool valueRetrievedFlag = false;
-    long value = -1;
-
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
-    {
-#endif
-        pResult = ExecuteQuery(strSQL);
-
-        while (pResult->Next())
-        {
-            if (valueRetrievedFlag)
-            {
-                // Close the result set, reset the value and throw an exception
-                CloseResultSet(pResult);
-                pResult = nullptr;
-                value = -1;
-                SetErrorCode(wxDATABASE_NON_UNIQUE_RESULTSET);
-                SetErrorMessage(wxT("A non-unique result was returned."));
-                ThrowDatabaseException();
-                return value;
-            }
-
-            if (field->IsType(_("string")))
-                value = pResult->GetResultLong(field->GetString());
-            else
-                value = pResult->GetResultLong(field->GetLong());
-            valueRetrievedFlag = true;
-
-            // If the user isn't concerned about returning a unique result,
-            //  then just exit after the first record is found
-            if (!bRequireUniqueResult)
-                break;
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
-
-        throw;
-    }
-#endif
-
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
-
-    // Make sure that a value was retrieved from the database
-    if (!valueRetrievedFlag)
-    {
-        value = -1;
-        SetErrorCode(wxDATABASE_NO_ROWS_FOUND);
-        SetErrorMessage(wxT("No result was returned."));
-        ThrowDatabaseException();
-        return value;
-    }
-
-    return value;
+    return ReadSingle<bool>(strSQL, bRequireUniqueResult, false,
+                            [&](wxResultSet& row) { return row.GetResultBool(strField); });
 }
 
-bool wxDatabase::GetSingleResultBool(const wxString& strSQL, int nField, bool bRequireUniqueResult /*= true*/)
+int wxDatabase::GetSingleResultInt(const wxString& strSQL, int nField, bool bRequireUniqueResult)
 {
-    const wxVariant variant(static_cast<long>(nField));
-    return GetSingleResultBool(strSQL, &variant, bRequireUniqueResult);
+    return ReadSingle<int>(strSQL, bRequireUniqueResult, -1,
+                           [&](wxResultSet& row) { return row.GetResultInt(nField); });
 }
 
-bool wxDatabase::GetSingleResultBool(const wxString& strSQL, const wxString& strField,
-                                     bool bRequireUniqueResult /*= true*/)
+int wxDatabase::GetSingleResultInt(const wxString& strSQL, const wxString& strField, bool bRequireUniqueResult)
 {
-    const wxVariant variant(strField);
-    return GetSingleResultBool(strSQL, &variant, bRequireUniqueResult);
+    return ReadSingle<int>(strSQL, bRequireUniqueResult, -1,
+                           [&](wxResultSet& row) { return row.GetResultInt(strField); });
 }
 
-bool wxDatabase::GetSingleResultBool(const wxString& strSQL, const wxVariant* field,
-                                     bool bRequireUniqueResult /*= true*/)
+long wxDatabase::GetSingleResultLong(const wxString& strSQL, int nField, bool bRequireUniqueResult)
 {
-    bool valueRetrievedFlag = false;
-    bool value = false;
-
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
-    {
-#endif
-        pResult = ExecuteQuery(strSQL);
-
-        while (pResult->Next())
-        {
-            if (valueRetrievedFlag)
-            {
-                // Close the result set, reset the value and throw an exception
-                CloseResultSet(pResult);
-                pResult = nullptr;
-                value = false;
-                SetErrorCode(wxDATABASE_NON_UNIQUE_RESULTSET);
-                SetErrorMessage(wxT("A non-unique result was returned."));
-                ThrowDatabaseException();
-                return value;
-            }
-
-            if (field->IsType(_("string")))
-                value = pResult->GetResultBool(field->GetString());
-            else
-                value = pResult->GetResultBool(field->GetLong());
-            valueRetrievedFlag = true;
-
-            // If the user isn't concerned about returning a unique result,
-            //  then just exit after the first record is found
-            if (!bRequireUniqueResult)
-                break;
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
-
-        throw;
-    }
-#endif
-
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
-
-    // Make sure that a value was retrieved from the database
-    if (!valueRetrievedFlag)
-    {
-        value = false;
-        SetErrorCode(wxDATABASE_NO_ROWS_FOUND);
-        SetErrorMessage(wxT("No result was returned."));
-        ThrowDatabaseException();
-        return value;
-    }
-
-    return value;
+    return ReadSingle<long>(strSQL, bRequireUniqueResult, -1L,
+                            [&](wxResultSet& row) { return row.GetResultLong(nField); });
 }
 
-wxDateTime wxDatabase::GetSingleResultDate(const wxString& strSQL, int nField, bool bRequireUniqueResult /*= true*/)
+long wxDatabase::GetSingleResultLong(const wxString& strSQL, const wxString& strField, bool bRequireUniqueResult)
 {
-    const wxVariant variant(static_cast<long>(nField));
-    return GetSingleResultDate(strSQL, &variant, bRequireUniqueResult);
+    return ReadSingle<long>(strSQL, bRequireUniqueResult, -1L,
+                            [&](wxResultSet& row) { return row.GetResultLong(strField); });
 }
 
-wxDateTime wxDatabase::GetSingleResultDate(const wxString& strSQL, const wxString& strField,
-                                           bool bRequireUniqueResult /*= true*/)
+long long wxDatabase::GetSingleResultLongLong(const wxString& strSQL, int nField, bool bRequireUniqueResult)
 {
-    const wxVariant variant(strField);
-    return GetSingleResultDate(strSQL, &variant, bRequireUniqueResult);
+    return ReadSingle<long long>(strSQL, bRequireUniqueResult, -1LL,
+                                 [&](wxResultSet& row) { return row.GetResultLongLong(nField); });
 }
 
-wxDateTime wxDatabase::GetSingleResultDate(const wxString& strSQL, const wxVariant* field,
-                                           bool bRequireUniqueResult /*= true*/)
+long long wxDatabase::GetSingleResultLongLong(const wxString& strSQL, const wxString& strField,
+                                              bool bRequireUniqueResult)
 {
-    bool valueRetrievedFlag = false;
-    wxDateTime value = wxInvalidDateTime;
-
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
-    {
-#endif
-        pResult = ExecuteQuery(strSQL);
-
-        while (pResult->Next())
-        {
-            if (valueRetrievedFlag)
-            {
-                // Close the result set, reset the value and throw an exception
-                CloseResultSet(pResult);
-                pResult = nullptr;
-                value = wxInvalidDateTime;
-                SetErrorCode(wxDATABASE_NON_UNIQUE_RESULTSET);
-                SetErrorMessage(wxT("A non-unique result was returned."));
-                ThrowDatabaseException();
-                return value;
-            }
-
-            if (field->IsType(_("string")))
-                value = pResult->GetResultDate(field->GetString());
-            else
-                value = pResult->GetResultDate(field->GetLong());
-            valueRetrievedFlag = true;
-
-            // If the user isn't concerned about returning a unique result,
-            //  then just exit after the first record is found
-            if (!bRequireUniqueResult)
-                break;
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
-
-        throw;
-    }
-#endif
-
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
-
-    // Make sure that a value was retrieved from the database
-    if (!valueRetrievedFlag)
-    {
-        value = wxInvalidDateTime;
-        SetErrorCode(wxDATABASE_NO_ROWS_FOUND);
-        SetErrorMessage(wxT("No result was returned."));
-        ThrowDatabaseException();
-        return value;
-    }
-
-    return value;
+    return ReadSingle<long long>(strSQL, bRequireUniqueResult, -1LL,
+                                 [&](wxResultSet& row) { return row.GetResultLongLong(strField); });
 }
 
-void* wxDatabase::GetSingleResultBlob(const wxString& strSQL, int nField, wxMemoryBuffer& Buffer,
-                                      bool bRequireUniqueResult /*= true*/)
+double wxDatabase::GetSingleResultDouble(const wxString& strSQL, int nField, bool bRequireUniqueResult)
 {
-    const wxVariant variant(static_cast<long>(nField));
-    return GetSingleResultBlob(strSQL, &variant, Buffer, bRequireUniqueResult);
+    return ReadSingle<double>(strSQL, bRequireUniqueResult, -1.0,
+                              [&](wxResultSet& row) { return row.GetResultDouble(nField); });
 }
 
-void* wxDatabase::GetSingleResultBlob(const wxString& strSQL, const wxString& strField, wxMemoryBuffer& Buffer,
-                                      bool bRequireUniqueResult /*= true*/)
+double wxDatabase::GetSingleResultDouble(const wxString& strSQL, const wxString& strField, bool bRequireUniqueResult)
 {
-    const wxVariant variant(strField);
-    return GetSingleResultBlob(strSQL, &variant, Buffer, bRequireUniqueResult);
+    return ReadSingle<double>(strSQL, bRequireUniqueResult, -1.0,
+                              [&](wxResultSet& row) { return row.GetResultDouble(strField); });
 }
 
-void* wxDatabase::GetSingleResultBlob(const wxString& strSQL, const wxVariant* field, wxMemoryBuffer& Buffer,
-                                      bool bRequireUniqueResult /*= true*/)
+bignum::decimal wxDatabase::GetSingleResultDecimal(const wxString& strSQL, int nField, bool bRequireUniqueResult)
 {
-    bool valueRetrievedFlag = false;
-    void* value = nullptr;
-
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
-    {
-#endif
-        pResult = ExecuteQuery(strSQL);
-
-        while (pResult->Next())
-        {
-            if (valueRetrievedFlag)
-            {
-                // Close the result set, reset the value and throw an exception
-                CloseResultSet(pResult);
-                pResult = nullptr;
-                value = nullptr;
-                SetErrorCode(wxDATABASE_NON_UNIQUE_RESULTSET);
-                SetErrorMessage(wxT("A non-unique result was returned."));
-                ThrowDatabaseException();
-                return value;
-            }
-
-            if (field->IsType(_("string")))
-                value = pResult->GetResultBlob(field->GetString(), Buffer);
-            else
-                value = pResult->GetResultBlob(field->GetLong(), Buffer);
-            valueRetrievedFlag = true;
-
-            // If the user isn't concerned about returning a unique result,
-            //  then just exit after the first record is found
-            if (!bRequireUniqueResult)
-                break;
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
-
-        throw;
-    }
-#endif
-
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
-
-    // Make sure that a value was retrieved from the database
-    if (!valueRetrievedFlag)
-    {
-        value = nullptr;
-        SetErrorCode(wxDATABASE_NO_ROWS_FOUND);
-        SetErrorMessage(wxT("No result was returned."));
-        ThrowDatabaseException();
-        return value;
-    }
-
-    return value;
+    return ReadSingle<bignum::decimal>(strSQL, bRequireUniqueResult, {},
+                                       [&](wxResultSet& row) { return row.GetResultDecimal(nField); });
 }
 
-double wxDatabase::GetSingleResultDouble(const wxString& strSQL, int nField, bool bRequireUniqueResult /*= true*/)
+bignum::decimal wxDatabase::GetSingleResultDecimal(const wxString& strSQL, const wxString& strField,
+                                                   bool bRequireUniqueResult)
 {
-    const wxVariant variant(static_cast<long>(nField));
-    return GetSingleResultDouble(strSQL, &variant, bRequireUniqueResult);
+    return ReadSingle<bignum::decimal>(strSQL, bRequireUniqueResult, {},
+                                       [&](wxResultSet& row) { return row.GetResultDecimal(strField); });
 }
 
-double wxDatabase::GetSingleResultDouble(const wxString& strSQL, const wxString& strField,
-                                         bool bRequireUniqueResult /*= true*/)
+wxTimeSpan wxDatabase::GetSingleResultTime(const wxString& strSQL, int nField, bool bRequireUniqueResult)
 {
-    const wxVariant variant(strField);
-    return GetSingleResultDouble(strSQL, &variant, bRequireUniqueResult);
+    return ReadSingle<wxTimeSpan>(strSQL, bRequireUniqueResult, {},
+                                  [&](wxResultSet& row) { return row.GetResultTime(nField); });
 }
 
-double wxDatabase::GetSingleResultDouble(const wxString& strSQL, const wxVariant* field,
-                                         bool bRequireUniqueResult /*= true*/)
+wxTimeSpan wxDatabase::GetSingleResultTime(const wxString& strSQL, const wxString& strField, bool bRequireUniqueResult)
 {
-    bool valueRetrievedFlag = false;
-    double value = -1;
+    return ReadSingle<wxTimeSpan>(strSQL, bRequireUniqueResult, {},
+                                  [&](wxResultSet& row) { return row.GetResultTime(strField); });
+}
 
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
-    {
-#endif
-        pResult = ExecuteQuery(strSQL);
+wxDateTime wxDatabase::GetSingleResultDate(const wxString& strSQL, int nField, bool bRequireUniqueResult)
+{
+    return ReadSingle<wxDateTime>(strSQL, bRequireUniqueResult, wxInvalidDateTime,
+                                  [&](wxResultSet& row) { return DateOnly(row.GetResultDate(nField)); });
+}
 
-        while (pResult->Next())
-        {
-            if (valueRetrievedFlag)
-            {
-                // Close the result set, reset the value and throw an exception
-                CloseResultSet(pResult);
-                pResult = nullptr;
-                value = -1;
-                SetErrorCode(wxDATABASE_NON_UNIQUE_RESULTSET);
-                SetErrorMessage(wxT("A non-unique result was returned."));
-                ThrowDatabaseException();
-                return value;
-            }
+wxDateTime wxDatabase::GetSingleResultDate(const wxString& strSQL, const wxString& strField, bool bRequireUniqueResult)
+{
+    return ReadSingle<wxDateTime>(strSQL, bRequireUniqueResult, wxInvalidDateTime,
+                                  [&](wxResultSet& row) { return DateOnly(row.GetResultDate(strField)); });
+}
 
-            if (field->IsType(_("string")))
-                value = pResult->GetResultDouble(field->GetString());
-            else
-                value = pResult->GetResultDouble(field->GetLong());
-            valueRetrievedFlag = true;
+wxDateTime wxDatabase::GetSingleResultDateTime(const wxString& strSQL, int nField, bool bRequireUniqueResult)
+{
+    return ReadSingle<wxDateTime>(strSQL, bRequireUniqueResult, wxInvalidDateTime,
+                                  [&](wxResultSet& row) { return row.GetResultDateTime(nField); });
+}
 
-            // If the user isn't concerned about returning a unique result,
-            //  then just exit after the first record is found
-            if (!bRequireUniqueResult)
-                break;
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
+wxDateTime wxDatabase::GetSingleResultDateTime(const wxString& strSQL, const wxString& strField,
+                                               bool bRequireUniqueResult)
+{
+    return ReadSingle<wxDateTime>(strSQL, bRequireUniqueResult, wxInvalidDateTime,
+                                  [&](wxResultSet& row) { return row.GetResultDateTime(strField); });
+}
 
-        throw;
-    }
-#endif
+wxString wxDatabase::GetSingleResultString(const wxString& strSQL, int nField, bool bRequireUniqueResult)
+{
+    return ReadSingle<wxString>(strSQL, bRequireUniqueResult, {},
+                                [&](wxResultSet& row) { return row.GetResultString(nField); });
+}
 
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
+wxString wxDatabase::GetSingleResultString(const wxString& strSQL, const wxString& strField, bool bRequireUniqueResult)
+{
+    return ReadSingle<wxString>(strSQL, bRequireUniqueResult, {},
+                                [&](wxResultSet& row) { return row.GetResultString(strField); });
+}
 
-    // Make sure that a value was retrieved from the database
-    if (!valueRetrievedFlag)
-    {
-        value = -1;
-        SetErrorCode(wxDATABASE_NO_ROWS_FOUND);
-        SetErrorMessage(wxT("No result was returned."));
-        ThrowDatabaseException();
-        return value;
-    }
+void* wxDatabase::GetSingleResultBlob(const wxString& strSQL, wxMemoryBuffer& buffer, int nField,
+                                      bool bRequireUniqueResult)
+{
+    return GetSingleResultBlob(strSQL, nField, buffer, bRequireUniqueResult);
+}
 
-    return value;
+void* wxDatabase::GetSingleResultBlob(const wxString& strSQL, int nField, wxMemoryBuffer& buffer,
+                                      bool bRequireUniqueResult)
+{
+    return ReadSingle<void*>(strSQL, bRequireUniqueResult, nullptr,
+                             [&](wxResultSet& row) { return row.GetResultBlob(nField, buffer); });
+}
+
+void* wxDatabase::GetSingleResultBlob(const wxString& strSQL, const wxString& strField, wxMemoryBuffer& buffer,
+                                      bool bRequireUniqueResult)
+{
+    return ReadSingle<void*>(strSQL, bRequireUniqueResult, nullptr,
+                             [&](wxResultSet& row) { return row.GetResultBlob(strField, buffer); });
+}
+
+wxArrayBool wxDatabase::GetResultsArrayBool(const wxString& strSQL, int nField)
+{
+    return ReadArray<wxArrayBool>(strSQL,
+                                  [&](wxResultSet& row) { return row.GetResultBool(nField); });
+}
+
+wxArrayBool wxDatabase::GetResultsArrayBool(const wxString& strSQL, const wxString& strField)
+{
+    return ReadArray<wxArrayBool>(strSQL,
+                                  [&](wxResultSet& row) { return row.GetResultBool(strField); });
 }
 
 wxArrayInt wxDatabase::GetResultsArrayInt(const wxString& strSQL, int nField)
 {
-    const wxVariant variant(static_cast<long>(nField));
-    return GetResultsArrayInt(strSQL, &variant);
+    return ReadArray<wxArrayInt>(strSQL,
+                                 [&](wxResultSet& row) { return row.GetResultInt(nField); });
 }
 
 wxArrayInt wxDatabase::GetResultsArrayInt(const wxString& strSQL, const wxString& strField)
 {
-    const wxVariant variant(strField);
-    return GetResultsArrayInt(strSQL, &variant);
-}
-
-wxArrayInt wxDatabase::GetResultsArrayInt(const wxString& strSQL, const wxVariant* field)
-{
-    wxArrayInt returnArray;
-
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
-    {
-#endif
-        pResult = ExecuteQuery(strSQL);
-
-        while (pResult->Next())
-        {
-            if (field->IsType(_("string")))
-                returnArray.Add(pResult->GetResultInt(field->GetString()));
-            else
-                returnArray.Add(pResult->GetResultInt(field->GetLong()));
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
-
-        throw;
-    }
-#endif
-
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
-
-    return returnArray;
-}
-
-wxArrayString wxDatabase::GetResultsArrayString(const wxString& strSQL, int nField)
-{
-    const wxVariant variant(static_cast<long>(nField));
-    return GetResultsArrayString(strSQL, &variant);
-}
-
-wxArrayString wxDatabase::GetResultsArrayString(const wxString& strSQL, const wxString& strField)
-{
-    const wxVariant variant(strField);
-    return GetResultsArrayString(strSQL, &variant);
-}
-
-wxArrayString wxDatabase::GetResultsArrayString(const wxString& strSQL, const wxVariant* field)
-{
-    wxArrayString returnArray;
-
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
-    {
-#endif
-        pResult = ExecuteQuery(strSQL);
-
-        while (pResult->Next())
-        {
-            if (field->IsType(_("string")))
-                returnArray.Add(pResult->GetResultString(field->GetString()));
-            else
-                returnArray.Add(pResult->GetResultString(field->GetLong()));
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
-
-        throw;
-    }
-#endif
-
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
-
-    return returnArray;
+    return ReadArray<wxArrayInt>(strSQL,
+                                 [&](wxResultSet& row) { return row.GetResultInt(strField); });
 }
 
 wxArrayLong wxDatabase::GetResultsArrayLong(const wxString& strSQL, int nField)
 {
-    const wxVariant variant(static_cast<long>(nField));
-    return GetResultsArrayLong(strSQL, &variant);
+    return ReadArray<wxArrayLong>(strSQL,
+                                  [&](wxResultSet& row) { return row.GetResultLong(nField); });
 }
 
 wxArrayLong wxDatabase::GetResultsArrayLong(const wxString& strSQL, const wxString& strField)
 {
-    const wxVariant variant(strField);
-    return GetResultsArrayLong(strSQL, &variant);
+    return ReadArray<wxArrayLong>(strSQL,
+                                  [&](wxResultSet& row) { return row.GetResultLong(strField); });
 }
 
-wxArrayLong wxDatabase::GetResultsArrayLong(const wxString& strSQL, const wxVariant* field)
+wxArrayLongLong wxDatabase::GetResultsArrayLongLong(const wxString& strSQL, int nField)
 {
-    wxArrayLong returnArray;
+    return ReadArray<wxArrayLongLong>(strSQL,
+                                      [&](wxResultSet& row) { return row.GetResultLongLong(nField); });
+}
 
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
-    {
-#endif
-        pResult = ExecuteQuery(strSQL);
-
-        while (pResult->Next())
-        {
-            if (field->IsType(_("string")))
-                returnArray.Add(pResult->GetResultLong(field->GetString()));
-            else
-                returnArray.Add(pResult->GetResultLong(field->GetLong()));
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
-
-        throw;
-    }
-#endif
-
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
-
-    return returnArray;
+wxArrayLongLong wxDatabase::GetResultsArrayLongLong(const wxString& strSQL, const wxString& strField)
+{
+    return ReadArray<wxArrayLongLong>(strSQL,
+                                      [&](wxResultSet& row) { return row.GetResultLongLong(strField); });
 }
 
 wxArrayDouble wxDatabase::GetResultsArrayDouble(const wxString& strSQL, int nField)
 {
-    const wxVariant variant(static_cast<long>(nField));
-    return GetResultsArrayDouble(strSQL, &variant);
+    return ReadArray<wxArrayDouble>(strSQL,
+                                    [&](wxResultSet& row) { return row.GetResultDouble(nField); });
 }
 
 wxArrayDouble wxDatabase::GetResultsArrayDouble(const wxString& strSQL, const wxString& strField)
 {
-    const wxVariant variant(strField);
-    return GetResultsArrayDouble(strSQL, &variant);
+    return ReadArray<wxArrayDouble>(strSQL,
+                                    [&](wxResultSet& row) { return row.GetResultDouble(strField); });
 }
 
-wxArrayDouble wxDatabase::GetResultsArrayDouble(const wxString& strSQL, const wxVariant* field)
+wxArrayDecimal wxDatabase::GetResultsArrayDecimal(const wxString& strSQL, int nField)
 {
-    wxArrayDouble returnArray;
+    return ReadArray<wxArrayDecimal>(strSQL,
+                                     [&](wxResultSet& row) { return row.GetResultDecimal(nField); });
+}
 
-    wxResultSet* pResult = nullptr;
-#if wxUSE_DATABASE_EXCEPTIONS
-    try
-    {
-#endif
-        pResult = ExecuteQuery(strSQL);
+wxArrayDecimal wxDatabase::GetResultsArrayDecimal(const wxString& strSQL, const wxString& strField)
+{
+    return ReadArray<wxArrayDecimal>(strSQL,
+                                     [&](wxResultSet& row) { return row.GetResultDecimal(strField); });
+}
 
-        while (pResult->Next())
-        {
-            if (field->IsType(_("string")))
-                returnArray.Add(pResult->GetResultDouble(field->GetString()));
-            else
-                returnArray.Add(pResult->GetResultDouble(field->GetLong()));
-        }
-#if wxUSE_DATABASE_EXCEPTIONS
-    }
-    catch (const wxDatabaseException&)
-    {
-        if (pResult != nullptr)
-        {
-            CloseResultSet(pResult);
-            pResult = nullptr;
-        }
+wxArrayTimeSpan wxDatabase::GetResultsArrayTime(const wxString& strSQL, int nField)
+{
+    return ReadArray<wxArrayTimeSpan>(strSQL,
+                                      [&](wxResultSet& row) { return row.GetResultTime(nField); });
+}
 
-        throw;
-    }
-#endif
+wxArrayTimeSpan wxDatabase::GetResultsArrayTime(const wxString& strSQL, const wxString& strField)
+{
+    return ReadArray<wxArrayTimeSpan>(strSQL,
+                                      [&](wxResultSet& row) { return row.GetResultTime(strField); });
+}
 
-    if (pResult != nullptr)
-    {
-        CloseResultSet(pResult);
-        pResult = nullptr;
-    }
+wxArrayDateTime wxDatabase::GetResultsArrayDate(const wxString& strSQL, int nField)
+{
+    return ReadArray<wxArrayDateTime>(strSQL,
+                                      [&](wxResultSet& row) { return DateOnly(row.GetResultDate(nField)); });
+}
 
-    return returnArray;
+wxArrayDateTime wxDatabase::GetResultsArrayDate(const wxString& strSQL, const wxString& strField)
+{
+    return ReadArray<wxArrayDateTime>(strSQL,
+                                      [&](wxResultSet& row) { return DateOnly(row.GetResultDate(strField)); });
+}
+
+wxArrayDateTime wxDatabase::GetResultsArrayDateTime(const wxString& strSQL, int nField)
+{
+    return ReadArray<wxArrayDateTime>(strSQL,
+                                      [&](wxResultSet& row) { return row.GetResultDateTime(nField); });
+}
+
+wxArrayDateTime wxDatabase::GetResultsArrayDateTime(const wxString& strSQL, const wxString& strField)
+{
+    return ReadArray<wxArrayDateTime>(strSQL,
+                                      [&](wxResultSet& row) { return row.GetResultDateTime(strField); });
+}
+
+wxArrayString wxDatabase::GetResultsArrayString(const wxString& strSQL, int nField)
+{
+    return ReadArray<wxArrayString>(strSQL,
+                                    [&](wxResultSet& row) { return row.GetResultString(nField); });
+}
+
+wxArrayString wxDatabase::GetResultsArrayString(const wxString& strSQL, const wxString& strField)
+{
+    return ReadArray<wxArrayString>(strSQL,
+                                    [&](wxResultSet& row) { return row.GetResultString(strField); });
 }
 
 wxDatabase* wxDatabase::GetDatabase(wxConfigBase& config, wxString* err, const wxString& path)
