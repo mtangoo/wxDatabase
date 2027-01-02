@@ -303,7 +303,7 @@ int wxMysqlDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 
     wxArrayString QueryArray;
     if (bParseQuery)
-        QueryArray = ParseQueries(strQuery);
+        QueryArray = ParseQueries(strQuery, wxDatabaseDialect::Mysql);
     else
         QueryArray.push_back(strQuery);
 
@@ -331,7 +331,7 @@ wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQue
 {
     ResetErrorCodes();
 
-    wxArrayString QueryArray = ParseQueries(strQuery);
+    wxArrayString QueryArray = ParseQueries(strQuery, wxDatabaseDialect::Mysql);
 
     const int nArraySize = QueryArray.size();
     wxMysqlPreparedStatementResultSet* pResultSet = nullptr;
@@ -396,7 +396,7 @@ wxPreparedStatement* wxMysqlDatabase::DoPrepareStatement(const wxString& strQuer
 {
     ResetErrorCodes();
 
-    wxArrayString QueryArray = ParseQueries(strQuery);
+    wxArrayString QueryArray = ParseQueries(strQuery, wxDatabaseDialect::Mysql);
 
     auto start = QueryArray.begin();
     const auto stop = QueryArray.end();

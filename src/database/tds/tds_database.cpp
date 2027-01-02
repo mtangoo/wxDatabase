@@ -374,7 +374,7 @@ int wxTdsDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 
     wxArrayString QueryArray;
     if (bParseQuery)
-        QueryArray = ParseQueries(strQuery);
+        QueryArray = ParseQueries(strQuery, wxDatabaseDialect::Tds);
     else
         QueryArray.push_back(strQuery);
 
@@ -413,9 +413,10 @@ wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery
     {
         FreeAllocatedResultSets();
 
-        wxArrayString QueryArray = ParseQueries(strQuery);
+        wxArrayString QueryArray = ParseQueries(strQuery, wxDatabaseDialect::Tds);
 
-        for (unsigned int i = 0; i < (QueryArray.size() - 1); i++)
+        if (QueryArray.empty()) return nullptr;
+        for (size_t i = 0; i + 1 < QueryArray.size(); ++i)
         {
             wxString strErrorMessage = _("");
             wxString sql = RemoveLastSemiColon(QueryArray[i]);

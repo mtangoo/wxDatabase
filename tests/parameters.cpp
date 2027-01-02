@@ -31,6 +31,31 @@ int main()
 {
     using wxDatabaseParameters::Parse;
     using Dialect = wxDatabaseDialect;
+    CHECK(ParseQueries(" ; -- ;\r\n /* ; */ ; ").empty());
+    auto queries = ParseQueries("SELECT/* ; */'it''s;--', \"a;\"; -- x;\n SELECT (a;(b;c));;");
+    CHECK(queries.size() == 2 && queries[0] == "SELECT 'it''s;--', \"a;\";" && queries[1] == "SELECT (a;(b;c));");
+    CHECK(ParseQueries("SELECT 1\nGO\nSELECT 2").size() == 1);
+
+    queries = ParseQueries("GO\r\nSELECT [a]];b], 'a\nGO\nb'\r\n gO -- ;\r\n"
+                           "/* outer /* ; */ ; */ SELECT go FROM goods\nGO /* end */", Dialect::Tds);
+    CHECK(queries.size() == 2 && queries[0] == "SELECT [a]];b], 'a\nGO\nb';" && queries[1] == "SELECT go FROM goods;");
+    CHECK(ParseQueries("/*\nGO\n*/ GO\n-- GO", Dialect::Tds).empty());
+
+    queries = ParseQueries("DO $tag$ BEGIN /* inner */ PERFORM ';'; END $tag$; SELECT $$;--$$", Dialect::Postgresql);
+    CHECK(queries.size() == 2 && queries[0] == "DO $tag$ BEGIN /* inner */ PERFORM ';'; END $tag$;" &&
+          queries[1] == "SELECT $$;--$$;");
+    queries = ParseQueries("SELECT E'it\\'s;'; /* a /* b */ ; */ SELECT 2", Dialect::Postgresql);
+    CHECK(queries.size() == 2 && queries[1] == "SELECT 2;");
+
+    queries = ParseQueries("delimiter //\nCREATE PROCEDURE p() BEGIN SELECT '//'; END//\n"
+                           "DELIMITER ;\n# ;\nSELECT `a;b`, 1--2; SELECT 'a\\';b'", Dialect::Mysql);
+    CHECK(queries.size() == 3 && queries[0] == "CREATE PROCEDURE p() BEGIN SELECT '//'; END;" &&
+          queries[1] == "SELECT `a;b`, 1--2;" && queries[2] == "SELECT 'a\\';b';");
+    queries = ParseQueries("SELECT q'[it's;--]' FROM dual\n/\nSELECT 4 / 2 FROM dual", Dialect::Oracle);
+    CHECK(queries.size() == 2 && queries[0] == "SELECT q'[it's;--]' FROM dual;" && queries[1] == "SELECT 4 / 2 FROM dual;");
+    queries = ParseQueries("SELECT [a;], `b;`; /* unfinished ;", Dialect::Sqlite3);
+    CHECK(queries.size() == 1 && queries[0] == "SELECT [a;], `b;`;");
+
     const auto pg = Parse("SELECT :a::int, $$:x ?$$, $t$?1$t$, data ?? :key, data ?| array[:a] /* ? */",
                           Dialect::Postgresql);
     CHECK(pg.error.empty());

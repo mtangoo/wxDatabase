@@ -46,7 +46,7 @@ void wxPostgresPreparedStatement::AddStatement(PGconn* pDatabase, const wxString
 wxPostgresPreparedStatement* wxPostgresPreparedStatement::CreateStatement(
     wxDynamicPostgresInterface* pInterface, PGconn* pDatabase, const wxString& strSQL)
 {
-    wxArrayString Queries = ParseQueries(strSQL);
+    wxArrayString Queries = ParseQueries(strSQL, wxDatabaseDialect::Postgresql);
 
     auto start = Queries.begin();
     const auto stop = Queries.end();

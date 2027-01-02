@@ -20,7 +20,7 @@ namespace wxDatabaseParameters
     }
 
     // Return the first character after a comment or quoted token, or i for normal SQL.
-    inline size_t Skip(const wxString& sql, size_t i, const wxDatabaseDialect dialect)
+    inline size_t Skip(const wxString& sql, size_t i, const wxDatabaseDialect dialect, bool* comment = nullptr)
     {
         const size_t n = sql.size();
         const wxUniChar c = sql[i];
@@ -28,7 +28,10 @@ namespace wxDatabaseParameters
         const bool pg = dialect == wxDatabaseDialect::Postgresql;
         const bool mysql = dialect == wxDatabaseDialect::Mysql;
 
-        if ((c == '-' && next == '-') || (mysql && c == '#'))
+        const bool lineComment = (c == '-' && next == '-' &&
+                                  (!mysql || i + 2 == n || sql[i + 2] <= ' ')) || (mysql && c == '#');
+        if (comment) *comment = lineComment || (c == '/' && next == '*');
+        if (lineComment)
         {
             while (i < n && sql[i] != '\n' && sql[i] != '\r') ++i;
             return i;

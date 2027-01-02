@@ -553,7 +553,7 @@ int wxOracleDatabase::RunQuery(const wxString& sql, bool parse)
     if (parse)
     {
         int rows = 0;
-        for (auto query : ParseQueries(sql))
+        for (auto query : ParseQueries(sql, wxDatabaseDialect::Oracle))
         {
             query.RemoveLast(); // ParseQueries includes the SQL delimiter.
             rows = RunQuery(query, false);

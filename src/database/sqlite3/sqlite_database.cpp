@@ -118,7 +118,7 @@ int wxSqliteDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
 
     wxArrayString QueryArray;
     if (bParseQuery)
-        QueryArray = ParseQueries(strQuery);
+        QueryArray = ParseQueries(strQuery, wxDatabaseDialect::Sqlite3);
     else
         QueryArray.push_back(strQuery);
 
@@ -159,7 +159,7 @@ wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQu
 
     if (m_pDatabase != nullptr)
     {
-        wxArrayString QueryArray = ParseQueries(strQuery);
+        wxArrayString QueryArray = ParseQueries(strQuery, wxDatabaseDialect::Sqlite3);
 
         if (QueryArray.empty()) return nullptr;
         for (size_t i = 0; i + 1 < QueryArray.size(); ++i)
