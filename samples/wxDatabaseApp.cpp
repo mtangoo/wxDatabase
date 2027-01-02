@@ -342,7 +342,8 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
         if (!statement) return false;
 
         statement->SetParamTime("opening", opening);
-        const auto closeRows = [&](wxDatabaseResultSet* rows) { statement->CloseResultSet(rows); };
+        wxPreparedStatement* const statementPtr = statement.get();
+        const auto closeRows = [statementPtr](wxDatabaseResultSet* rows) { statementPtr->CloseResultSet(rows); };
         const std::unique_ptr<wxDatabaseResultSet, decltype(closeRows)> times(statement->ExecuteQuery(), closeRows);
         return times && times->Next() && !times->IsFieldNull(1) && times->GetResultTime(1) == opening;
     };

@@ -49,12 +49,17 @@ if(WXDATABASE_USE_VCPKG)
     if(ENABLE_PGS)
         list(APPEND VCPKG_MANIFEST_FEATURES postgresql)
     endif()
+    if(ENABLE_TDS)
+        list(APPEND VCPKG_MANIFEST_FEATURES tds)
+        set(VCPKG_OVERLAY_PORTS
+                "${CMAKE_CURRENT_SOURCE_DIR}/cmake/vcpkg/ports;${VCPKG_OVERLAY_PORTS}")
+    endif()
 endif()
-
-project (wxDatabase)
 if(WXDATABASE_USE_VCPKG AND NOT VCPKG_MANIFEST_MODE)
     message(FATAL_ERROR "Use a fresh build directory with the vcpkg toolchain in manifest mode")
 endif()
+
+project (wxDatabase)
 string(TOLOWER ${PROJECT_NAME} LIB_OUTPUT_NAME)
 
 # The version number.
@@ -158,7 +163,7 @@ endif (ENABLE_SQLITE)
 
 #Support for FreeTDS?
 if (ENABLE_TDS)
-    if(BUILD_BUNDLED_FREETDS)
+    if(BUILD_BUNDLED_FREETDS AND NOT WXDATABASE_USE_VCPKG)
         include(ExternalProject)
 
         set(FREETDS_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/vendors/freetds")
@@ -233,6 +238,18 @@ if (ENABLE_TDS)
         )
         set(FREETDS_BUILD_TARGET freetds_vendor)
     else()
+        if(WXDATABASE_USE_VCPKG)
+            set(FreeTDS_ROOT "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
+            foreach(_freetds_cache_var
+                    FreeTDS_INCLUDE_DIR FreeTDS_CONVERT_INCLUDE_DIR FreeTDS_CONFIG_INCLUDE_DIR
+                    FreeTDS_BUILD_INCLUDE_DIR FreeTDS_LIBRARY FreeTDS_TDS_LIBRARY FreeTDS_STATIC_LIBRARY)
+                unset(${_freetds_cache_var} CACHE)
+            endforeach()
+            foreach(_freetds_component DB TDS REPLACEMENTS UTILS)
+                unset(FreeTDS_${_freetds_component}_LIBRARY_RELEASE CACHE)
+                unset(FreeTDS_${_freetds_component}_LIBRARY_DEBUG CACHE)
+            endforeach()
+        endif()
         find_package(FreeTDS REQUIRED)
         if(FreeTDS_HAS_OPENSSL)
             find_package(OpenSSL REQUIRED)
@@ -250,7 +267,7 @@ if (ENABLE_TDS)
 
         #append to main SRC
         file(GLOB CORE_TDS_SRC "src/database/tds/*.cpp")
-        if(BUILD_BUNDLED_FREETDS AND UNIX)
+        if(BUILD_BUNDLED_FREETDS AND NOT WXDATABASE_USE_VCPKG AND UNIX)
             # Match FreeTDS configure flags: pthread condition variables affect TDSSOCKET layout.
             set_property(SOURCE ${CORE_TDS_SRC} APPEND PROPERTY COMPILE_DEFINITIONS _THREAD_SAFE _REENTRANT)
         endif()
@@ -261,11 +278,26 @@ if (ENABLE_TDS)
     endif()
 endif (ENABLE_TDS)
 
+if(ENABLE_TDS AND FreeTDS_INCLUDE_DIRS)
+    include(CheckCXXSourceCompiles)
+    set(CMAKE_REQUIRED_INCLUDES ${FreeTDS_INCLUDE_DIRS})
+    check_cxx_source_compiles(
+            "#include <config.h>
+             #include <freetds/tds.h>
+             int main() {
+                 tds_set_param_type(nullptr, nullptr, static_cast<TDS_SERVER_TYPE>(0), 0);
+                 return 0;
+             }"
+            WXDATABASE_FREETDS_HAS_SIZED_SET_PARAM_TYPE)
+    unset(CMAKE_REQUIRED_INCLUDES)
+endif()
+
 #Support for MySQL?
 if (ENABLE_MYSQL)
     if(WXDATABASE_USE_VCPKG)
         find_package(unofficial-libmysql CONFIG REQUIRED)
         set(MYSQL_CLIENT_LIBS unofficial::libmysql::libmysql)
+        include_directories("${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include/mysql")
     else()
         find_package(MySQL)
         if(MYSQL_FOUND)
@@ -313,7 +345,8 @@ endif (ENABLE_PGS)
 
 #Compile library
 LINK_DIRECTORIES(${LINKER_DIRS})
-add_library(${LIB_OUTPUT_NAME} SHARED ${SOURCES}) 
+add_library(${LIB_OUTPUT_NAME} SHARED ${SOURCES})
+
 # Decimal depends on integer and the common code. The rational module is independent.
 file(GLOB BIGNUM_SRC "vendors/bignum/*.cpp")
 file(GLOB BIGNUM_HEADERS "vendors/bignum/*.hpp")
@@ -336,6 +369,7 @@ target_link_libraries(${LIB_OUTPUT_NAME}
         ${MYSQL_CLIENT_LIBS}
         ${PostgreSQL_LIBRARIES}
 )
+
 option(WXDATABASE_STRICT_CASTS "Warn about casts and implicit conversions" OFF)
 if(WXDATABASE_STRICT_CASTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(${LIB_OUTPUT_NAME} PRIVATE
@@ -343,8 +377,12 @@ if(WXDATABASE_STRICT_CASTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
 endif()
 
 target_compile_definitions(${LIB_OUTPUT_NAME} PRIVATE WXMAKINGDLL_DATABASE=1 WXMAKINGDLL_MLBASE=1)
+if(WXDATABASE_FREETDS_HAS_SIZED_SET_PARAM_TYPE)
+    target_compile_definitions(${LIB_OUTPUT_NAME} PRIVATE WXDATABASE_FREETDS_HAS_SIZED_SET_PARAM_TYPE=1)
+endif()
 
-if(ENABLE_ODBC AND ODBC_FOUND AND ODBC_LIBRARIES)
+# On Windows, FindODBC returns an import library (.lib), not a loadable DLL.
+if(ENABLE_ODBC AND ODBC_FOUND AND ODBC_LIBRARIES AND NOT WIN32)
     target_compile_definitions(${LIB_OUTPUT_NAME} PRIVATE
             "WXDATABASE_ODBC_LIBRARY=\"${ODBC_LIBRARIES}\"")
 endif()
@@ -358,7 +396,7 @@ if(ENABLE_MYSQL AND MYSQL_FOUND AND MYSQL_LIBRARIES)
             "WXDATABASE_MYSQL_CLIENT_LIBRARY=\"${MYSQL_LIBRARIES}\"")
 endif()
 
-if(ENABLE_PGS AND PostgreSQL_FOUND AND PostgreSQL_LIBRARY)
+if(ENABLE_PGS AND PostgreSQL_FOUND AND PostgreSQL_LIBRARY AND NOT WXDATABASE_USE_VCPKG)
     target_compile_definitions(${LIB_OUTPUT_NAME} PRIVATE
             "WXDATABASE_POSTGRESQL_CLIENT_LIBRARY=\"${PostgreSQL_LIBRARY}\"")
 endif()

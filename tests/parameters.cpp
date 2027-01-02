@@ -45,7 +45,7 @@ int main()
         CHECK(!Parse(sql, Dialect::Generic).error.empty());
 
 #if wxUSE_DATABASE_SQLITE
-    wxSqliteDatabase db(":memory:");
+    wxSqliteDatabase db(wxString(":memory:"));
     CHECK(Fails([&] { db.PrepareStatement("SELECT ?0"); }));
     auto* stmt = db.PrepareStatement("SELECT :id, :ID, :id, 'it''s :id ?', :nil /* ?1 */");
     CHECK(stmt && stmt->GetParameterCount() == 3 && stmt->GetPlaceholderCount() == 4);

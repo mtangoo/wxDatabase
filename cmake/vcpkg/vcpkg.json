@@ -6,6 +6,7 @@
     "sqlite": { "description": "SQLite backend", "dependencies": ["sqlite3"] },
     "mysql": { "description": "MySQL backend", "dependencies": ["libmysql"] },
     "postgresql": { "description": "PostgreSQL backend", "dependencies": ["libpq"] },
+    "tds": { "description": "FreeTDS database backend", "dependencies": ["freetds"] },
     "odbc": {
       "description": "ODBC driver manager",
       "dependencies": [{ "name": "unixodbc", "platform": "!windows" }]

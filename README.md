@@ -128,11 +128,13 @@ loading the toolchain. wxWidgets is always included.
 | `ENABLE_SQLITE` | sqlite3 in place of the bundled amalgamation |
 | `ENABLE_MYSQL` | libmysql |
 | `ENABLE_PGS` | libpq |
+| `ENABLE_TDS` | FreeTDS, including internal headers required by wxDatabase |
 
 Use a dynamic Windows triplet for MySQL and PostgreSQL because the backends
 load their client DLLs at runtime. FreeTDS and Oracle retain their existing
-build procedures. Install any required ODBC drivers and Oracle Instant Client
-separately.
+build procedures outside vcpkg. With vcpkg, enabling `ENABLE_TDS` selects
+the project overlay port for FreeTDS and its required `gperf` host tool.
+Install any required ODBC drivers and Oracle Instant Client separately.
 
 The Windows build copies the triplet's top-level runtime DLLs next to
 `wxdatabase.dll` in `build/vcpkg/bin/Release`, including transitive dependencies.

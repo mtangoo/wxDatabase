@@ -71,12 +71,12 @@ wxOdbcParameter::wxOdbcParameter(const void* pData, const long nDataLength)
 }
 
 
-long wxOdbcParameter::GetDataLength() const
+SQLLEN wxOdbcParameter::GetDataLength() const
 {
     return m_nParameterType == PARAM_NULL ? 0 : m_nBufferLength;
 }
 
-long* wxOdbcParameter::GetDataLengthPointer()
+SQLLEN* wxOdbcParameter::GetDataLengthPointer()
 {
     return m_nParameterType == PARAM_NULL ? &m_nBufferLength : nullptr;
 }

@@ -17,8 +17,8 @@ public:
     // dtor
     ~wxOdbcParameter() override = default;
 
-    long GetDataLength() const;
-    long* GetDataLengthPointer();
+    SQLLEN GetDataLength() const;
+    SQLLEN* GetDataLengthPointer();
 
     void* GetDataPtr();
     SQLSMALLINT GetValueType() const;
@@ -43,7 +43,7 @@ private:
     bool m_bValue{};
     wxMemoryBuffer m_BufferValue;
     wxCharBuffer m_CharBufferValue;
-    long m_nBufferLength;
+    SQLLEN m_nBufferLength;
 };
 
 

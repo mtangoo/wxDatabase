@@ -53,7 +53,7 @@ int main()
     CHECK(utf16.length() == 6);
     CHECK(converter.ConvertFromUnicodeStream(utf16.data(), utf16.length(), "UTF-16LE") == expected);
 #if wxUSE_DATABASE_SQLITE
-    wxSqliteDatabase db(":memory:");
+    wxSqliteDatabase db(wxString(":memory:"));
     auto* statement = db.PrepareStatement("SELECT ?, NULL, CAST(X'FF' AS TEXT)");
     CHECK(statement);
     const auto value = accent + expected + wxString::FromUTF8("\xf0\x9f\x8d\x8e");

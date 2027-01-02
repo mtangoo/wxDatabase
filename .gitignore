@@ -3,6 +3,7 @@
 
 # CMake and Ninja build output.
 /build/
+/build-*/
 /cmake-build-*/
 /CMakeFiles/
 /CMakeCache.txt
@@ -12,6 +13,7 @@
 /.ninja_deps
 /.ninja_log
 /Testing/
+*vcpkg*installed/
 
 # Local IDE state.
 /.idea/
