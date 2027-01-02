@@ -342,9 +342,9 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
         timeQuery = "SELECT CAST(:opening AS TIME) AS start_time";
 
     const wxTimeSpan opening(8, 30, 15, backendName == "ODBC" ? 0 : 125);
+    const auto closeStatement = [&](wxPreparedStatement* statement) { database.CloseStatement(statement); };
     const auto checkTime = [&]()
     {
-        const auto closeStatement = [&](wxPreparedStatement* statement) { database.CloseStatement(statement); };
         const std::unique_ptr<wxPreparedStatement, decltype(closeStatement)> statement(
             database.PrepareStatement(timeQuery), closeStatement);
         if (!statement) return false;
@@ -358,6 +358,19 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
 
     const bool matched = checkTime();
     PrintLine(backendName + (matched ? ": TIME round trip passed." : ": TIME round trip failed."));
+
+    if (backendName == "MySQL")
+    {
+        const std::unique_ptr<wxPreparedStatement, decltype(closeStatement)> call(
+            database.PrepareCall("film_in_stock"), closeStatement);
+        if (call)
+        {
+            call->SetParamInt("p_film_id", 1);
+            call->SetParamInt("p_store_id", 1);
+            if (call->Execute())
+                PrintLine(wxString::Format("Sakila copies of film 1 in store 1: %d", call->GetParamInt("p_film_count")));
+        }
+    }
 
     PrintLine(backendName + ": closing connection...");
     database.Close();
