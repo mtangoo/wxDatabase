@@ -110,13 +110,13 @@ $env:VCPKG_ROOT = 'C:\src\vcpkg'
 if (!(Test-Path samples/wxDatabaseApp.conf)) {
     Copy-Item samples/wxDatabaseApp.conf.prototype samples/wxDatabaseApp.conf
 }
-cmake -S . -B build/vcpkg -G "Visual Studio 17 2022" -A x64 -DWXDATABASE_USE_VCPKG=ON -DVCPKG_TARGET_TRIPLET=x64-windows -DENABLE_SQLITE=ON -DBUILD_SAMPLE=ON
+cmake -S . -B build/vcpkg -G "Visual Studio 17 2022" -A x64 -DUSE_VCPKG=ON -DVCPKG_TARGET_TRIPLET=x64-windows -DENABLE_SQLITE=ON -DBUILD_SAMPLE=ON
 cmake --build build/vcpkg --config Release
 cmake --install build/vcpkg --config Release --prefix build/stage
 ```
 
 You can also pass the vcpkg toolchain via `-DCMAKE_TOOLCHAIN_FILE=...`.
-With `WXDATABASE_USE_VCPKG` off (the default), the existing dependency
+With `USE_VCPKG` off (the default), the existing dependency
 search and bundled sources remain in use.
 
 CMake selects features from [the manifest](cmake/vcpkg/vcpkg.json) before

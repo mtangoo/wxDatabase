@@ -20,13 +20,13 @@ From the wxDatabase repository root, configure the ARM64 build:
 
 ```powershell
 cmake -S . -B build-vcpkg-arm64 -G "Visual Studio 18 2026" -A ARM64 `
-  -DWXDATABASE_USE_VCPKG=ON `
+  -DUSE_VCPKG=ON `
   -DVCPKG_MANIFEST_MODE=ON `
   -DVCPKG_TARGET_TRIPLET=arm64-windows `
   -DVCPKG_INSTALLED_DIR="C:\path\to\wxDatabase\_vcpkg_installed" `
   -DENABLE_SQLITE=ON `
   -DBUILD_SAMPLE=ON `
-  -DWXDATABASE_BUILD_TESTS=ON
+  -DBUILD_TESTS=ON
 ```
 
 This enables the ODBC and SQLite backends, the sample, and the tests. ODBC is enabled by default; SQLite must be explicitly enabled. `VCPKG_INSTALLED_DIR` is the package installation root, not its `arm64-windows` subdirectory. The repository ignores `_vcpkg_installed/`.
@@ -56,7 +56,7 @@ To enable the vcpkg-provided MySQL, PostgreSQL, and FreeTDS backends, configure 
 
 ```powershell
 cmake -S . -B build-vcpkg-arm64 -G "Visual Studio 18 2026" -A ARM64 `
-  -DWXDATABASE_USE_VCPKG=ON `
+  -DUSE_VCPKG=ON `
   -DVCPKG_MANIFEST_MODE=ON `
   -DVCPKG_TARGET_TRIPLET=arm64-windows `
   -DVCPKG_INSTALLED_DIR="C:\path\to\wxDatabase\_vcpkg_installed" `
@@ -65,7 +65,7 @@ cmake -S . -B build-vcpkg-arm64 -G "Visual Studio 18 2026" -A ARM64 `
   -DENABLE_MYSQL=ON `
   -DENABLE_PGS=ON `
   -DBUILD_SAMPLE=ON `
-  -DWXDATABASE_BUILD_TESTS=ON
+  -DBUILD_TESTS=ON
 ```
 
 The project supplies a FreeTDS overlay port with the internal headers required by its TDS backend. In vcpkg mode, vcpkg also installs FreeTDS's `gperf` host dependency; the vendored FreeTDS submodule is not needed. MySQL and PostgreSQL use the Windows triplet's client DLLs at runtime.
@@ -74,7 +74,7 @@ Use `-A x64` and `-DVCPKG_TARGET_TRIPLET=x64-windows` for x64 builds. Keep the g
 
 ## Notes
 
-- `WXDATABASE_USE_VCPKG=ON` requires manifest mode. The project stops configuration if `VCPKG_MANIFEST_MODE` is not enabled.
+- `USE_VCPKG=ON` requires manifest mode. The project stops configuration if `VCPKG_MANIFEST_MODE` is not enabled.
 - Set `VCPKG_MANIFEST_INSTALL=OFF` only when the selected triplet already contains every package required by the enabled features. Missing packages then cause configuration to fail instead of being installed.
 - Keeping `VCPKG_INSTALLED_DIR` outside the build directory lets separate build directories reuse installed packages. vcpkg may still rebuild packages if their manifest, triplet, features, or ABI changes.
 - Oracle Instant Client was unavailable for Windows ARM64 in the author's test environment, so that backend was not verified there.

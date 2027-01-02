@@ -34,7 +34,7 @@ find_path(FreeTDS_BUILD_INCLUDE_DIR
     PATH_SUFFIXES build/include include
 )
 
-if(WXDATABASE_USE_VCPKG)
+if(USE_VCPKG)
     include(SelectLibraryConfigurations)
     foreach(_component IN ITEMS DB TDS REPLACEMENTS UTILS)
         if(_component STREQUAL "DB")
