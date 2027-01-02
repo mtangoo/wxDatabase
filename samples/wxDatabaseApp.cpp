@@ -247,37 +247,45 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
         wxDateTime createdAt;
     };
     const std::vector<TestRow> testData = {
-        {1, "wxDatabase",   bignum::decimal("72500.00"), wxDateTime(12, wxDateTime::Jan, 2026, 8, 30, 0, 125)},
+        {1, "wxDatabase", bignum::decimal("72500.00"), wxDateTime(12, wxDateTime::Jan, 2026, 8, 30, 0, 125)},
         {2, "backend test", bignum::decimal("64820.50"), wxDateTime(18, wxDateTime::Feb, 2026, 9, 15, 10, 250)},
-        {3, "apple juice",  bignum::decimal("51990.75"), wxDateTime(23, wxDateTime::Mar, 2026, 11, 45, 20, 375)},
+        {3, "apple juice", bignum::decimal("51990.75"), wxDateTime(23, wxDateTime::Mar, 2026, 11, 45, 20, 375)},
         {4, "tomato sauce", bignum::decimal("83640.25"), wxDateTime(14, wxDateTime::Apr, 2026, 13, 20, 30, 500)},
-        {5, "hot pepper",   bignum::decimal("91234.56"), wxDateTime(27, wxDateTime::May, 2026, 16, 5, 45, 875)}
+        {5, "hot pepper", bignum::decimal("91234.56"), wxDateTime(27, wxDateTime::May, 2026, 16, 5, 45, 875)}
     };
 
+    const auto formatDecimal = [](const bignum::decimal& decimal)
+    {
+        wxString str = wxString::FromUTF8(decimal.to_string());
+        if (!str.Contains(".")) str += ".00";
+        else if (str.AfterFirst('.').size() == 1) str += "0";
+        return str;
+    };
+    const auto formatTimestamp = [](const wxDateTime& dateTime)
+    {
+        return dateTime.IsValid()
+                   ? wxString::Format("%s.%03d", dateTime.FormatISOCombined(' '),
+                                      static_cast<int>(dateTime.GetMillisecond()))
+                   : wxString("invalid timestamp");
+    };
     const auto PrintData = [&](const wxString& message)
     {
-        PrintLine(backendName + ": " + message + "...");
+        PrintLine(wxString::Format("%s: %s...", backendName, message));
         wxDatabaseResultSet* results = database.RunQueryWithResults(
             "SELECT ID, Name, Salary, CreatedAt FROM wxDatabaseAppTest ORDER BY ID");
         int rowCount = 0;
         while (results->Next())
         {
+            ++rowCount;
             const int id = results->GetResultInt("ID");
             const wxString name = results->GetResultString("Name");
-            wxString salary = wxString::FromUTF8(results->GetResultDecimal("Salary").to_string());
-            if (!salary.Contains(".")) salary += ".00";
-            else if (salary.AfterFirst('.').size() == 1) salary += "0";
-
-            const auto createdAt = results->GetResultDateTime("CreatedAt");
-            const wxString timestamp = createdAt.IsValid()
-                ? wxString::Format("%s.%03d", createdAt.FormatISOCombined(' '), static_cast<int>(createdAt.GetMillisecond()))
-                : wxString("invalid timestamp");
+            const wxString salary = formatDecimal(results->GetResultDecimal("Salary"));
+            const wxString timestamp = formatTimestamp(results->GetResultDateTime("CreatedAt"));
             PrintLine(wxString::Format("ID: %d, Name: %s, Salary: %s, CreatedAt: %s",
-                                    id, name, salary, timestamp));
-            ++rowCount;
+                                       id, name, salary, timestamp));
         }
         database.CloseResultSet(results);
-        if (rowCount == 0) PrintLine(backendName + ": No row found");
+        if (rowCount == 0) PrintLine(backendName + ": no row found");
     };
 
     PrintLine(backendName + ": removing previous test table...");
@@ -390,7 +398,7 @@ void wxDatabaseApp::TestSQLite()
     {
         const auto timestamp = rows->GetResultDateTime("created_at");
         PrintLine(wxString::Format("Event %lld at %s.%03d", rows->GetResultLongLong("event_id"),
-                                timestamp.FormatISOCombined(' '), static_cast<int>(timestamp.GetMillisecond())));
+                                   timestamp.FormatISOCombined(' '), static_cast<int>(timestamp.GetMillisecond())));
     }
     if (rows) stmt->CloseResultSet(rows);
     database->CloseStatement(stmt);

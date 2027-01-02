@@ -3,15 +3,28 @@
 
 #include <cstddef>
 
+// Resolve the signature after the bundled FreeTDS headers have been generated.
+namespace wxTdsDetail
+{
+inline void SetParamType(void (*setType)(TDSCONNECTION*, TDSCOLUMN*, TDS_SERVER_TYPE, std::size_t),
+                         TDSCONNECTION* connection, TDSCOLUMN* column,
+                         TDS_SERVER_TYPE type, std::size_t size)
+{
+    setType(connection, column, type, size);
+}
+
+inline void SetParamType(void (*setType)(TDSCONNECTION*, TDSCOLUMN*, TDS_SERVER_TYPE),
+                         TDSCONNECTION* connection, TDSCOLUMN* column,
+                         TDS_SERVER_TYPE type, std::size_t)
+{
+    setType(connection, column, type);
+}
+}
+
 inline void wxTdsSetParamType(TDSCONNECTION* connection, TDSCOLUMN* column,
                               TDS_SERVER_TYPE type, std::size_t size)
 {
-#if defined(WXDATABASE_FREETDS_HAS_SIZED_SET_PARAM_TYPE)
-    tds_set_param_type(connection, column, type, size);
-#else
-    (void)size;
-    tds_set_param_type(connection, column, type);
-#endif
+    wxTdsDetail::SetParamType(tds_set_param_type, connection, column, type, size);
 }
 
 #endif

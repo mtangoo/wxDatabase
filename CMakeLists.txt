@@ -279,20 +279,6 @@ if (ENABLE_TDS)
     endif ()
 endif (ENABLE_TDS)
 
-if (ENABLE_TDS AND FreeTDS_INCLUDE_DIRS)
-    include (CheckCXXSourceCompiles)
-    set (CMAKE_REQUIRED_INCLUDES ${FreeTDS_INCLUDE_DIRS})
-    check_cxx_source_compiles (
-            "#include <config.h>
-             #include <freetds/tds.h>
-             int main() {
-                 tds_set_param_type(nullptr, nullptr, static_cast<TDS_SERVER_TYPE>(0), 0);
-                 return 0;
-             }"
-            WXDATABASE_FREETDS_HAS_SIZED_SET_PARAM_TYPE)
-    unset (CMAKE_REQUIRED_INCLUDES)
-endif ()
-
 # Support for MySQL?
 if (ENABLE_MYSQL)
     if (USE_VCPKG)
@@ -377,9 +363,6 @@ if (STRICT_CASTS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
 endif ()
 
 target_compile_definitions (${LIB_OUTPUT_NAME} PRIVATE WXMAKINGDLL_DATABASE=1 WXMAKINGDLL_MLBASE=1)
-if (WXDATABASE_FREETDS_HAS_SIZED_SET_PARAM_TYPE)
-    target_compile_definitions (${LIB_OUTPUT_NAME} PRIVATE WXDATABASE_FREETDS_HAS_SIZED_SET_PARAM_TYPE=1)
-endif ()
 
 # On Windows, FindODBC returns an import library (.lib), not a loadable DLL.
 if (ENABLE_ODBC AND ODBC_FOUND AND ODBC_LIBRARIES AND NOT WIN32)
