@@ -15,3 +15,14 @@ I'm grateful to my [Company](http://hosannahighertech.co.tz) also for allowing m
 Mungu awabariki!
 Stefano,
 Dar es Salaam, Tanzania
+
+## Version 1.1
+
+**Fork contributions by [Michel Mbem](https://github.com/michelmbem).**
+
+- Renamed `wxDatabaseResultSet` to `wxResultSet` across all backends.
+- Added support for 64-bit integers, exact decimals, time values and millisecond timestamps.
+- Added portable SQL parameter parsing and dialect-specific SQL batch splitting.
+- Added `PrepareCall()` to call stored routines and retrieve output parameters and return values.
+- Standardized CMake options, enabled Windows builds with vcpkg and fixed FreeTDS compatibility on Ubuntu.
+- Expanded regression tests for database operations and query results.
