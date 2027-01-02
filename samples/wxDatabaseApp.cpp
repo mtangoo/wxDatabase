@@ -268,23 +268,27 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
                                       static_cast<int>(dateTime.GetMillisecond()))
                    : wxString("invalid timestamp");
     };
+
+    const auto closeStatement = [&database](wxPreparedStatement* statement) { database.CloseStatement(statement); };
+    const auto closeRows = [&database](wxDatabaseResultSet* rows) { database.CloseResultSet(rows); };
+    using Statement = std::unique_ptr<wxPreparedStatement, decltype(closeStatement)>;
+    using Rows = std::unique_ptr<wxDatabaseResultSet, decltype(closeRows)>;
+
     const auto PrintData = [&](const wxString& message)
     {
         PrintLine(wxString::Format("%s: %s...", backendName, message));
-        wxDatabaseResultSet* results = database.RunQueryWithResults(
-            "SELECT ID, Name, Salary, CreatedAt FROM wxDatabaseAppTest ORDER BY ID");
+        const Rows results(database.RunQueryWithResults(
+            "SELECT ID, Name, Salary, CreatedAt FROM wxDatabaseAppTest ORDER BY ID"), closeRows);
         int rowCount = 0;
         while (results->Next())
         {
             ++rowCount;
-            const int id = results->GetResultInt("ID");
-            const wxString name = results->GetResultString("Name");
-            const wxString salary = formatDecimal(results->GetResultDecimal("Salary"));
-            const wxString timestamp = formatTimestamp(results->GetResultDateTime("CreatedAt"));
-            PrintLine(wxString::Format("ID: %d, Name: %s, Salary: %s, CreatedAt: %s",
-                                       id, name, salary, timestamp));
+            PrintLine(wxString::Format("ID: %d, Name: %s, Salary: %s, Created at: %s",
+                                       results->GetResultInt("ID"),
+                                       results->GetResultString("Name"),
+                                       formatDecimal(results->GetResultDecimal("Salary")),
+                                       formatTimestamp(results->GetResultDateTime("CreatedAt"))));
         }
-        database.CloseResultSet(results);
         if (rowCount == 0) PrintLine(backendName + ": no row found");
     };
 
@@ -295,38 +299,41 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     database.RunQuery(table->second);
 
     PrintLine(backendName + ": inserting test rows...");
-    wxPreparedStatement* stmt = database.PrepareStatement(
-        "INSERT INTO wxDatabaseAppTest (ID, Name, Salary, CreatedAt) VALUES (?, ?, ?, ?)");
-    for (const auto& test : testData)
     {
-        stmt->SetParamInt(1, test.id);
-        stmt->SetParamString(2, test.name);
-        stmt->SetParamDecimal(3, test.salary);
-        stmt->SetParamDateTime(4, test.createdAt);
-        stmt->ExecuteUpdate();
+        const Statement stmt(database.PrepareStatement(
+            "INSERT INTO wxDatabaseAppTest (ID, Name, Salary, CreatedAt) VALUES (?, ?, ?, ?)"), closeStatement);
+        for (const auto& test : testData)
+        {
+            stmt->SetParamInt(1, test.id);
+            stmt->SetParamString(2, test.name);
+            stmt->SetParamDecimal(3, test.salary);
+            stmt->SetParamDateTime(4, test.createdAt);
+            stmt->ExecuteUpdate();
+        }
     }
-    database.CloseStatement(stmt);
     PrintData("reading inserted rows");
 
     PrintLine(backendName + ": updating test rows...");
-    stmt = database.PrepareStatement("UPDATE wxDatabaseAppTest SET Name = :name WHERE ID = :id");
-    for (const auto& test : testData)
     {
-        stmt->SetParamInt("id", test.id);
-        stmt->SetParamString("name", test.name.Upper());
-        stmt->ExecuteUpdate();
+        const Statement stmt(database.PrepareStatement("UPDATE wxDatabaseAppTest SET Name = :name WHERE ID = :id"), closeStatement);
+        for (const auto& test : testData)
+        {
+            stmt->SetParamInt("id", test.id);
+            stmt->SetParamString("name", test.name.Upper());
+            stmt->ExecuteUpdate();
+        }
     }
-    database.CloseStatement(stmt);
     PrintData("reading updated rows");
 
     PrintLine(backendName + ": deleting test rows...");
-    stmt = database.PrepareStatement("DELETE FROM wxDatabaseAppTest WHERE ID = ?1");
-    for (const auto& test : testData)
     {
-        stmt->SetParamInt(1, test.id);
-        stmt->ExecuteUpdate();
+        const Statement stmt(database.PrepareStatement("DELETE FROM wxDatabaseAppTest WHERE ID = ?1"), closeStatement);
+        for (const auto& test : testData)
+        {
+            stmt->SetParamInt(1, test.id);
+            stmt->ExecuteUpdate();
+        }
     }
-    database.CloseStatement(stmt);
     PrintData("reading test rows after deletion");
 
     PrintLine(backendName + ": removing test table...");
@@ -342,17 +349,14 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
         timeQuery = "SELECT CAST(:opening AS TIME) AS start_time";
 
     const wxTimeSpan opening(8, 30, 15, backendName == "ODBC" ? 0 : 125);
-    const auto closeStatement = [&](wxPreparedStatement* statement) { database.CloseStatement(statement); };
     const auto checkTime = [&]()
     {
-        const std::unique_ptr<wxPreparedStatement, decltype(closeStatement)> statement(
+        const Statement statement(
             database.PrepareStatement(timeQuery), closeStatement);
         if (!statement) return false;
 
         statement->SetParamTime("opening", opening);
-        wxPreparedStatement* const statementPtr = statement.get();
-        const auto closeRows = [statementPtr](wxDatabaseResultSet* rows) { statementPtr->CloseResultSet(rows); };
-        const std::unique_ptr<wxDatabaseResultSet, decltype(closeRows)> times(statement->ExecuteQuery(), closeRows);
+        const Rows times(statement->ExecuteQuery(), closeRows);
         return times && times->Next() && !times->IsFieldNull(1) && times->GetResultTime(1) == opening;
     };
 
@@ -361,7 +365,7 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
 
     if (backendName == "MySQL")
     {
-        const std::unique_ptr<wxPreparedStatement, decltype(closeStatement)> call(
+        const Statement call(
             database.PrepareCall("film_in_stock"), closeStatement);
         if (call)
         {
@@ -369,6 +373,24 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
             call->SetParamInt("p_store_id", 1);
             if (call->Execute())
                 PrintLine(wxString::Format("Sakila copies of film 1 in store 1: %d", call->GetParamInt("p_film_count")));
+        }
+    }
+    else if (backendName == "TDS" || backendName == "ODBC")
+    {
+        const Statement call(
+            database.PrepareCall("CustOrderHist"), closeStatement);
+        if (call)
+        {
+            call->SetParamString("CustomerID", "ALFKI");
+            const Rows history(call->ExecuteQuery(), closeRows);
+
+            PrintLine("ALFKI Order History:");
+            while (history->Next())
+            {
+                PrintLine(wxString::Format("Product: %s, Total: %d",
+                        history->GetResultString("ProductName"),
+                        history->GetResultInt("Total")));
+            }
         }
     }
 
