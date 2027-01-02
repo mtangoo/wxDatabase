@@ -1,7 +1,7 @@
 #ifndef _WX_DATABASE_POSTGRESQL_RESULT_SET_H_
 #define _WX_DATABASE_POSTGRESQL_RESULT_SET_H_
 
-class wxPostgresResultSet : public wxDatabaseResultSet
+class wxPostgresResultSet : public wxResultSet
 {
 public:
     // ctor

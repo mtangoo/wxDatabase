@@ -111,7 +111,7 @@ int wxMysqlPreparedStatementWrapper::RunQuery()
     return m_pInterface->GetMysqlStmtAffectedRows()(m_pStatement);
 }
 
-wxDatabaseResultSet* wxMysqlPreparedStatementWrapper::RunQueryWithResults()
+wxResultSet* wxMysqlPreparedStatementWrapper::RunQueryWithResults()
 {
     wxMysqlPreparedStatementResultSet* pResultSet = nullptr;
     MYSQL_BIND* pBoundParameters = m_Parameters.GetSize() == GetParameterCount()

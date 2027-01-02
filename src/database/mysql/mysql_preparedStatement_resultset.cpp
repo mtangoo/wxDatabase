@@ -19,7 +19,7 @@ namespace
 }
 
 wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDynamicInterface* pInterface)
-    : wxDatabaseResultSet()
+    : wxResultSet()
 {
     m_pInterface = pInterface;
     m_pStatement = nullptr;
@@ -30,7 +30,7 @@ wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDyna
 wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDynamicInterface* pInterface,
                                                                      MYSQL_STMT* pStatement,
                                                                      const bool bManageStatement /* = false*/)
-    : wxDatabaseResultSet()
+    : wxResultSet()
 {
     m_pInterface = pInterface;
     m_pStatement = pStatement;

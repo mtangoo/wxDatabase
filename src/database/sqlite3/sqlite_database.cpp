@@ -153,7 +153,7 @@ int wxSqliteDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
     return (sqlite3_changes(m_pDatabase));
 }
 
-wxDatabaseResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQuery)
+wxResultSet* wxSqliteDatabase::RunQueryWithResults(const wxString& strQuery)
 {
     ResetErrorCodes();
 
@@ -253,7 +253,7 @@ bool wxSqliteDatabase::TableExists(const wxString& table)
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try
@@ -309,7 +309,7 @@ bool wxSqliteDatabase::ViewExists(const wxString& view)
     bool bReturn = false;
     // Keep these variables outside of scope so that we can clean them up in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try
@@ -363,7 +363,7 @@ wxArrayString wxSqliteDatabase::GetTables()
 {
     wxArrayString returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -402,7 +402,7 @@ wxArrayString wxSqliteDatabase::GetViews()
 {
     wxArrayString returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -442,7 +442,7 @@ wxArrayString wxSqliteDatabase::GetColumns(const wxString& table)
     wxArrayString returnArray;
 
     // Keep these variables outside of scope so that we can clean them up in case of an error
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
     wxResultSetMetaData* pMetaData = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
@@ -502,7 +502,7 @@ wxArrayString wxSqliteDatabase::GetPKColumns(const wxString& table)
     wxArrayString returnArray;
 
     // Keep these variables outside of scope so that we can clean them up in case of an error
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
     wxResultSetMetaData* pMetaData = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS

@@ -327,7 +327,7 @@ int wxMysqlDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
     return m_pInterface->GetMysqlAffectedRows()(m_pDatabase);
 }
 
-wxDatabaseResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQuery)
+wxResultSet* wxMysqlDatabase::RunQueryWithResults(const wxString& strQuery)
 {
     ResetErrorCodes();
 
@@ -442,7 +442,7 @@ bool wxMysqlDatabase::TableExists(const wxString& table)
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try
@@ -504,7 +504,7 @@ bool wxMysqlDatabase::ViewExists(const wxString& view)
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try
@@ -566,7 +566,7 @@ wxArrayString wxMysqlDatabase::GetTables()
 
     if (m_pInterface->GetMysqlGetServerVersion()(m_pDatabase) >= 50010)
     {
-        wxDatabaseResultSet* pResult = nullptr;
+        wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
         try
         {
@@ -627,7 +627,7 @@ wxArrayString wxMysqlDatabase::GetViews()
 
     if (m_pInterface->GetMysqlGetServerVersion()(m_pDatabase) >= 50010)
     {
-        wxDatabaseResultSet* pResult = nullptr;
+        wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
         try
         {
@@ -668,7 +668,7 @@ wxArrayString wxMysqlDatabase::GetColumns(const wxString& table)
     wxArrayString returnArray;
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -710,7 +710,7 @@ wxArrayString wxMysqlDatabase::GetPKColumns(const wxString& table)
     wxArrayString returnArray;
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {

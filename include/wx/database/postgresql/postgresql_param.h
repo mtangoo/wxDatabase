@@ -1,7 +1,7 @@
 #ifndef _WX_DATABASE_POSTGRESQL_PARAMETER_H_
 #define _WX_DATABASE_POSTGRESQL_PARAMETER_H_
 
-class wxPostgresParameter : public wxDatabaseStringConverter, public wxDatabaseParameterTypes
+class wxPostgresParameter : public wxDatabaseStringConverter, public wxParameterTypes
 {
 public:
     // ctor

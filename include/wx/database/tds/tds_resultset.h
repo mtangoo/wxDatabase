@@ -3,7 +3,7 @@
 
 class wxResultSetMetaData;
 
-class wxTdsResultSet : public wxDatabaseResultSet
+class wxTdsResultSet : public wxResultSet
 {
 public:
     // ctor
@@ -23,11 +23,11 @@ public:
     bool GetResultBool(int nField) override;
     int GetResultInt(int nField) override;
     long GetResultLong(int nField) override;
-    using wxDatabaseResultSet::GetResultLongLong;
+    using wxResultSet::GetResultLongLong;
     long long GetResultLongLong(int nField) override;
     double GetResultDouble(int nField) override;
     wxDateTime GetResultDate(int nField) override;
-    using wxDatabaseResultSet::GetResultDateTime;
+    using wxResultSet::GetResultDateTime;
     wxDateTime GetResultDateTime(int field) override;
     wxString GetResultString(int nField) override;
     void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) override;

@@ -65,7 +65,7 @@ void wxDatabase::CloseStatements()
     m_Statements.clear();
 }
 
-bool wxDatabase::CloseResultSet(wxDatabaseResultSet* pResultSet)
+bool wxDatabase::CloseResultSet(wxResultSet* pResultSet)
 {
     if (pResultSet != nullptr)
     {
@@ -141,7 +141,7 @@ int wxDatabase::GetSingleResultInt(const wxString& strSQL, const wxVariant* fiel
     bool valueRetrievedFlag = false;
     int value = -1;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -225,7 +225,7 @@ wxString wxDatabase::GetSingleResultString(const wxString& strSQL, const wxVaria
     bool valueRetrievedFlag = false;
     wxString value = wxEmptyString;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -309,7 +309,7 @@ long wxDatabase::GetSingleResultLong(const wxString& strSQL, const wxVariant* fi
     bool valueRetrievedFlag = false;
     long value = -1;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -393,7 +393,7 @@ bool wxDatabase::GetSingleResultBool(const wxString& strSQL, const wxVariant* fi
     bool valueRetrievedFlag = false;
     bool value = false;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -477,7 +477,7 @@ wxDateTime wxDatabase::GetSingleResultDate(const wxString& strSQL, const wxVaria
     bool valueRetrievedFlag = false;
     wxDateTime value = wxInvalidDateTime;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -562,7 +562,7 @@ void* wxDatabase::GetSingleResultBlob(const wxString& strSQL, const wxVariant* f
     bool valueRetrievedFlag = false;
     void* value = nullptr;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -646,7 +646,7 @@ double wxDatabase::GetSingleResultDouble(const wxString& strSQL, const wxVariant
     bool valueRetrievedFlag = false;
     double value = -1;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -727,7 +727,7 @@ wxArrayInt wxDatabase::GetResultsArrayInt(const wxString& strSQL, const wxVarian
 {
     wxArrayInt returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -780,7 +780,7 @@ wxArrayString wxDatabase::GetResultsArrayString(const wxString& strSQL, const wx
 {
     wxArrayString returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -833,7 +833,7 @@ wxArrayLong wxDatabase::GetResultsArrayLong(const wxString& strSQL, const wxVari
 {
     wxArrayLong returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -886,7 +886,7 @@ wxArrayDouble wxDatabase::GetResultsArrayDouble(const wxString& strSQL, const wx
 {
     wxArrayDouble returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {

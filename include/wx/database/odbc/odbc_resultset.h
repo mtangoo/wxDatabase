@@ -10,7 +10,7 @@ WX_DECLARE_HASH_SET(int, wxIntegerHash, wxIntegerEqual, IntegerSet);
 
 WX_DECLARE_HASH_MAP(int, wxMemoryBuffer, wxIntegerHash, wxIntegerEqual, BlobMap);
 
-class wxOdbcResultSet : public wxDatabaseResultSet
+class wxOdbcResultSet : public wxResultSet
 {
 public:
     // ctor
@@ -32,7 +32,7 @@ public:
     long GetResultLong(int nField) override;
     double GetResultDouble(int nField) override;
     wxDateTime GetResultDate(int nField) override;
-    using wxDatabaseResultSet::GetResultDateTime;
+    using wxResultSet::GetResultDateTime;
     wxDateTime GetResultDateTime(int field) override { return GetResultDate(field); }
     wxString GetResultString(int nField) override;
     void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) override;

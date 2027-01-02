@@ -4,11 +4,11 @@
 #include <memory>
 #include <bignum/decimal.hpp>
 #include "wx/database/private/parameter_map.h"
-WX_DECLARE_HASH_SET(wxDatabaseResultSet*, wxPointerHash, wxPointerEqual, StatementResultSetHashSet);
+WX_DECLARE_HASH_SET(wxResultSet*, wxPointerHash, wxPointerEqual, StatementResultSetHashSet);
 
 // Shared by statements and driver parameters so both expose the same PARAM_* names.
 // These identifiers are internal to wxDatabase. Drivers map them to native SQL types.
-struct wxDatabaseParameterTypes
+struct wxParameterTypes
 {
     enum ParameterType : int
     {
@@ -47,7 +47,7 @@ struct wxCallInfo
 };
 
 class WXDLLIMPEXP_DATABASE wxPreparedStatement :
-        public wxDatabaseParameterTypes,
+        public wxParameterTypes,
         public wxDatabaseErrorReporter,
         public wxDatabaseStringConverter
 {
@@ -142,17 +142,17 @@ public:
     void* GetReturnValueBlob(wxMemoryBuffer& buffer);
 
     int RunQuery();
-    wxDatabaseResultSet* RunQueryWithResults();
+    wxResultSet* RunQueryWithResults();
 
     // function names more consistent with JDBC and wxSQLite3
     // these just provide wrappers for existing functions
     /// See RunQuery
     int ExecuteUpdate() { return RunQuery(); }
     /// See RunQueryWithResults
-    wxDatabaseResultSet* ExecuteQuery() { return RunQueryWithResults(); }
+    wxResultSet* ExecuteQuery() { return RunQueryWithResults(); }
 
     /// Close a result set returned by the database or a prepared statement previously
-    virtual bool CloseResultSet(wxDatabaseResultSet* pResultSet);
+    virtual bool CloseResultSet(wxResultSet* pResultSet);
 
 protected:
     virtual void DoSetParamNull(int position) = 0;
@@ -168,25 +168,25 @@ protected:
     virtual void DoSetParamBlob(int position, const void* pData, long nDataLength) = 0;
     virtual int DoGetParameterCount() = 0;
     virtual int DoRunQuery() = 0;
-    virtual wxDatabaseResultSet* DoRunQueryWithResults() = 0;
+    virtual wxResultSet* DoRunQueryWithResults() = 0;
 
     /// Close all result set objects that have been generated but not yet closed
     void CloseResultSets();
     /// Add result set object pointer to the list for "garbage collection"
-    void LogResultSetForCleanup(wxDatabaseResultSet* pResultSet) { m_ResultSets.insert(pResultSet); }
+    void LogResultSetForCleanup(wxResultSet* pResultSet) { m_ResultSets.insert(pResultSet); }
 
 private:
     friend class wxDatabase;
-    friend class wxDatabaseResultSet;
+    friend class wxResultSet;
     struct Output;
     struct CallOutputs;
     std::unique_ptr<CallOutputs> m_outputs;
     void InitializeOutputs();
-    void CaptureOutputs(wxDatabaseResultSet& rows);
+    void CaptureOutputs(wxResultSet& rows);
     int OutputIndex(const wxString& name);
     const Output& ReadOutput(int position, bool returnValue = false);
     wxCallInfo m_call;
-    wxDatabaseParameterMap m_parameters;
+    wxParameterMap m_parameters;
     bool m_strict = false;
     bool CheckBindings();
     void ParameterError(const wxString& message);

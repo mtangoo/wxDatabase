@@ -10,7 +10,7 @@ WX_DEFINE_OBJARRAY(ValuesArray);
 constexpr SQLSMALLINT ODBC_FIELD_NAME_LEN = 8192;
 
 // ctor
-wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface) : wxDatabaseResultSet()
+wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface) : wxResultSet()
 {
     m_pInterface = pInterface;
     m_pStatement = nullptr;
@@ -20,7 +20,7 @@ wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface) : wxDatabaseResult
 
 wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface, wxOdbcPreparedStatement* pStatement,
                                  const bool bManageStatement, const int nCol)
-    : wxDatabaseResultSet()
+    : wxResultSet()
 {
     m_pInterface = pInterface;
     m_pStatement = pStatement;

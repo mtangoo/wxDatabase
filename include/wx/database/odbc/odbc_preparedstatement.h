@@ -5,7 +5,7 @@ WX_DEFINE_ARRAY_PTR(SQLHSTMT, wxOdbcStatementVector);
 
 WX_DEFINE_ARRAY_PTR(wxOdbcParameter*, ArrayOfOdbcParameters);
 
-class wxDatabaseResultSet;
+class wxResultSet;
 
 class wxOdbcPreparedStatement : public wxPreparedStatement
 {
@@ -37,11 +37,11 @@ protected:
     int DoGetParameterCount() override;
 
     int DoRunQuery() override;
-    wxDatabaseResultSet* DoRunQueryWithResults() override;
+    wxResultSet* DoRunQueryWithResults() override;
 
 public:
     using wxPreparedStatement::RunQueryWithResults;
-    virtual wxDatabaseResultSet* RunQueryWithResults(bool bLogForCleanup);
+    virtual wxResultSet* RunQueryWithResults(bool bLogForCleanup);
 
     SQLHSTMT GetLastStatement() const { return m_Statements.empty() ? nullptr : m_Statements.back(); }
     void SetOneTimer(const bool bOneTimer = true) { m_bOneTimeStatement = bOneTimer; }

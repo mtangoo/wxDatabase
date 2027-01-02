@@ -4,7 +4,7 @@
 
 // ctor
 wxSqliteResultSet::wxSqliteResultSet()
-    : wxDatabaseResultSet()
+    : wxResultSet()
 {
     m_pStatement = nullptr;
     m_pSqliteStatement = nullptr;
@@ -12,7 +12,7 @@ wxSqliteResultSet::wxSqliteResultSet()
 }
 
 wxSqliteResultSet::wxSqliteResultSet(wxSqlitePreparedStatement* pStatement, bool bManageStatement /*= false*/)
-    : wxDatabaseResultSet()
+    : wxResultSet()
 {
     m_pStatement = pStatement;
     m_pSqliteStatement = m_pStatement->GetLastStatement();

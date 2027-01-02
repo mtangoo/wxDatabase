@@ -405,7 +405,7 @@ int wxTdsDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
     return status.has ? status.ret : m_pDatabase->rows_affected;
 }
 
-wxDatabaseResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery)
+wxResultSet* wxTdsDatabase::RunQueryWithResults(const wxString& strQuery)
 {
     ResetErrorCodes();
 
@@ -496,7 +496,7 @@ bool wxTdsDatabase::TableExists(const wxString& table)
     bool bReturn = false;
     // Keep these variables outside of scope so that we can clean them up in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try
@@ -557,7 +557,7 @@ bool wxTdsDatabase::ViewExists(const wxString& view)
     bool bReturn = false;
     // Keep these variables outside of scope so that we can clean them up in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try
@@ -612,7 +612,7 @@ wxArrayString wxTdsDatabase::GetTables()
 {
     wxArrayString returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -651,7 +651,7 @@ wxArrayString wxTdsDatabase::GetViews()
 {
     wxArrayString returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -690,7 +690,7 @@ wxArrayString wxTdsDatabase::GetColumns(const wxString& table)
 {
     wxArrayString returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -731,7 +731,7 @@ wxArrayString wxTdsDatabase::GetPKColumns(const wxString& table)
 
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {

@@ -27,7 +27,7 @@ static bool wxTdsIsBlobType(const TDS_SERVER_TYPE type)
 
 // ctor
 wxTdsResultSet::wxTdsResultSet(TDSSOCKET* pDatabase)
-    : wxDatabaseResultSet()
+    : wxResultSet()
 {
     m_pDatabase = pDatabase;
     m_pResultSetMetaData = nullptr;
@@ -300,7 +300,7 @@ long long wxTdsResultSet::DoGetResultTime(int field)
     const auto* column = m_pDatabase->current_results->columns[field - 1];
     // SQL Server sends TIME as character data on TDS versions before 7.3.
     if (is_char_type(column->column_type) && !wxTdsIsBlobType(column->column_type))
-        return wxDatabaseResultSet::DoGetResultTime(field);
+        return wxResultSet::DoGetResultTime(field);
     if (column->column_type != SYBMSTIME || column->column_cur_size != sizeof(TDS_DATETIMEALL))
         return -1;
     return ReadTdsValue<TDS_DATETIMEALL>(column).time / 10000;
@@ -339,7 +339,7 @@ wxDateTime wxTdsResultSet::GetResultDateTime(int field)
     // Older TDS protocols return SQL Server DATETIME2 as ISO text.
     const auto* column = m_pDatabase->current_results->columns[field - 1];
     if (is_char_type(column->column_type) && !wxTdsIsBlobType(column->column_type))
-        return wxDatabaseResultSet::GetResultDateTime(field);
+        return wxResultSet::GetResultDateTime(field);
     return GetResultDate(field);
 }
 

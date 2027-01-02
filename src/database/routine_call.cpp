@@ -115,7 +115,7 @@ namespace
     struct Call
     {
         wxCallInfo info;
-        wxDatabaseParameterMap bindings;
+        wxParameterMap bindings;
         std::vector<int> nullSlots;
 
         wxString Command(Dialect d, const wxString& target)
@@ -226,8 +226,8 @@ wxPreparedStatement* wxDatabase::PrepareCall(const wxString& procName)
 
     Call call;
     auto& info = call.info;
-    auto close = [this](wxDatabaseResultSet* r) { CloseResultSet(r); };
-    std::unique_ptr<wxDatabaseResultSet, decltype(close)> rows(RunQueryWithResults(sql), close);
+    auto close = [this](wxResultSet* r) { CloseResultSet(r); };
+    std::unique_ptr<wxResultSet, decltype(close)> rows(RunQueryWithResults(sql), close);
     if (!rows) return nullptr;
     wxString identity, target;
     while (rows->Next())

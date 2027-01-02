@@ -1,7 +1,7 @@
 #ifndef _WX_DATABASE_ODBC_PARAMETER_H_
 #define _WX_DATABASE_ODBC_PARAMETER_H_
 
-class wxOdbcParameter : public wxDatabaseStringConverter, public wxDatabaseParameterTypes
+class wxOdbcParameter : public wxDatabaseStringConverter, public wxParameterTypes
 {
 public:
     // ctor

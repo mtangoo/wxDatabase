@@ -3,7 +3,7 @@
 
 #include "wx/database/mysql/mysql_preparedstatement_parameter_collection.h"
 
-class wxDatabaseResultSet;
+class wxResultSet;
 
 class wxMysqlPreparedStatementWrapper : public wxDatabaseErrorReporter, public wxDatabaseStringConverter
 {
@@ -29,7 +29,7 @@ public:
     int GetParameterCount() const;
 
     int RunQuery();
-    wxDatabaseResultSet* RunQueryWithResults();
+    wxResultSet* RunQueryWithResults();
 
 private:
     wxMysqlDynamicInterface* m_pInterface;

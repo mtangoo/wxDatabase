@@ -3,7 +3,7 @@
 #if wxUSE_DATABASE_POSTGRESQL
 
 wxPostgresResultSet::wxPostgresResultSet(wxDynamicPostgresInterface* pInterface)
-    : wxDatabaseResultSet()
+    : wxResultSet()
 {
     m_pInterface = pInterface;
     m_pResult = nullptr;
@@ -14,7 +14,7 @@ wxPostgresResultSet::wxPostgresResultSet(wxDynamicPostgresInterface* pInterface)
 }
 
 wxPostgresResultSet::wxPostgresResultSet(wxDynamicPostgresInterface* pInterface, PGresult* pResult)
-    : wxDatabaseResultSet()
+    : wxResultSet()
 {
     m_pInterface = pInterface;
     m_pResult = pResult;

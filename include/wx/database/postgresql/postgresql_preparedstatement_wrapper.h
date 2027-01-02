@@ -3,7 +3,7 @@
 
 #include "wx/database/postgresql/postgresql_preparedstatement_parameter_collection.h"
 
-class wxDatabaseResultSet;
+class wxResultSet;
 
 class wxPostgresPreparedStatementWrapper : public wxDatabaseErrorReporter, public wxDatabaseStringConverter
 {
@@ -27,7 +27,7 @@ public:
     const wxString& GetTranslatedSQL() const { return m_strSQL; }
 
     int RunQuery();
-    wxDatabaseResultSet* RunQueryWithResults();
+    wxResultSet* RunQueryWithResults();
 
 private:
     wxDynamicPostgresInterface* m_pInterface;

@@ -722,7 +722,7 @@ wxPreparedStatement* wxDatabaseConfig::ExecuteStatement(wxPreparedStatement* pSt
         }
         else
         {
-            wxDatabaseResultSet* pResultSet = pStatement->RunQueryWithResults();
+            wxResultSet* pResultSet = pStatement->RunQueryWithResults();
             m_self->DatabaseErrorCheck(pStatement);
             if (pResultSet)
             {

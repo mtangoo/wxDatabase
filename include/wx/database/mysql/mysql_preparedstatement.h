@@ -3,7 +3,7 @@
 
 #include "wx/database/mysql/mysql_preparedstatement_wrapper.h"
 
-class wxDatabaseResultSet;
+class wxResultSet;
 
 WX_DEFINE_ARRAY_PTR(wxMysqlPreparedStatementWrapper*, MysqlStatementWrapperArray);
 
@@ -35,7 +35,7 @@ protected:
     int DoGetParameterCount() override;
 
     int DoRunQuery() override;
-    wxDatabaseResultSet* DoRunQueryWithResults() override;
+    wxResultSet* DoRunQueryWithResults() override;
 
 private:
     int FindStatementAndAdjustPositionIndex(int* pPosition);

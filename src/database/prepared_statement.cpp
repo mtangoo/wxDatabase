@@ -14,7 +14,7 @@ struct wxPreparedStatement::Output
     wxDateTime date;
     wxTimeSpan time;
 
-    void Read(wxDatabaseResultSet& rows, int column, int type)
+    void Read(wxResultSet& rows, int column, int type)
     {
         null = rows.IsFieldNull(column);
         if (null) return;
@@ -122,7 +122,7 @@ void wxPreparedStatement::InitializeOutputs()
     }
 }
 
-bool wxDatabaseResultSet::RowAvailable()
+bool wxResultSet::RowAvailable()
 {
     if (m_callStatement && m_firstRow)
     {
@@ -132,13 +132,13 @@ bool wxDatabaseResultSet::RowAvailable()
     return true;
 }
 
-void wxDatabaseResultSet::BeginResultSet()
+void wxResultSet::BeginResultSet()
 {
     m_firstRow = true;
     if (m_callStatement) m_callStatement->m_outputs->values.clear();
 }
 
-void wxPreparedStatement::CaptureOutputs(wxDatabaseResultSet& rows)
+void wxPreparedStatement::CaptureOutputs(wxResultSet& rows)
 {
     const auto& slots = m_outputs->slots;
     auto* meta = rows.GetMetaData();
@@ -193,8 +193,8 @@ bool wxPreparedStatement::Execute()
         ParameterError("Execute requires PrepareCall");
         return false;
     }
-    auto close = [this](wxDatabaseResultSet* r) { CloseResultSet(r); };
-    std::unique_ptr<wxDatabaseResultSet, decltype(close)> rows(RunQueryWithResults(), close);
+    auto close = [this](wxResultSet* r) { CloseResultSet(r); };
+    std::unique_ptr<wxResultSet, decltype(close)> rows(RunQueryWithResults(), close);
     if (!rows) return false;
     do
     {
@@ -356,7 +356,7 @@ void wxPreparedStatement::CloseResultSets()
     m_ResultSets.clear();
 }
 
-bool wxPreparedStatement::CloseResultSet(wxDatabaseResultSet* pResultSet)
+bool wxPreparedStatement::CloseResultSet(wxResultSet* pResultSet)
 {
     if (pResultSet != nullptr)
     {
@@ -459,7 +459,7 @@ int wxPreparedStatement::RunQuery()
     return CheckBindings() ? DoRunQuery() : wxDATABASE_QUERY_RESULT_ERROR;
 }
 
-wxDatabaseResultSet* wxPreparedStatement::RunQueryWithResults()
+wxResultSet* wxPreparedStatement::RunQueryWithResults()
 {
     if (!CheckBindings()) return nullptr;
     auto* rows = DoRunQueryWithResults();

@@ -64,7 +64,7 @@ namespace
 
     using StatementHandle = std::shared_ptr<dpiStmt>;
 
-    class Results final : public OracleObject<wxDatabaseResultSet>
+    class Results final : public OracleObject<wxResultSet>
     {
         StatementHandle parent;
         StatementHandle stmt;
@@ -434,7 +434,7 @@ namespace
             return results->Describe(count) ? results.release() : nullptr;
         }
 
-        wxDatabaseResultSet* DoRunQueryWithResults() override
+        wxResultSet* DoRunQueryWithResults() override
         {
             auto* results = Query();
             if (results) LogResultSetForCleanup(results);
@@ -598,7 +598,7 @@ int wxOracleDatabase::RunQuery(const wxString& sql, bool parse)
     return rows;
 }
 
-wxDatabaseResultSet* wxOracleDatabase::RunQueryWithResults(const wxString& sql)
+wxResultSet* wxOracleDatabase::RunQueryWithResults(const wxString& sql)
 {
     const std::unique_ptr<Statement> stmt(dynamic_cast<Statement*>(NewStatement(sql)));
     if (!stmt) return nullptr;

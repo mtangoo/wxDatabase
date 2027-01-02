@@ -280,7 +280,7 @@ int wxTdsPreparedStatement::DoRunQuery()
     return m_pDatabase->rows_affected;
 }
 
-wxDatabaseResultSet* wxTdsPreparedStatement::DoRunQueryWithResults()
+wxResultSet* wxTdsPreparedStatement::DoRunQueryWithResults()
 {
     ResetErrorCodes();
 

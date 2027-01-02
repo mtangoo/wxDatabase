@@ -11,16 +11,16 @@ WX_DECLARE_HASH_SET(wxResultSetMetaData*, wxPointerHash, wxPointerEqual, wxMetaD
 
 class wxPreparedStatement;
 
-class WXDLLIMPEXP_DATABASE wxDatabaseResultSet :
+class WXDLLIMPEXP_DATABASE wxResultSet :
         public wxDatabaseErrorReporter,
         public wxDatabaseStringConverter
 {
 public:
     /// Constructor
-    wxDatabaseResultSet() = default;
+    wxResultSet() = default;
 
     /// Destructor
-    ~wxDatabaseResultSet() override;
+    ~wxResultSet() override;
 
     /// Move to the next record in the result set
     virtual bool Next() = 0;

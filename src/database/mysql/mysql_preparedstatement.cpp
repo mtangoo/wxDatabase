@@ -167,7 +167,7 @@ int wxMysqlPreparedStatement::DoRunQuery()
     return nRows;
 }
 
-wxDatabaseResultSet* wxMysqlPreparedStatement::DoRunQueryWithResults()
+wxResultSet* wxMysqlPreparedStatement::DoRunQueryWithResults()
 {
     if (!m_Statements.IsEmpty())
     {
@@ -185,7 +185,7 @@ wxDatabaseResultSet* wxMysqlPreparedStatement::DoRunQueryWithResults()
         }
 
         wxMysqlPreparedStatementWrapper* pLastStatement = m_Statements[m_Statements.size() - 1];
-        wxDatabaseResultSet* pResults = pLastStatement->RunQueryWithResults();
+        wxResultSet* pResults = pLastStatement->RunQueryWithResults();
         if (pLastStatement->GetErrorCode() != wxDATABASE_OK)
         {
             SetErrorCode(pLastStatement->GetErrorCode());

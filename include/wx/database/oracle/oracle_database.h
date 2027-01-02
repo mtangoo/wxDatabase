@@ -17,7 +17,7 @@ public:
     void RollBack() override;
     using wxDatabase::RunQuery;
     int RunQuery(const wxString&, bool) override;
-    wxDatabaseResultSet* RunQueryWithResults(const wxString&) override;
+    wxResultSet* RunQueryWithResults(const wxString&) override;
 
 protected:
     wxDatabaseDialect ParameterDialect() const override { return wxDatabaseDialect::Oracle; }

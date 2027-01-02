@@ -1,7 +1,7 @@
 #ifndef _WX_DATABASE_TDS_PREPARED_STATEMENT_H_
 #define _WX_DATABASE_TDS_PREPARED_STATEMENT_H_
 
-class wxDatabaseResultSet;
+class wxResultSet;
 
 class wxTdsPreparedStatement : public wxPreparedStatement
 {
@@ -26,7 +26,7 @@ protected:
     int DoGetParameterCount() override;
 
     int DoRunQuery() override;
-    wxDatabaseResultSet* DoRunQueryWithResults() override;
+    wxResultSet* DoRunQueryWithResults() override;
 
 private:
     void FreeAllocatedResultSets();

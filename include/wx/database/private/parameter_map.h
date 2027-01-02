@@ -6,7 +6,7 @@
 
 enum class wxDatabaseDialect { Generic, Sqlite3, Tds, Mysql, Postgresql, Oracle };
 
-struct wxDatabaseParameterMap
+struct wxParameterMap
 {
     std::map<wxString, int> names;
     std::vector<std::vector<int>> positions;

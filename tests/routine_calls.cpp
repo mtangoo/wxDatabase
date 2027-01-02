@@ -26,7 +26,7 @@ public:
 
     wxDatabaseDialect CallDialect() const override { return dialect; }
 
-    wxDatabaseResultSet* RunQueryWithResults(const wxString& sql) override
+    wxResultSet* RunQueryWithResults(const wxString& sql) override
     {
         catalog = sql;
         return wxSqliteDatabase::RunQueryWithResults(rows);

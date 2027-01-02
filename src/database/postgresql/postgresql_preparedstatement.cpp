@@ -180,7 +180,7 @@ int wxPostgresPreparedStatement::DoRunQuery()
     return nRows;
 }
 
-wxDatabaseResultSet* wxPostgresPreparedStatement::DoRunQueryWithResults()
+wxResultSet* wxPostgresPreparedStatement::DoRunQueryWithResults()
 {
     for (unsigned int i = 0; i < (m_Statements.size() - 1); i++)
     {
@@ -194,7 +194,7 @@ wxDatabaseResultSet* wxPostgresPreparedStatement::DoRunQueryWithResults()
         }
     }
     wxPostgresPreparedStatementWrapper* pLastStatement = &(m_Statements[m_Statements.size() - 1]);
-    wxDatabaseResultSet* pResultSet = pLastStatement->RunQueryWithResults();
+    wxResultSet* pResultSet = pLastStatement->RunQueryWithResults();
     if (pLastStatement->GetErrorCode() != wxDATABASE_OK)
     {
         SetErrorCode(pLastStatement->GetErrorCode());

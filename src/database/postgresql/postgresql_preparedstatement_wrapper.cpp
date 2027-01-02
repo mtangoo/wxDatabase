@@ -97,7 +97,7 @@ int wxPostgresPreparedStatementWrapper::RunQuery()
     return static_cast<int>(nRows);
 }
 
-wxDatabaseResultSet* wxPostgresPreparedStatementWrapper::RunQueryWithResults()
+wxResultSet* wxPostgresPreparedStatementWrapper::RunQueryWithResults()
 {
     const int nParameters = m_Parameters.GetSize();
     const char** paramValues = m_Parameters.GetParamValues();

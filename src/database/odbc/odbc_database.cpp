@@ -282,7 +282,7 @@ int wxOdbcDatabase::RunQuery(const wxString& strQuery, bool bParseQuery)
     return wxDATABASE_QUERY_RESULT_ERROR;
 }
 
-wxDatabaseResultSet* wxOdbcDatabase::RunQueryWithResults(const wxString& strQuery)
+wxResultSet* wxOdbcDatabase::RunQueryWithResults(const wxString& strQuery)
 {
     ResetErrorCodes();
 
@@ -292,7 +292,7 @@ wxDatabaseResultSet* wxOdbcDatabase::RunQueryWithResults(const wxString& strQuer
         try
         {
             pStatement->SetOneTimer(true);
-            wxDatabaseResultSet* pResults = pStatement->RunQueryWithResults(
+            wxResultSet* pResults = pStatement->RunQueryWithResults(
                 false /*false for "Don't log this result set for cleanup*/);
             LogResultSetForCleanup(pResults);
             return pResults;

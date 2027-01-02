@@ -270,9 +270,9 @@ void wxDatabaseApp::RunDatabaseTest(wxDatabase& database, const wxString& backen
     };
 
     const auto closeStatement = [&database](wxPreparedStatement* statement) { database.CloseStatement(statement); };
-    const auto closeRows = [&database](wxDatabaseResultSet* rows) { database.CloseResultSet(rows); };
+    const auto closeRows = [&database](wxResultSet* rows) { database.CloseResultSet(rows); };
     using Statement = std::unique_ptr<wxPreparedStatement, decltype(closeStatement)>;
-    using Rows = std::unique_ptr<wxDatabaseResultSet, decltype(closeRows)>;
+    using Rows = std::unique_ptr<wxResultSet, decltype(closeRows)>;
 
     const auto PrintData = [&](const wxString& message)
     {

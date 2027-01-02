@@ -4,7 +4,7 @@
 class wxSqlitePreparedStatement;
 class wxResultSetMetaData;
 
-class wxSqliteResultSet : public wxDatabaseResultSet
+class wxSqliteResultSet : public wxResultSet
 {
 public:
     // ctor
@@ -24,7 +24,7 @@ public:
     bool GetResultBool(int nField) override;
     int GetResultInt(int nField) override;
     long GetResultLong(int nField) override;
-    using wxDatabaseResultSet::GetResultLongLong;
+    using wxResultSet::GetResultLongLong;
     long long GetResultLongLong(int nField) override;
     double GetResultDouble(int nField) override;
     wxDateTime GetResultDate(int nField) override;

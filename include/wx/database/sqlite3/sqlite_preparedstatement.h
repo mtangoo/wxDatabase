@@ -3,7 +3,7 @@
 
 WX_DEFINE_ARRAY_PTR(sqlite3_stmt*, wxSqliteStatementVector);
 
-class wxDatabaseResultSet;
+class wxResultSet;
 
 class wxSqlitePreparedStatement : public wxPreparedStatement
 {
@@ -32,7 +32,7 @@ protected:
     int DoGetParameterCount() override;
 
     int DoRunQuery() override;
-    wxDatabaseResultSet* DoRunQueryWithResults() override;
+    wxResultSet* DoRunQueryWithResults() override;
 
 public:
     sqlite3_stmt* GetLastStatement() const

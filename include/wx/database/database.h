@@ -4,9 +4,9 @@
 #include "wx/database/private/parameter_map.h"
 #include "wx/config.h"
 
-WX_DECLARE_HASH_SET(wxDatabaseResultSet*, wxPointerHash, wxPointerEqual, wxDatabaseResultSetHashSet);
+WX_DECLARE_HASH_SET(wxResultSet*, wxPointerHash, wxPointerEqual, wxResultSetHashSet);
 
-WX_DECLARE_HASH_SET(wxPreparedStatement*, wxPointerHash, wxPointerEqual, wxDatabaseStatementHashSet);
+WX_DECLARE_HASH_SET(wxPreparedStatement*, wxPointerHash, wxPointerEqual, wxStatementHashSet);
 
 class WXDLLIMPEXP_DATABASE wxDatabase :
         public wxDatabaseErrorReporter,
@@ -48,10 +48,10 @@ public:
     /// Run an insert, update, or delete query on the database
     virtual int RunQuery(const wxString& strQuery, bool bParseQueries) = 0;
     /// Run a select query on the database
-    virtual wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery) = 0;
+    virtual wxResultSet* RunQueryWithResults(const wxString& strQuery) = 0;
 
     /// Close a result set returned by the database or a prepared statement previously
-    virtual bool CloseResultSet(wxDatabaseResultSet* pResultSet);
+    virtual bool CloseResultSet(wxResultSet* pResultSet);
 
     // wxPreparedStatement support
     /// Resolve a unique routine by name. Bind IN and INOUT arguments in declaration order.
@@ -68,7 +68,7 @@ public:
     /// See RunQuery
     int ExecuteUpdate(const wxString& strQuery) { return RunQuery(strQuery); }
     /// See RunQueryWithResults
-    wxDatabaseResultSet* ExecuteQuery(const wxString& strQuery) { return RunQueryWithResults(strQuery); }
+    wxResultSet* ExecuteQuery(const wxString& strQuery) { return RunQueryWithResults(strQuery); }
 
     // Database schema API contributed by M. Szeftel (author of wxActiveRecordGenerator)
     /// Check for the existence of a table by name
@@ -203,7 +203,7 @@ protected:
     virtual wxPreparedStatement* DoPrepareCall(const wxString& sql) { return DoPrepareStatement(sql); }
     virtual wxDatabaseDialect ParameterDialect() const { return wxDatabaseDialect::Generic; }
     /// Add result set object pointer to the list for "garbage collection"
-    void LogResultSetForCleanup(wxDatabaseResultSet* pResultSet) { m_ResultSets.insert(pResultSet); }
+    void LogResultSetForCleanup(wxResultSet* pResultSet) { m_ResultSets.insert(pResultSet); }
     /// Add prepared statement object pointer to the list for "garbage collection"
     void LogStatementForCleanup(wxPreparedStatement* pStatement) { m_Statements.insert(pStatement); }
 
@@ -223,8 +223,8 @@ private:
     wxArrayDouble GetResultsArrayDouble(const wxString& strSQL, const wxVariant* field);
 #endif
 
-    wxDatabaseResultSetHashSet m_ResultSets;
-    wxDatabaseStatementHashSet m_Statements;
+    wxResultSetHashSet m_ResultSets;
+    wxStatementHashSet m_Statements;
     wxString m_typeName{wxEmptyString};
     bool m_isViaODBC{false};
     wxString m_libraryPath{wxEmptyString};

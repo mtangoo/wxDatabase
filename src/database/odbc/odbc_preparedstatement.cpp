@@ -257,12 +257,12 @@ int wxOdbcPreparedStatement::DoRunQuery()
     return nRows;
 }
 
-wxDatabaseResultSet* wxOdbcPreparedStatement::DoRunQueryWithResults()
+wxResultSet* wxOdbcPreparedStatement::DoRunQueryWithResults()
 {
     return RunQueryWithResults(true);
 }
 
-wxDatabaseResultSet* wxOdbcPreparedStatement::RunQueryWithResults(const bool bLogForCleanup)
+wxResultSet* wxOdbcPreparedStatement::RunQueryWithResults(const bool bLogForCleanup)
 {
     ResetErrorCodes();
     SQLSMALLINT ncol = 0;

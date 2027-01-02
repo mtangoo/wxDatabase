@@ -34,7 +34,7 @@ protected:
     int DoGetParameterCount() override;
 
     int DoRunQuery() override;
-    wxDatabaseResultSet* DoRunQueryWithResults() override;
+    wxResultSet* DoRunQueryWithResults() override;
 
 public:
     static wxString TranslateSQL(const wxString& strOriginalSQL);

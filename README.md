@@ -3,7 +3,7 @@
 wxDatabase is a shared C++ library for wxWidgets applications, based on
 Joseph Blough's [DatabaseLayer](HISTORY.md). Use `wxDatabase` to open a
 connection and run queries, `wxPreparedStatement` to bind parameters, and
-`wxDatabaseResultSet` to read rows. The API is common across backends,
+`wxResultSet` to read rows. The API is common across backends,
 but SQL syntax and transaction behavior depend on the database.
 
 ## Supported backends

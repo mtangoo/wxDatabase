@@ -273,7 +273,7 @@ int wxSqlitePreparedStatement::DoRunQuery()
     return sqlite3_changes(m_pDatabase);
 }
 
-wxDatabaseResultSet* wxSqlitePreparedStatement::DoRunQueryWithResults()
+wxResultSet* wxSqlitePreparedStatement::DoRunQueryWithResults()
 {
     ResetErrorCodes();
 

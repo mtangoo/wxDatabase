@@ -319,7 +319,7 @@ int wxPostgresDatabase::RunQuery(const wxString& strQuery, bool WXUNUSED(bParseQ
     return static_cast<int>(rows);
 }
 
-wxDatabaseResultSet* wxPostgresDatabase::RunQueryWithResults(const wxString& strQuery)
+wxResultSet* wxPostgresDatabase::RunQueryWithResults(const wxString& strQuery)
 {
     ResetErrorCodes();
 
@@ -358,7 +358,7 @@ bool wxPostgresDatabase::TableExists(const wxString& table)
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try
@@ -424,7 +424,7 @@ bool wxPostgresDatabase::ViewExists(const wxString& view)
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try
@@ -493,7 +493,7 @@ wxArrayString wxPostgresDatabase::GetTables(const wxString& schema)
 {
     wxArrayString returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -541,7 +541,7 @@ wxArrayString wxPostgresDatabase::GetViews(const wxString& schema)
 {
     wxArrayString returnArray;
 
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 #if wxUSE_DATABASE_EXCEPTIONS
     try
     {
@@ -593,7 +593,7 @@ wxArrayString wxPostgresDatabase::GetColumns(const wxString& table, const wxStri
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try
@@ -665,7 +665,7 @@ wxArrayString wxPostgresDatabase::GetPKColumns(const wxString& table, const wxSt
     // Keep these variables outside of scope so that we can clean them up
     //  in case of an error
     wxPreparedStatement* pStatement = nullptr;
-    wxDatabaseResultSet* pResult = nullptr;
+    wxResultSet* pResult = nullptr;
 
 #if wxUSE_DATABASE_EXCEPTIONS
     try

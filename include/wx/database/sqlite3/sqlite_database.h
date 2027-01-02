@@ -32,7 +32,7 @@ public:
 
     // query database
     int RunQuery(const wxString& strQuery, bool bParseQuery) override;
-    wxDatabaseResultSet* RunQueryWithResults(const wxString& strQuery) override;
+    wxResultSet* RunQueryWithResults(const wxString& strQuery) override;
 
     // wxPreparedStatement support
     using wxDatabase::PrepareStatement;

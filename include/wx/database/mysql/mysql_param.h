@@ -1,7 +1,7 @@
 #ifndef _WX_DATABASE_MYSQL_PARAMETER_H_
 #define _WX_DATABASE_MYSQL_PARAMETER_H_
 
-class wxMysqlParameter : public wxDatabaseStringConverter, public wxDatabaseParameterTypes
+class wxMysqlParameter : public wxDatabaseStringConverter, public wxParameterTypes
 {
 public:
     // ctor

@@ -9,7 +9,7 @@ namespace wxDatabaseParameters
         wxString sql;
         wxString error;
         bool explicitParameters = false;
-        wxDatabaseParameterMap parameters;
+        wxParameterMap parameters;
     };
 
     inline bool Digit(const wxUniChar c) { return c >= '0' && c <= '9'; }
