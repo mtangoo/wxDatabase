@@ -20,6 +20,7 @@ Dar es Salaam, Tanzania
 
 **Fork contributions by [Michel Mbem](https://github.com/michelmbem).**
 
+- Added an Oracle backend using bundled ODPI-C and Oracle Instant Client at runtime.
 - Renamed `wxDatabaseResultSet` to `wxResultSet` across all backends.
 - Added support for 64-bit integers, exact decimals, time values and millisecond timestamps.
 - Added portable SQL parameter parsing and dialect-specific SQL batch splitting.
