@@ -137,6 +137,9 @@ bool wxOdbcInterface::Init()
         return false;
     }
 
+    info = reinterpret_cast<InfoFunction>(m_OdbcDLL.GetSymbol("SQLGetInfo"));
+    more = reinterpret_cast<MoreFunction>(m_OdbcDLL.GetSymbol("SQLMoreResults"));
+
     symbol = wxT("SQLFetch");
     if (m_OdbcDLL.HasSymbol(symbol))
     {

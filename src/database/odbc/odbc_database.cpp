@@ -326,6 +326,29 @@ void* wxOdbcDatabase::allocStmth()
     return handle;
 }
 
+wxDatabaseDialect wxOdbcDatabase::CallDialect() const
+{
+    SQLCHAR name[128] = {};
+    SQLSMALLINT length = 0;
+    if (m_pInterface->info && SQL_SUCCEEDED(m_pInterface->info(m_sqlHDBC, SQL_DBMS_NAME, name, sizeof(name), &length)))
+    {
+        const auto dbms = wxString::FromAscii(reinterpret_cast<const char*>(name)).Lower();
+        if (dbms.Contains("sql server")) return wxDatabaseDialect::Tds;
+        if (dbms.Contains("postgresql")) return wxDatabaseDialect::Postgresql;
+        if (dbms.Contains("mysql") || dbms.Contains("mariadb")) return wxDatabaseDialect::Mysql;
+        if (dbms.Contains("sqlite")) return wxDatabaseDialect::Sqlite3;
+    }
+    return wxDatabaseDialect::Generic;
+}
+
+wxPreparedStatement* wxOdbcDatabase::DoPrepareCall(const wxString& sql)
+{
+    // A generated SQL Server batch must be prepared as one command.
+    auto* statement = PrepareStatement(sql, false);
+    if (statement) LogStatementForCleanup(statement);
+    return statement;
+}
+
 wxPreparedStatement* wxOdbcDatabase::DoPrepareStatement(const wxString& strQuery)
 {
     wxPreparedStatement* pStatement = PrepareStatement(strQuery, true);
@@ -472,7 +495,9 @@ wxArrayString wxOdbcDatabase::GetTables()
         }
 
         wxString strTable = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff),
-            real_size >= 0 && real_size < col_size ? static_cast<size_t>(real_size) : wxNO_LEN);
+                                                     real_size >= 0 && real_size < col_size
+                                                         ? static_cast<size_t>(real_size)
+                                                         : wxNO_LEN);
         returnArray.Add(strTable);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
     }
@@ -521,7 +546,9 @@ wxArrayString wxOdbcDatabase::GetViews()
         }
 
         wxString strView = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff),
-            real_size >= 0 && real_size < col_size ? static_cast<size_t>(real_size) : wxNO_LEN);
+                                                    real_size >= 0 && real_size < col_size
+                                                        ? static_cast<size_t>(real_size)
+                                                        : wxNO_LEN);
         returnArray.Add(strView);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
     }
@@ -570,7 +597,9 @@ wxArrayString wxOdbcDatabase::GetColumns(const wxString& table)
         }
 
         wxString strColumn = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff),
-            real_size >= 0 && real_size < col_size ? static_cast<size_t>(real_size) : wxNO_LEN);
+                                                      real_size >= 0 && real_size < col_size
+                                                          ? static_cast<size_t>(real_size)
+                                                          : wxNO_LEN);
         returnArray.Add(strColumn);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
     }
@@ -620,7 +649,9 @@ wxArrayString wxOdbcDatabase::GetPKColumns(const wxString& table)
         }
 
         wxString strColumn = ConvertFromUnicodeStream(reinterpret_cast<const char*>(buff),
-            real_size >= 0 && real_size < col_size ? static_cast<size_t>(real_size) : wxNO_LEN);
+                                                      real_size >= 0 && real_size < col_size
+                                                          ? static_cast<size_t>(real_size)
+                                                          : wxNO_LEN);
         returnArray.Add(strColumn);
         nRet = m_pInterface->GetSQLFetch()(pStatement);
     }

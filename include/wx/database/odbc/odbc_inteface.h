@@ -49,6 +49,10 @@ public:
     wxOdbcInterface() = default;
 
     bool Init();
+    using InfoFunction = SQLRETURN (SQL_API *)(SQLHDBC, SQLUSMALLINT, SQLPOINTER, SQLSMALLINT, SQLSMALLINT*);
+    using MoreFunction = SQLRETURN (SQL_API *)(SQLHSTMT);
+    InfoFunction info{};
+    MoreFunction more{};
 
     SQLAllocHandleType GetSQLAllocHandle() const { return m_pSQLAllocHandle; }
     SQLSetEnvAttrType GetSQLSetEnvAttr() const { return m_pSQLSetEnvAttr; }

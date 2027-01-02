@@ -42,6 +42,8 @@ public:
     using wxDatabase::PrepareStatement;
 
 protected:
+    wxDatabaseDialect CallDialect() const override;
+    wxPreparedStatement* DoPrepareCall(const wxString& sql) override;
     wxPreparedStatement* DoPrepareStatement(const wxString& strQuery) override;
 
 public:

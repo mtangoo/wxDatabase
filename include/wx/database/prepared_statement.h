@@ -26,6 +26,25 @@ struct wxDatabaseParameterTypes
     };
 };
 
+struct wxCallParameter
+{
+    enum class Mode { In, Out, InOut };
+
+    wxString name;
+    wxString sqlType;
+    Mode mode;
+    int inputIndex; // 1-based, zero for OUT
+};
+
+struct wxCallInfo
+{
+    wxString name;
+    wxString returnType;
+    bool isFunction = false;
+    bool returnsTable = false;
+    std::vector<wxCallParameter> parameters;
+};
+
 class WXDLLIMPEXP_DATABASE wxPreparedStatement :
         public wxDatabaseParameterTypes,
         public wxDatabaseErrorReporter,
@@ -70,6 +89,8 @@ public:
     void SetParamBlob(int position, const void* pData, long nDataLength);
     void SetParamBlob(const wxString& name, const void* pData, long nDataLength);
 
+    /// Valid until CloseStatement. Null for ordinary prepared statements.
+    const wxCallInfo* GetCallInfo() const { return m_call.name.empty() ? nullptr : &m_call; }
     int GetParameterCount();
     int GetPlaceholderCount();
     bool HasParameter(const wxString& name) const;
@@ -112,11 +133,13 @@ protected:
 
 private:
     friend class wxDatabase;
+    wxCallInfo m_call;
     wxDatabaseParameterMap m_parameters;
     bool m_strict = false;
     bool CheckBindings();
     void ParameterError(const wxString& message);
-    template<typename F> void Bind(int position, F apply);
+    template <typename F>
+    void Bind(int position, F apply);
 
     StatementResultSetHashSet m_ResultSets;
 };

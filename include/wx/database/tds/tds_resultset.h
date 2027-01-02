@@ -13,6 +13,7 @@ public:
     ~wxTdsResultSet() override;
 
     bool Next() override;
+    bool NextResultSet() override;
     void Close() override;
 
     int LookupField(const wxString& strField) override;
@@ -45,6 +46,7 @@ private:
     StringToIntMap m_FieldLookupMap;
 
     TDSSOCKET* m_pDatabase;
+    bool m_nextSetPending = false;
     TDSRESULTINFO* m_pResultInfo;
     wxResultSetMetaData* m_pResultSetMetaData;
 };

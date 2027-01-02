@@ -145,6 +145,73 @@ the local sample configuration next to the executable. Installation omits
 it to keep credentials private. To run the installed sample, create
 `wxDatabaseApp.conf` beside it from the prototype.
 
+## Stored procedures and functions
+
+`db.PrepareCall("schema.routine")` reads the connected database's catalog and
+returns a reusable `wxPreparedStatement*`. Preparation never executes the
+routine. Pass an ordinary unquoted name, optionally schema-qualified, without
+parentheses or SQL. Oracle also accepts `owner.package.routine`. The caller
+needs catalog visibility and execution rights. A missing routine or multiple
+matching signatures raise the usual database error. Use `PrepareStatement`
+with explicit SQL to select an overload or omit default arguments.
+
+For a scalar function such as `sales.double_amount(amount)`, read the
+`return_value` column using the existing typed getters.
+
+```cpp
+auto* call = db.PrepareCall("sales.double_amount");
+call->SetParamInt(1, 21);
+auto* rows = call->ExecuteQuery();
+if (rows->Next() && !rows->IsFieldNull(1))
+    wxPrintf("%d\n", rows->GetResultInt(1));
+call->CloseResultSet(rows);
+db.CloseStatement(call);
+```
+
+`call->GetCallInfo()` describes the resolved name, kind, return type and
+parameters. It returns null for a regular statement. Bind every IN and INOUT
+argument by its exact catalog name or 1-based input index. OUT arguments have
+`inputIndex == 0` and consume no caller binding. SQL Server exposes OUTPUT as
+INOUT, so use `SetParamNull` for output-only values. SQL Server parameter names
+omit the leading `@`. Oracle usually reports uppercase names.
+
+Use `ExecuteQuery()` once and consume all result sets in order. For example,
+a SQL Server procedure may emit rows before its status and output values.
+
+```cpp
+auto* call = db.PrepareCall("dbo.calculate");
+call->SetParamInt("quantity", 4);
+call->SetParamNull("total");
+auto* rows = call->ExecuteQuery();
+do
+{
+    while (rows->Next())
+    {
+        // Inspect rows->GetMetaData() for this set and use typed getters.
+        // The final set has return_value followed by each OUTPUT column.
+    }
+} while (rows->NextResultSet());
+call->CloseResultSet(rows);
+db.CloseStatement(call);
+```
+
+Close the result before reusing the statement. Read metadata again for each
+set. Use `ExecuteUpdate()` only when no returned data is needed. Its affected
+row count is separate from the routine's return value.
+
+| Driver | Result convention |
+| --- | --- |
+| PostgreSQL 11+ | Scalar or tabular function rows, or the output row of a procedure. A PostgreSQL refcursor is a cursor name to fetch in the same transaction. |
+| MySQL / MariaDB | Procedure result sets followed by the native OUT/INOUT row when present. Requires a client supporting prepared CALL and multiple results. |
+| SQL Server | Procedure row sets followed by a row containing the integer return status and OUTPUT columns. Supports scalar and table-valued functions. |
+| Oracle 12c+ | Implicit results and output REF CURSORs followed by a row for scalar returns and outputs. Supports common scalar types and LOBs. PL/SQL records and collections are unsupported. |
+| SQLite | Registered scalar functions with a single fixed arity. SQLite provides no argument names or declared types for these functions. |
+| ODBC | Uses the SQL Server, PostgreSQL, MySQL/MariaDB or SQLite catalog identified by SQLGetInfo. Multiple results and output support depend on the ODBC driver. |
+
+Variadic signatures, quoted identifiers and SQL Server table-valued
+parameters are outside this API. Rebuild consumers against the updated
+library because the public statement and result set classes changed.
+
 ## Prepared statement parameters
 
 Use one style per call to `PrepareStatement(sql)`. Each `?` takes a separate

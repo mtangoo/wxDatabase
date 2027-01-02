@@ -329,6 +329,10 @@ bool wxMysqlDynamicInterface::Init()
         return false;
     }
 
+    symbol = wxT("mysql_stmt_next_result");
+    if (m_MysqlDLL.HasSymbol(symbol))
+        m_pMysqlStmtNextResult = reinterpret_cast<MysqlStmtNextResultType>(m_MysqlDLL.GetSymbol(symbol));
+
     symbol = wxT("mysql_stmt_fetch");
     if (m_MysqlDLL.HasSymbol(symbol))
     {

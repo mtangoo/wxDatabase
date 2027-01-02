@@ -54,6 +54,8 @@ public:
     virtual bool CloseResultSet(wxDatabaseResultSet* pResultSet);
 
     // wxPreparedStatement support
+    /// Resolve a unique routine by name. Bind IN and INOUT arguments in declaration order.
+    wxPreparedStatement* PrepareCall(const wxString& procName);
     /// Prepare a SQL statement which can be reused with different parameters
     wxPreparedStatement* PrepareStatement(const wxString& strQuery);
     /// Bypass portable parameter mapping for driver-specific SQL.
@@ -197,6 +199,8 @@ private:
 
 protected:
     virtual wxPreparedStatement* DoPrepareStatement(const wxString& sql) = 0;
+    virtual wxDatabaseDialect CallDialect() const { return ParameterDialect(); }
+    virtual wxPreparedStatement* DoPrepareCall(const wxString& sql) { return DoPrepareStatement(sql); }
     virtual wxDatabaseDialect ParameterDialect() const { return wxDatabaseDialect::Generic; }
     /// Add result set object pointer to the list for "garbage collection"
     void LogResultSetForCleanup(wxDatabaseResultSet* pResultSet) { m_ResultSets.insert(pResultSet); }

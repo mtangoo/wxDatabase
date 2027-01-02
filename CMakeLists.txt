@@ -418,6 +418,12 @@ if (BUILD_TESTS)
     target_compile_features (wxDatabaseParameterTests PRIVATE cxx_std_14)
     target_link_libraries (wxDatabaseParameterTests ${LIB_OUTPUT_NAME} ${wxWidgets_LIBRARIES})
     add_test (NAME parameters COMMAND wxDatabaseParameterTests)
+    if (ENABLE_SQLITE)
+        add_executable (wxDatabaseCallTests tests/routine_calls.cpp)
+        target_compile_features (wxDatabaseCallTests PRIVATE cxx_std_14)
+        target_link_libraries (wxDatabaseCallTests ${LIB_OUTPUT_NAME} ${wxWidgets_LIBRARIES})
+        add_test (NAME routine_calls COMMAND wxDatabaseCallTests)
+    endif ()
 endif ()
 
 if (BUILD_SAMPLE) # build Samples

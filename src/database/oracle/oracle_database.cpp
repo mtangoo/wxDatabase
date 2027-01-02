@@ -66,6 +66,7 @@ namespace
 
     class Results final : public OracleObject<wxDatabaseResultSet>
     {
+        StatementHandle parent;
         StatementHandle stmt;
         Metadata metadata;
 
@@ -108,7 +109,8 @@ namespace
                 {
                     case DPI_ORACLE_TYPE_NUMBER:
                         type = t.scale == 0 && t.precision > 0 && t.precision < 10
-                                   ? Metadata::COLUMN_INTEGER : Metadata::COLUMN_DECIMAL;
+                                   ? Metadata::COLUMN_INTEGER
+                                   : Metadata::COLUMN_DECIMAL;
                         if (t.scale == 0 && t.precision >= 10 && t.precision <= 19)
                             type = Metadata::COLUMN_LONG_LONG;
                         // Preserve NUMBER precision until the caller requests conversion.
@@ -147,6 +149,25 @@ namespace
         {
             CloseMetaData();
             stmt.reset();
+            parent.reset();
+        }
+
+        bool StartImplicitResults()
+        {
+            parent = std::move(stmt);
+            return NextResultSet() || GetErrorCode() == wxDATABASE_OK;
+        }
+
+        bool NextResultSet() override
+        {
+            if (!parent) return false;
+            stmt.reset();
+            metadata.columns.clear();
+            dpiStmt* cursor = nullptr;
+            if (!Check(dpiStmt_getImplicitResult(parent.get(), &cursor)) || !cursor) return false;
+            stmt = StatementHandle(cursor, dpiStmt_release);
+            uint32_t count;
+            return Check(dpiStmt_getNumQueryColumns(cursor, &count)) && Describe(count);
         }
 
         bool Next() override
@@ -195,6 +216,7 @@ namespace
             GetResultString(i).ToCDouble(&value);
             return value;
         }
+
         long long DoGetResultTime(int field) override
         {
             dpiNativeTypeNum type;
@@ -216,6 +238,7 @@ namespace
         }
 
         wxDateTime GetResultDateTime(int i) override { return GetResultDate(i); }
+
         wxString GetResultString(const int i) override
         {
             dpiNativeTypeNum type;
@@ -231,12 +254,13 @@ namespace
                 case DPI_NATIVE_TYPE_BOOLEAN: return v.asBoolean ? "1" : "0";
                 case DPI_NATIVE_TYPE_TIMESTAMP: return GetResultDate(i).FormatISOCombined(' ');
                 case DPI_NATIVE_TYPE_LOB:
-                {
-                    wxMemoryBuffer buffer;
-                    if (ReadLob(v.asLOB, buffer) && buffer.GetDataLen())
-                        return ConvertFromUnicodeStream(static_cast<const char*>(buffer.GetData()), buffer.GetDataLen());
-                    return {};
-                }
+                    {
+                        wxMemoryBuffer buffer;
+                        if (ReadLob(v.asLOB, buffer) && buffer.GetDataLen())
+                            return ConvertFromUnicodeStream(static_cast<const char*>(buffer.GetData()),
+                                                            buffer.GetDataLen());
+                        return {};
+                    }
                 default: Fail(wxDATABASE_INCOMPATIBLE_FIELD_TYPE, "Unsupported Oracle type");
             }
             return {};
@@ -329,7 +353,8 @@ namespace
             dpiVar* var;
             dpiData* data;
             if (!Check(dpiConn_newVar(conn, DPI_ORACLE_TYPE_NUMBER, DPI_NATIVE_TYPE_BYTES,
-                                      1, 0, 1, 0, nullptr, &var, &data))) return;
+                                      1, 0, 1, 0, nullptr, &var, &data)))
+                return;
             std::unique_ptr<dpiVar, decltype(&dpiVar_release)> binding(var, &dpiVar_release);
             if (Check(dpiVar_setFromBytes(var, 0, text.data(), static_cast<uint32_t>(text.size()))))
                 Check(dpiStmt_bindByPos(stmt.get(), i, var));
@@ -354,6 +379,7 @@ namespace
         }
 
         void DoSetParamDateTime(int i, const wxDateTime& value) override { DoSetParamDate(i, value); }
+
         void DoSetParamString(const int i, const wxString& value) override
         {
             wxCharBuffer bytes = ConvertToUnicodeStream(value);
@@ -402,6 +428,8 @@ namespace
             uint32_t count;
             if (!Execute(count)) return nullptr;
             auto results(std::make_unique<Results>(context, stmt));
+            if (GetCallInfo() && !count)
+                return results->StartImplicitResults() ? results.release() : nullptr;
             return results->Describe(count) ? results.release() : nullptr;
         }
 

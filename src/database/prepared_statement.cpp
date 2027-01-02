@@ -44,8 +44,8 @@ bool wxPreparedStatement::CloseResultSet(wxDatabaseResultSet* pResultSet)
 
 int wxPreparedStatement::GetParameterCount()
 {
-    return m_parameters.positions.empty() ? DoGetParameterCount() :
-        static_cast<int>(m_parameters.positions.size());
+    if (GetCallInfo()) return static_cast<int>(m_parameters.positions.size());
+    return m_parameters.positions.empty() ? DoGetParameterCount() : static_cast<int>(m_parameters.positions.size());
 }
 
 int wxPreparedStatement::GetPlaceholderCount()
@@ -71,7 +71,7 @@ void wxPreparedStatement::ParameterError(const wxString& message)
     ThrowDatabaseException();
 }
 
-template<typename F>
+template <typename F>
 void wxPreparedStatement::Bind(int position, F apply)
 {
     ResetErrorCodes();
@@ -187,7 +187,8 @@ void wxPreparedStatement::SetParamDouble(const wxString& name, const double dblV
 void wxPreparedStatement::SetParamDecimal(int position, const bignum::decimal& value)
 {
     const auto text = wxDatabaseDecimal::Format(value);
-    Bind(position, [&](int slot) {
+    Bind(position, [&](int slot)
+    {
         if (text.empty())
         {
             SetErrorCode(wxDATABASE_INCOMPATIBLE_FIELD_TYPE);
@@ -211,7 +212,8 @@ void wxPreparedStatement::DoSetParamDecimal(int position, const std::string& tex
 
 void wxPreparedStatement::SetParamTime(const int position, const wxTimeSpan& value)
 {
-    Bind(position, [&](int slot) {
+    Bind(position, [&](int slot)
+    {
         const auto ms = value.GetMilliseconds().GetValue();
         if (ms < 0 || ms >= 86400000)
         {
@@ -233,7 +235,7 @@ void wxPreparedStatement::DoSetParamTime(const int position, const wxTimeSpan& v
 {
     const int ms = static_cast<int>(value.GetMilliseconds().GetValue());
     DoSetParamString(position, wxString::Format("%02d:%02d:%02d.%03d",
-                     ms / 3600000, ms / 60000 % 60, ms / 1000 % 60, ms % 1000));
+                                                ms / 3600000, ms / 60000 % 60, ms / 1000 % 60, ms % 1000));
 }
 
 void wxPreparedStatement::SetParamDate(int position, const wxDateTime& dateValue)

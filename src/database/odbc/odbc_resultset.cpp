@@ -28,6 +28,13 @@ wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface, wxOdbcPreparedStat
     m_pOdbcStatement = m_pStatement->GetLastStatement();
     m_bManageStatement = bManageStatement;
 
+    Describe(nCol);
+}
+
+void wxOdbcResultSet::Describe(int nCol)
+{
+    m_columnCount = nCol;
+    m_FieldLookupMap.clear();
     // Populate field lookup map
     SQLCHAR field_name[ODBC_FIELD_NAME_LEN];
     SQLSMALLINT colnamelen;
@@ -80,8 +87,30 @@ void wxOdbcResultSet::Close()
 }
 
 
+bool wxOdbcResultSet::NextResultSet()
+{
+    if (!m_pInterface->more || !m_pOdbcStatement) return false;
+    CloseMetaData();
+    SQLSMALLINT columns = 0;
+    do
+    {
+        auto rc = m_pInterface->more(m_pOdbcStatement);
+        if (rc == SQL_NO_DATA) return false;
+        if (SQL_SUCCEEDED(rc)) rc = m_pInterface->GetSQLNumResultCols()(m_pOdbcStatement, &columns);
+        if (!SQL_SUCCEEDED(rc))
+        {
+            InterpretErrorCodes(rc, m_pOdbcStatement);
+            ThrowDatabaseException();
+            return false;
+        }
+    } while (!columns);
+    Describe(columns);
+    return true;
+}
+
 bool wxOdbcResultSet::Next()
 {
+    if (!m_columnCount) return false;
     m_RetrievedValues.clear();
     m_NullValues.clear();
 
@@ -102,7 +131,7 @@ bool wxOdbcResultSet::Next()
     }
 
     m_fieldValues.Clear();
-    for (size_t i = 0; i < m_FieldLookupMap.size(); i++)
+    for (int i = 0; i < m_columnCount; i++)
         m_fieldValues.push_back(wxVariant());
 
     return true;

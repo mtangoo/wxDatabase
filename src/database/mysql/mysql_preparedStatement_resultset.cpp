@@ -36,9 +36,15 @@ wxMysqlPreparedStatementResultSet::wxMysqlPreparedStatementResultSet(wxMysqlDyna
     m_pStatement = pStatement;
     m_pResultBindings = nullptr;
     m_bManageStatement = bManageStatement;
+    BindColumns();
+}
+
+void wxMysqlPreparedStatementResultSet::BindColumns()
+{
     MYSQL_RES* pResultMetadata = m_pInterface->GetMysqlStmtResultMetadata()(m_pStatement);
     if (!pResultMetadata)
     {
+        if (!m_pInterface->GetMysqlStmtErrno()(m_pStatement)) return;
         SetErrorCode(wxMysqlDatabase::TranslateErrorCode(m_pInterface->GetMysqlStmtErrno()(m_pStatement)));
         SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
         ThrowDatabaseException();
@@ -81,26 +87,21 @@ wxMysqlPreparedStatementResultSet::~wxMysqlPreparedStatementResultSet()
 
 bool wxMysqlPreparedStatementResultSet::Next()
 {
+    if (!m_pResultBindings) return false;
     ClearPreviousData();
-    return (m_pInterface->GetMysqlStmtFetch()(m_pStatement) != MYSQL_NO_DATA);
+    const int status = m_pInterface->GetMysqlStmtFetch()(m_pStatement);
+    if (status == MYSQL_NO_DATA) return false;
+    if (status == 0 || status == MYSQL_DATA_TRUNCATED) return true;
+    SetErrorCode(wxDATABASE_ERROR);
+    SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
+    ThrowDatabaseException();
+    return false;
 }
 
-void wxMysqlPreparedStatementResultSet::Close()
+void wxMysqlPreparedStatementResultSet::ReleaseColumns()
 {
-    ResetErrorCodes();
-
     CloseMetaData();
-
-    MYSQL_RES* pResultMetadata = m_pInterface->GetMysqlStmtResultMetadata()(m_pStatement);
-    if (!pResultMetadata)
-    {
-        SetErrorCode(wxMysqlDatabase::TranslateErrorCode(m_pInterface->GetMysqlStmtErrno()(m_pStatement)));
-        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
-        ThrowDatabaseException();
-    }
-
-    m_pInterface->GetMysqlFreeResult()(pResultMetadata);
-
+    m_FieldLookupMap.clear();
     auto start = m_BindingWrappers.begin();
     const auto stop = m_BindingWrappers.end();
     while (start != stop)
@@ -112,13 +113,36 @@ void wxMysqlPreparedStatementResultSet::Close()
 
     wxDELETEA(m_pResultBindings);
 
-    if (m_pStatement != nullptr)
+    m_pInterface->GetMysqlStmtFreeResult()(m_pStatement);
+}
+
+bool wxMysqlPreparedStatementResultSet::NextResultSet()
+{
+    const auto next = m_pInterface->GetMysqlStmtNextResult();
+    if (!m_pStatement || !next || !m_pResultBindings) return false;
+    ReleaseColumns();
+    const int status = next(m_pStatement);
+    if (status < 0) return false;
+    if (status > 0)
     {
-        m_pInterface->GetMysqlStmtFreeResult()(m_pStatement);
-        if (m_bManageStatement)
-            m_pInterface->GetMysqlStmtClose()(m_pStatement);
-        m_pStatement = nullptr;
+        SetErrorCode(wxDATABASE_ERROR);
+        SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
+        ThrowDatabaseException();
+        return false;
     }
+    BindColumns();
+    return m_pResultBindings != nullptr;
+}
+
+void wxMysqlPreparedStatementResultSet::Close()
+{
+    if (!m_pStatement) return;
+    ReleaseColumns();
+    const auto next = m_pInterface->GetMysqlStmtNextResult();
+    while (next && next(m_pStatement) == 0)
+        m_pInterface->GetMysqlStmtFreeResult()(m_pStatement);
+    if (m_bManageStatement) m_pInterface->GetMysqlStmtClose()(m_pStatement);
+    m_pStatement = nullptr;
 }
 
 // get field
@@ -299,6 +323,7 @@ MYSQL_BIND* wxMysqlPreparedStatementResultSet::GetResultBinding(const int nField
 
 wxResultSetMetaData* wxMysqlPreparedStatementResultSet::GetMetaData()
 {
+    if (!m_pResultBindings) return nullptr;
     auto* pMetaData = new wxMysqlResultSetMetaData(m_pInterface, m_pInterface->GetMysqlStmtResultMetadata()
                                                    (m_pStatement));
     LogMetaDataForCleanup(pMetaData);

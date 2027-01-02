@@ -15,6 +15,7 @@ public:
     ~wxMysqlPreparedStatementResultSet() override;
 
     bool Next() override;
+    bool NextResultSet() override;
     void Close() override;
 
     int LookupField(const wxString& strField) override;
@@ -38,6 +39,8 @@ public:
 
 private:
     long long DoGetResultTime(int field) override;
+    void BindColumns();
+    void ReleaseColumns();
     void ClearPreviousData();
     MYSQL_BIND* GetResultBinding(int nField);
 

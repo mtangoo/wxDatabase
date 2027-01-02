@@ -40,6 +40,7 @@ typedef MYSQL_RES* (STDCALL *MysqlStmtResultMetadataType)(MYSQL_STMT*);
 typedef unsigned int (STDCALL *MysqlNumFieldsType)(MYSQL_RES*);
 typedef unsigned long (STDCALL *MysqlStmtParamCountType)(MYSQL_STMT*);
 typedef my_bool (STDCALL *MysqlStmtBindParamType)(MYSQL_STMT*, MYSQL_BIND*);
+typedef int (STDCALL *MysqlStmtNextResultType)(MYSQL_STMT*);
 typedef int (STDCALL *MysqlStmtFetchType)(MYSQL_STMT*);
 typedef my_bool (STDCALL *MysqlStmtBindResultType)(MYSQL_STMT*, MYSQL_BIND*);
 typedef int (STDCALL *MysqlSelectDatabaseType)(MYSQL* mysql, const char* db);
@@ -85,6 +86,7 @@ public:
     MysqlNumFieldsType GetMysqlNumFields() const { return m_pMysqlNumFields; }
     MysqlStmtParamCountType GetMysqlStmtParamCount() const { return m_pMysqlStmtParamCount; }
     MysqlStmtBindParamType GetMysqlStmtBindParam() const { return m_pMysqlStmtBindParam; }
+    MysqlStmtNextResultType GetMysqlStmtNextResult() const { return m_pMysqlStmtNextResult; }
     MysqlStmtFetchType GetMysqlStmtFetch() const { return m_pMysqlStmtFetch; }
     MysqlStmtBindResultType GetMysqlStmtBindResult() const { return m_pMysqlStmtBindResult; }
     MysqlSelectDatabaseType GetMysqlSelectDatabase() const { return m_pMysqlSelectDatabase; }
@@ -122,6 +124,7 @@ private:
     MysqlNumFieldsType m_pMysqlNumFields{};
     MysqlStmtParamCountType m_pMysqlStmtParamCount{};
     MysqlStmtBindParamType m_pMysqlStmtBindParam{};
+    MysqlStmtNextResultType m_pMysqlStmtNextResult{};
     MysqlStmtFetchType m_pMysqlStmtFetch{};
     MysqlStmtBindResultType m_pMysqlStmtBindResult{};
     MysqlSelectDatabaseType m_pMysqlSelectDatabase{};

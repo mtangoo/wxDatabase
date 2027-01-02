@@ -113,8 +113,22 @@ void wxTdsResultSet::FreeResultSets()
 }
 
 
+bool wxTdsResultSet::NextResultSet()
+{
+    while (!m_nextSetPending && Next())
+    {
+    }
+    if (!m_nextSetPending) return false;
+    m_nextSetPending = false;
+    m_FieldLookupMap.clear();
+    if (!PopulateFieldMap()) return false;
+    CreateResultSetMetaData();
+    return true;
+}
+
 bool wxTdsResultSet::Next()
 {
+    if (m_nextSetPending) return false;
     constexpr unsigned int stopAtRowMask = TDS_STOPAT_ROWFMT | TDS_RETURN_DONE | TDS_RETURN_ROW | TDS_RETURN_COMPUTE;
     int nResultType = 0;
 
@@ -137,6 +151,11 @@ bool wxTdsResultSet::Next()
 
         if (nResultType == TDS_ROWFMT_RESULT)
         {
+            if (m_pResultInfo)
+            {
+                m_nextSetPending = true;
+                return false;
+            }
             if (!PopulateFieldMap())
             {
                 SetErrorCode(wxDATABASE_ERROR);
@@ -299,7 +318,7 @@ wxDateTime wxTdsResultSet::GetResultDate(const int nField)
         nReturn = tds_datecrack(type, &value, &dateRec);
     }
     else if ((type == SYBMSDATETIME2 || type == SYBMSDATE || type == SYBMSDATETIMEOFFSET) &&
-             curcol->column_cur_size == sizeof(TDS_DATETIMEALL))
+        curcol->column_cur_size == sizeof(TDS_DATETIMEALL))
     {
         const auto value = ReadTdsValue<TDS_DATETIMEALL>(curcol);
         nReturn = tds_datecrack(type, &value, &dateRec);

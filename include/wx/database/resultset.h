@@ -22,6 +22,8 @@ public:
 
     /// Move to the next record in the result set
     virtual bool Next() = 0;
+    /// After consuming a set, advance to the next one without re-executing the call.
+    virtual bool NextResultSet() { return false; }
     /// Close the result set (call wxDatabase::CloseResultSet() instead on the result set)
     virtual void Close() = 0;
 
@@ -88,7 +90,7 @@ protected:
     /// Return milliseconds since midnight, or -1 for an incompatible value.
     virtual long long DoGetResultTime(int field);
 
-    template<typename T>
+    template <typename T>
     T CheckedInteger(long long value)
     {
         if (value < (std::numeric_limits<T>::min)() || value > (std::numeric_limits<T>::max)())

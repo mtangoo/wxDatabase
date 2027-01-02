@@ -22,6 +22,7 @@ public:
     ~wxOdbcResultSet() override;
 
     bool Next() override;
+    bool NextResultSet() override;
     void Close() override;
 
     // get field
@@ -51,6 +52,8 @@ private:
     wxOdbcPreparedStatement* m_pStatement;
     SQLHSTMT m_pOdbcStatement;
 
+    void Describe(int nCol);
+    int m_columnCount = 0;
     StringToIntMap m_FieldLookupMap;
     ValuesArray m_fieldValues;
     // List of values that have been retrieved
