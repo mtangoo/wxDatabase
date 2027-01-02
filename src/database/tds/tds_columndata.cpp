@@ -19,12 +19,20 @@ int wxTdsColumnData::GetColumnType(const TDSCOLUMN* pColumn)
         case SYBINTN:
             return pColumn->column_size == 8 ? wxResultSetMetaData::COLUMN_LONG_LONG
                                              : wxResultSetMetaData::COLUMN_INTEGER;
+        case SYBBIT:
+        case SYBBITN:
+            return wxResultSetMetaData::COLUMN_BOOL;
+        case SYBINT1:
+        case SYBINT2:
+        case SYBINT4:
         case SYBSINT1:
             returnType = wxResultSetMetaData::COLUMN_INTEGER;
             break;
         case SYBNUMERIC:
         case SYBDECIMAL:
             return wxResultSetMetaData::COLUMN_DECIMAL;
+        case SYBREAL:
+        case SYBFLT8:
         case SYBFLTN:
         case SYBMONEY:
         case SYBMONEYN:
@@ -35,6 +43,8 @@ int wxTdsColumnData::GetColumnType(const TDSCOLUMN* pColumn)
         case XSYBNVARCHAR:
             returnType = wxResultSetMetaData::COLUMN_STRING;
             break;
+        case XSYBVARBINARY:
+        case XSYBBINARY:
         case SYBVARBINARY:
         case SYBBINARY:
         case SYBIMAGE:

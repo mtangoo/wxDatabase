@@ -72,7 +72,7 @@ bool wxSqliteResultSet::Next()
         return false;
     }
 
-    return (nReturn == SQLITE_ROW);
+    return nReturn == SQLITE_ROW && RowAvailable();
 }
 
 

@@ -91,7 +91,7 @@ bool wxMysqlPreparedStatementResultSet::Next()
     ClearPreviousData();
     const int status = m_pInterface->GetMysqlStmtFetch()(m_pStatement);
     if (status == MYSQL_NO_DATA) return false;
-    if (status == 0 || status == MYSQL_DATA_TRUNCATED) return true;
+    if (status == 0 || status == MYSQL_DATA_TRUNCATED) return RowAvailable();
     SetErrorCode(wxDATABASE_ERROR);
     SetErrorMessage(ConvertFromUnicodeStream(m_pInterface->GetMysqlStmtError()(m_pStatement)));
     ThrowDatabaseException();
@@ -131,7 +131,9 @@ bool wxMysqlPreparedStatementResultSet::NextResultSet()
         return false;
     }
     BindColumns();
-    return m_pResultBindings != nullptr;
+    if (!m_pResultBindings) return false;
+    BeginResultSet();
+    return true;
 }
 
 void wxMysqlPreparedStatementResultSet::Close()

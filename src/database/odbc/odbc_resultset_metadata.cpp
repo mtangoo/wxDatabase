@@ -52,7 +52,7 @@ int wxOdbcResultSetMetaData::GetColumnType(const int i)
         case SQL_WLONGVARCHAR:
             returnType = COLUMN_STRING;
             break;
-        case SQL_BIT:
+        case SQL_BIT: return COLUMN_BOOL;
         case SQL_BINARY:
         case SQL_VARBINARY:
         case SQL_LONGVARBINARY:

@@ -167,6 +167,7 @@ namespace
             if (!Check(dpiStmt_getImplicitResult(parent.get(), &cursor)) || !cursor) return false;
             stmt = StatementHandle(cursor, dpiStmt_release);
             uint32_t count;
+            BeginResultSet();
             return Check(dpiStmt_getNumQueryColumns(cursor, &count)) && Describe(count);
         }
 
@@ -174,7 +175,7 @@ namespace
         {
             int found;
             uint32_t row;
-            return stmt && Check(dpiStmt_fetch(stmt.get(), &found, &row)) && found;
+            return stmt && Check(dpiStmt_fetch(stmt.get(), &found, &row)) && found && RowAvailable();
         }
 
         int LookupField(const wxString& name) override

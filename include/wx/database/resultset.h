@@ -9,6 +9,8 @@ WX_DECLARE_STRING_HASH_MAP(int, StringToIntMap);
 
 WX_DECLARE_HASH_SET(wxResultSetMetaData*, wxPointerHash, wxPointerEqual, wxMetaDataHashSet);
 
+class wxPreparedStatement;
+
 class WXDLLIMPEXP_DATABASE wxDatabaseResultSet :
         public wxDatabaseErrorReporter,
         public wxDatabaseStringConverter
@@ -86,6 +88,9 @@ public:
     virtual bool CloseMetaData(wxResultSetMetaData* pMetaData);
 
 protected:
+    // Drivers notify the statement only once per set, while the row is still valid.
+    bool RowAvailable();
+    void BeginResultSet();
     virtual wxString DoGetResultDecimal(int field);
     /// Return milliseconds since midnight, or -1 for an incompatible value.
     virtual long long DoGetResultTime(int field);
@@ -106,6 +111,9 @@ protected:
     void LogMetaDataForCleanup(wxResultSetMetaData* pMetaData) { m_MetaData.insert(pMetaData); }
 
 private:
+    friend class wxPreparedStatement;
+    wxPreparedStatement* m_callStatement = nullptr;
+    bool m_firstRow = true;
     wxMetaDataHashSet m_MetaData;
 };
 

@@ -105,6 +105,7 @@ bool wxOdbcResultSet::NextResultSet()
         }
     } while (!columns);
     Describe(columns);
+    BeginResultSet();
     return true;
 }
 
@@ -134,7 +135,7 @@ bool wxOdbcResultSet::Next()
     for (int i = 0; i < m_columnCount; i++)
         m_fieldValues.push_back(wxVariant());
 
-    return true;
+    return RowAvailable();
 }
 
 
@@ -318,7 +319,7 @@ bool wxOdbcResultSet::GetResultBool(const int nField)
 {
     if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) < 0)
         return false;
-    return m_fieldValues[nField - 1].GetBool();
+    return m_fieldValues[nField - 1].GetString() == "1";
 }
 
 int wxOdbcResultSet::GetResultInt(const int nField)
@@ -368,20 +369,10 @@ void* wxOdbcResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
         unsigned char buff[iLength + 1] = {};
         SQLLEN iSize = 0;
 
-        long nReturn = m_pInterface->GetSQLBindParameter()(
-            m_pOdbcStatement, nField, SQL_PARAM_OUTPUT, SQL_C_BINARY, SQL_BINARY,
-            iLength, 0, &buff, iLength, &iSize);
-
-        // Mark this field as retrieved
+        // Output rows are columns. Binding a parameter here would overwrite the
+        // input binding of a reusable statement with a pointer to a local buffer.
         m_RetrievedValues.insert(nField);
-        // Record whether this field is nullptr
-        if (iSize == SQL_NULL_DATA)
-        {
-            m_NullValues.insert(nField);
-            return nullptr;
-        }
-
-        nReturn = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_BINARY, &buff, iLength, &iSize);
+        long nReturn = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_BINARY, &buff, iLength, &iSize);
         if (nReturn != SQL_SUCCESS && nReturn != SQL_SUCCESS_WITH_INFO)
         {
             wxLogError(_T("Error with RunQueryWithResults - 1\n"));
@@ -511,7 +502,7 @@ bool wxOdbcResultSet::IsBlob(const int nField) const
                                       &col_nullable);
     //not used so mark it so
 
-    return (col_data_type == SQL_BIT || col_data_type == SQL_BINARY ||
+    return (col_data_type == SQL_BINARY ||
         col_data_type == SQL_VARBINARY || col_data_type == SQL_LONGVARBINARY);
 }
 

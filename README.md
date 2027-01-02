@@ -155,25 +155,41 @@ needs catalog visibility and execution rights. A missing routine or multiple
 matching signatures raise the usual database error. Use `PrepareStatement`
 with explicit SQL to select an overload or omit default arguments.
 
-For a scalar function such as `sales.double_amount(amount)`, read the
-`return_value` column using the existing typed getters.
+Use `Execute()` when only scalar outputs are needed. It executes the routine
+once, consumes all row sets and copies the output values before closing the
+result. For example, a SQL Server procedure returning an integer status and
+a decimal OUTPUT parameter can be called like this.
 
 ```cpp
-auto* call = db.PrepareCall("sales.double_amount");
-call->SetParamInt(1, 21);
-auto* rows = call->ExecuteQuery();
-if (rows->Next() && !rows->IsFieldNull(1))
-    wxPrintf("%d\n", rows->GetResultInt(1));
-call->CloseResultSet(rows);
+auto* call = db.PrepareCall("dbo.calculate");
+call->SetParamInt("quantity", 4);
+if (call->Execute())
+{
+    const int status = call->GetReturnValueInt();
+    if (status == 0 && !call->IsParamNull("total"))
+    {
+        const auto total = call->GetParamDecimal("total");
+        // Use the exact decimal value here.
+    }
+}
 db.CloseStatement(call);
 ```
 
-`call->GetCallInfo()` describes the resolved name, kind, return type and
-parameters. It returns null for a regular statement. Bind every IN and INOUT
-argument by its exact catalog name or 1-based input index. OUT arguments have
-`inputIndex == 0` and consume no caller binding. SQL Server exposes OUTPUT as
-INOUT, so use `SetParamNull` for output-only values. SQL Server parameter names
-omit the leading `@`. Oracle usually reports uppercase names.
+`GetCallInfo()` describes the resolved name, kind, return type and parameters.
+Bind IN and INOUT by their exact catalog name or 1-based `inputIndex`.
+OUT starts at SQL NULL and consumes no input index. SQL Server exposes both
+output-only and input/output parameters as OUTPUT. These start at NULL too,
+and an explicit setter overrides the default. Omit the leading SQL Server
+`@`. Oracle usually reports uppercase names.
+
+Read outputs with `GetParamInt(name)`, `GetParamString(name)` and the other
+typed getters. Numeric getter positions count **all declared parameters**
+from 1, including OUT. For example, in `(IN x, OUT y, INOUT z)`, set z at
+input index 2 and read it at declaration position 3. Using names avoids this
+distinction. Use `GetReturnValueInt()`, `GetReturnValueString()` and their
+typed counterparts for scalar functions and SQL Server return codes.
+Use `IsParamNull()` and `IsReturnValueNull()` to distinguish SQL NULL from
+zero or empty data. BLOB getters accept a caller-owned `wxMemoryBuffer&`.
 
 Use `ExecuteQuery()` once and consume all result sets in order. For example,
 a SQL Server procedure may emit rows before its status and output values.
@@ -181,7 +197,6 @@ a SQL Server procedure may emit rows before its status and output values.
 ```cpp
 auto* call = db.PrepareCall("dbo.calculate");
 call->SetParamInt("quantity", 4);
-call->SetParamNull("total");
 auto* rows = call->ExecuteQuery();
 do
 {
@@ -192,9 +207,13 @@ do
     }
 } while (rows->NextResultSet());
 call->CloseResultSet(rows);
+const int status = call->GetReturnValueInt();
 db.CloseStatement(call);
 ```
 
+The getters become available after reading the output row. They remain valid
+after closing the result and until the next execution. Closing the result
+early can skip the output row. Cursors and table results require `ExecuteQuery()`.
 Close the result before reusing the statement. Read metadata again for each
 set. Use `ExecuteUpdate()` only when no returned data is needed. Its affected
 row count is separate from the routine's return value.

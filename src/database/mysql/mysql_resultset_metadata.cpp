@@ -24,6 +24,7 @@ int wxMysqlResultSetMetaData::GetColumnType(const int i)
         switch (pField->type)
         {
             case MYSQL_TYPE_SHORT:
+            case MYSQL_TYPE_BIT:
             case MYSQL_TYPE_TINY:
             case MYSQL_TYPE_LONG:
             case MYSQL_TYPE_INT24:
@@ -45,11 +46,11 @@ int wxMysqlResultSetMetaData::GetColumnType(const int i)
             case MYSQL_TYPE_MEDIUM_BLOB:
             case MYSQL_TYPE_LONG_BLOB:
             case MYSQL_TYPE_BLOB:
-                returnType = COLUMN_BLOB;
-                break;
+            case MYSQL_TYPE_VARCHAR:
             case MYSQL_TYPE_VAR_STRING:
             case MYSQL_TYPE_STRING:
-                returnType = COLUMN_STRING;
+                // Binary and text columns share these protocol types.
+                returnType = pField->charsetnr == 63 ? COLUMN_BLOB : COLUMN_STRING;
                 break;
             case MYSQL_TYPE_LONGLONG:
                 returnType = COLUMN_LONG_LONG;

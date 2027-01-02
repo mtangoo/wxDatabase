@@ -43,7 +43,7 @@ bool wxPostgresResultSet::Next()
 
     m_nCurrentRow++;
 
-    return (m_nCurrentRow < m_nTotalRows);
+    return m_nCurrentRow < m_nTotalRows && RowAvailable();
 }
 
 void wxPostgresResultSet::Close()
@@ -75,7 +75,7 @@ bool wxPostgresResultSet::GetResultBool(const int nField)
     else if (nField != -1 && m_pInterface->GetPQgetisnull()(m_pResult, m_nCurrentRow, nField - 1) != 1)
     {
         const wxString strValue = GetResultString(nField);
-        bValue = (strValue != _("0"));
+        bValue = strValue == "t" || strValue == "1" || strValue.IsSameAs("true", false);
     }
 
     return bValue;

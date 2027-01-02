@@ -123,6 +123,7 @@ bool wxTdsResultSet::NextResultSet()
     m_FieldLookupMap.clear();
     if (!PopulateFieldMap()) return false;
     CreateResultSetMetaData();
+    BeginResultSet();
     return true;
 }
 
@@ -198,7 +199,7 @@ bool wxTdsResultSet::Next()
                 }
                 if (m_pResultSetMetaData == nullptr)
                     CreateResultSetMetaData();
-                return true;
+                return RowAvailable();
             }
 
             // The token was a DONE result rather than a row. Continue until the
@@ -346,15 +347,31 @@ wxString wxTdsResultSet::GetResultString(const int nField)
 {
     TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
     if (curcol->column_cur_size <= 0 || !curcol->column_data) return {};
-    return ConvertFromUnicodeStream(reinterpret_cast<const char*>(curcol->column_data),
+    const void* data = curcol->column_data;
+    if (is_blob_col(curcol))
+    {
+        TDSBLOB blob;
+        std::memcpy(&blob, data, sizeof(blob));
+        if (!blob.textvalue) return {};
+        data = blob.textvalue;
+    }
+    return ConvertFromUnicodeStream(reinterpret_cast<const char*>(data),
                                     static_cast<size_t>(curcol->column_cur_size));
 }
 
 void* wxTdsResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
 {
     TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
-    if (curcol->column_cur_size < 0 || !curcol->column_data || !wxTdsIsBlobType(curcol->column_type))
-        return nullptr;
+    if (curcol->column_cur_size < 0 || !curcol->column_data) return nullptr;
+    if (!is_blob_col(curcol))
+    {
+        const auto type = curcol->column_type;
+        if (type != XSYBVARBINARY && type != XSYBBINARY && type != SYBVARBINARY && type != SYBBINARY)
+            return nullptr;
+        Buffer.Clear();
+        Buffer.AppendData(curcol->column_data, static_cast<size_t>(curcol->column_cur_size));
+        return Buffer.GetData();
+    }
 
     TDSBLOB blob;
     std::memcpy(&blob, curcol->column_data, sizeof(blob));

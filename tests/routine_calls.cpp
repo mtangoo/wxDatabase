@@ -22,7 +22,7 @@ public:
     }
 
     wxDatabaseDialect dialect;
-    wxString rows, command, catalog;
+    wxString rows, command, catalog, response;
 
     wxDatabaseDialect CallDialect() const override { return dialect; }
 
@@ -35,6 +35,7 @@ public:
     wxPreparedStatement* DoPrepareCall(const wxString& sql) override
     {
         command = sql;
+        if (!response.empty()) return DoPrepareStatement(response);
         wxString select = "SELECT 0";
         for (const auto c : sql)
             if (c == '?') select += ", ?";
@@ -57,10 +58,19 @@ int main()
     CHECK(output && output->Next() && output->GetResultInt("return_value") == 17);
     CHECK(!output->Next() && !output->NextResultSet());
     call->CloseResultSet(output);
+    CHECK(call->GetReturnValueInt() == 17 && !call->IsReturnValueNull());
+    CHECK(Fails([&] { call->GetParamInt(1); }));
     call->SetParamNull(1);
     output = call->ExecuteQuery();
     CHECK(output && output->Next() && output->IsFieldNull(1));
     call->CloseResultSet(output);
+    db.CloseStatement(call);
+    call = db.PrepareCall("abs");
+    call->SetParamLongLong(1, -5000000000LL);
+    CHECK(call->Execute() && call->GetReturnValueLongLong() == 5000000000LL);
+    CHECK(Fails([&] { call->GetReturnValueInt(); }));
+    call->SetParamNull(1);
+    CHECK(call->Execute() && call->IsReturnValueNull() && call->GetReturnValueInt() == 0);
     db.CloseStatement(call);
     call = db.PrepareCall("sqlite_version");
     CHECK(call && call->GetParameterCount() == 0);
@@ -80,6 +90,21 @@ int main()
         "SELECT @wx_status AS return_value, @wx_p2 AS [amount]");
     CHECK(call->GetCallInfo()->parameters[1].mode == wxCallParameter::Mode::InOut);
     CHECK(call->GetParameterIndex("amount") == 2);
+    fixture.CloseStatement(call);
+    fixture.response = "SELECT ? AS return_value, coalesce(?, '15.25') AS amount";
+    call = fixture.PrepareCall("dbo.cost");
+    CHECK(Fails([&] { call->Execute(); })); // IN remains mandatory
+    call->SetParamInt("qty", 3);
+    CHECK(call->Execute() && call->GetReturnValueInt() == 3);
+    CHECK(call->GetParamDecimal("amount") == bignum::decimal("15.25"));
+    call->SetParamInt("amount", 9);
+    CHECK(call->Execute() && call->GetParamInt(2) == 9);
+    fixture.CloseStatement(call);
+    fixture.response.clear();
+
+    fixture.rows = "SELECT '1','dbo','binary_out','P','bytes','INOUT','varbinary(12)',''";
+    call = fixture.PrepareCall("binary_out");
+    CHECK(fixture.command.Contains("CONVERT(varbinary(12), ?)"));
     fixture.CloseStatement(call);
 
     fixture.dialect = wxDatabaseDialect::Oracle;
@@ -104,6 +129,21 @@ int main()
     CHECK(call->GetCallInfo()->parameters[1].inputIndex == 0);
     fixture.CloseStatement(call);
 
+    fixture.response = "SELECT ? AS amount, ? AS tax";
+    call = fixture.PrepareCall("app.cost");
+    call->SetParamInt("qty", 7);
+    CHECK(Fails([&] { call->Execute(); })); // explicit INOUT required
+    call->SetParamDouble("tax", 1e-24);
+    CHECK(call->Execute() && call->GetParamDouble("tax") == 1e-24);
+    call->SetParamDouble("tax", 1.5);
+    CHECK(call->Execute() && call->GetParamInt("amount") == 7 && call->GetParamDouble(3) == 1.5);
+    CHECK(Fails([&] { call->GetReturnValueInt(); }));
+    CHECK(Fails([&] { call->GetParamInt("invalid"); }));
+    call->SetParamNull(1);
+    CHECK(call->Execute() && call->IsParamNull("amount") && !call->IsParamNull(3));
+    fixture.CloseStatement(call);
+    fixture.response.clear();
+
     fixture.dialect = wxDatabaseDialect::Mysql;
     fixture.rows = "SELECT 'P','app','cost','P','qty','IN','int','' UNION ALL "
             "SELECT 'P','app','cost','P','amount','OUT','decimal','' UNION ALL "
@@ -116,6 +156,19 @@ int main()
     output = call->ExecuteQuery();
     CHECK(output && output->Next() && output->GetResultInt(2) == 7);
     CHECK(output->IsFieldNull(3) && output->GetResultInt(4) == 5);
+    call->CloseResultSet(output);
+    fixture.CloseStatement(call);
+
+    fixture.response = "SELECT coalesce(? + ?, X'0001FF') AS amount, ? AS tax";
+    call = fixture.PrepareCall("cost");
+    call->SetParamInt(1, 7);
+    call->SetParamString(2, "hello");
+    output = call->ExecuteQuery();
+    CHECK(output && output->Next());
+    wxMemoryBuffer bytes;
+    CHECK(call->GetParamBlob("amount", bytes) && bytes.GetDataLen() == 3);
+    CHECK(call->GetParamString("tax") == "hello");
+    CHECK(Fails([&] { call->Execute(); })); // previous result still open
     call->CloseResultSet(output);
     fixture.CloseStatement(call);
 }

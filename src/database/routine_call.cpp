@@ -162,7 +162,15 @@ namespace
                     const auto type = tds ? p.sqlType : OracleType(p.sqlType);
                     if (type.empty() || type == "UNSUPPORTED") return {};
                     declarations += (tds ? "DECLARE " : "") + var + " " + type + "; ";
-                    if (input) initializers += tds ? "SET " + var + " = ?; " : var + " := ?; ";
+                    if (input)
+                    {
+                        // FreeTDS prepares placeholders as varchar. SQL Server requires
+                        // explicit conversion for binary variables, even for NULL.
+                        if (tds && (type.StartsWith("varbinary(") || type.StartsWith("binary(")))
+                            initializers += "SET " + var + " = CONVERT(" + type + ", ?); ";
+                        else
+                            initializers += tds ? "SET " + var + " = ?; " : var + " := ?; ";
+                    }
                     Append(args, var + (tds && output ? " OUTPUT" : ""));
                     if (output)
                     {
@@ -290,6 +298,18 @@ wxPreparedStatement* wxDatabase::PrepareCall(const wxString& procName)
     }
     stmt->m_parameters = std::move(call.bindings);
     stmt->m_call = std::move(info);
+    stmt->InitializeOutputs();
+    // SQL Server exposes both output-only and input/output arguments as OUTPUT.
+    // Give them a NULL input that the caller can override with any SetParam method.
+    if (d == Dialect::Tds)
+    {
+        for (const auto& param : stmt->m_call.parameters)
+        {
+            if (param.mode != Mode::InOut) continue;
+            stmt->SetParamNull(param.inputIndex);
+            if (stmt->GetErrorCode() != wxDATABASE_OK) return fail(stmt->GetErrorCode(), stmt->GetErrorMessage());
+        }
+    }
     stmt->SetStrictBinding();
     return stmt.release();
 }
