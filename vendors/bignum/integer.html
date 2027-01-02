@@ -1,0 +1,891 @@
+<html>
+<head><title>An Unbounded Integer</title></head>
+<body>
+<center>
+<h2>An Open-Source Unbounded Integer in C++</h2>
+<h3>Bill Seymour<br>2026-05-25</h3>
+</center>
+
+<p><hr size=5>
+<h2>Contents</h2>
+
+<ul>
+<li><a href="#intro">Introduction</a>
+<ul>
+<li><a href="#sources">The source files</a>
+</ul>
+<li><a href="#syn">Synopsis</a>
+<li><a href="#details">Detailed Descriptions</a>
+<ul>
+<li><a href="#memfunc">Member functions</a>
+<ul>
+<li><a href="#spec">Special member functions and <tt>swap</tt></a>
+<li><a href="#fromfund">Construction from arithmetic types</a>
+<li><a href="#fromstr">Construction from strings</a>
+<li><a href="#assgn">Assignment</a>
+<li><a href="#toother">Conversion to other types</a>
+<li><a href="#obs">Observers</a>
+<li><a href="#mut">Mutators</a>
+<li><a href="#arith">Arithmetic operations</a>
+<li><a href="#bitwise">Bitwise operations</a>
+<li><a href="#siz">Heap usage</a>
+</ul>
+<li><a href="#nonfunc">Nonmember functions</a>
+<ul>
+<li><a href="#nonmisc">Miscellaneous functions</a>
+<li><a href="#nonops">Overloaded operators and non-member <nobr><tt>div()</tt></nobr> and <nobr><tt>pow()</tt></nobr></a>
+<li><a href="#iofunc">Formatted I/O</a>
+</ul>
+</ul>
+</ul>
+
+<p><a name="intro"><hr size=5></a>
+<h2>Introduction</h2>
+
+This paper describes the public API of an open-source unbounded integer distributed under the
+<a href="http://www.boost.org/users/license.html">Boost Software License</a>.&nbsp;&nbsp;(This is not part of
+<a href="http://www.boost.org/">Boost</a>.&nbsp;&nbsp;The author just likes their permissive open-source license.)
+
+<p>This paper contains links, usually to <tt>cppreference.com</tt>, to explain some terms
+to readers who aren&rsquo;t familiar with features that were introduced in
+<a href="https://en.cppreference.com/w/cpp/11.html">C++11</a> or later.
+<br><i>Argument types and names in italics</i> are descriptive terms intended for documentation
+only.&nbsp;&nbsp;They&rsquo;re not necessarily the names in the actual code.
+<br><table border=0><tr><td bgcolor=lightgrey>
+Text with a gray background provides additional information or rationale for the design.
+</td><tr>
+<tr><td bgcolor=yellow>
+Text with a yellow background points out issues that you might want to watch out for.
+</td></tr></table>
+
+<p>The <tt>integer</tt> class is intended to provide a C++ equivalent to SQL&rsquo;s <tt>NUMERIC</tt>
+and <tt>DECIMAL</tt> types (for values that happen to be integers) for use in a database access library
+that the author is developing; so it deliberately doesn&rsquo;t require any language or library features past C++11.
+<br><table border=0><tr><td bgcolor=lightgrey>
+The class is written with only C++11 in mind because the principal target audience is engaged in good old
+&ldquo;business data processing&rdquo;, and large companies are often slow to approve
+new development tools (for good reason).
+</td></tr></table>
+
+<p><a href="#partbitwise">Bitwise operations are only partially supported</a>, and the efficiency
+of the author&rsquo;s implementation might be unaceptable for serious numerical work.
+
+<p>As expected for integers, the class has no NaN or infinity values; and it will never yield a negative zero that&rsquo;s visible outside the class.
+
+<p>Division and conversions from finite floating point values quietly truncate their results toward zero.
+
+<p>Exceptions:
+<ul>
+<li><tt>domain_error</tt>:&nbsp;&nbsp;division by zero
+<li><tt>overflow_error</tt>:&nbsp;&nbsp;<a href="#toother">conversion
+    to fundamental arithmetic types</a> when the value won&rsquo;t fit in the requested type
+<li><tt>invalid_argument</tt>:
+<ul>
+<li><a href="#fromfund">construction</a> or <a href="#assgn">assignment</a> from a floating point NaN or infinity
+<li><a href="#fromstr">construction</a> or <a href="#assgn">assignment</a> from a null <tt>const</tt>&nbsp;<tt>char*</tt>
+<li>passing a negative exponent to the <a href="#pow"><tt>pow</tt></a> function
+</ul>
+<li><tt>bad_alloc</tt>:&nbsp;&nbsp;pretty much any function not declared
+    <a href="https://en.cppreference.com/w/cpp/language/noexcept_spec"><tt>noexcept</tt></a>
+    (because it copies or enlarges an internal container)
+</ul>
+In general, all functions provide at least the
+<a href="https://en.cppreference.com/w/cpp/language/exceptions#Exception_safety">strong exception guarantee</a>,
+but only the basic guarantee when <tt>bad_alloc</tt> is thrown.
+<table border=0><tr><td bgcolor=lightgrey>
+The strong guarantee for <tt>bad_alloc</tt> slowed the author&rsquo;s arithmetic operations quite a bit,
+so that didn&rsquo;t seem worthwhile since failure to allocate memory is unlikely, and most programs
+that fail in that manner probably can&rsquo;t continue anyway.
+</td></tr></table>
+
+<p>All symbols are declared in the <tt>bignum</tt> namespace.
+
+<p>This is part of <a href="https://www.cstdbill.com/bignum/bignum.html">a larger library</a> that includes this <tt>integer</tt> class,
+a <a href="https://www.cstdbill.com/bignum/decimal.html">big decimal</a> that can be used as either
+a fixed point or a floating point type, and a <a href="https://www.cstdbill.com/bignum/rational.html">rational
+number</a>.&nbsp;&nbsp;All the sources files are available in <a href="https://www.cstdbill.com/bignum/bignum.zip">this ZIP archive</a>.
+
+<p>The code can be compiled with any C++ implementation that conforms at least to
+<a href="https://en.cppreference.com/w/cpp/11.html">C++11</a>.&nbsp;&nbsp;Although it&rsquo;s
+not shown elsewhere in this paper, default construction, move construction, move assignment and the various
+<nobr><tt>swap()</tt></nobr> functions should all be <tt>noexcept</tt> if you&rsquo;re compiling
+with <a href="https://en.cppreference.com/w/cpp/17.html">C++17</a> or later.
+
+<p><a name="sources"><hr size=3></a>
+<h3>The source files</h3>
+<ul>
+<li><i>integer.hpp</i> &ndash; the header that users <tt>#include</tt>
+<li><i>integer_io.hpp</i> &ndash; I/O operator template definitions (normally <tt>#include</tt>d by <i>integer.hpp</i>,
+    but <a href="#inclio">you can ignore it if you don&rsquo;t need I/O</a>)
+<li><i>integer.cpp</i> &ndash; most non-<tt>inline</tt> function definitions
+<li><i>bignum_common.hpp</i> &ndash; declares <tt>throw_overflow()</tt>, human-readable names for built-in types,
+    and some additional type traits
+<li><i>bignum_common.cpp</i> &ndash; definition of the <tt>throw_overflow()</tt> function
+</ul>
+
+<p><a name="syn"><hr size=5></a>
+<h2>Synopsis</h2>
+
+<pre>
+#include "bignum_common.hpp"
+
+namespace bignum {
+
+class integer final
+{
+public:
+  //
+  // <a href="#spec">Special member functions and swap</a>
+  //
+    integer();
+
+    ~integer() noexcept;
+
+    integer(const integer&amp;);
+    integer(integer&amp;&amp;);
+
+    integer&amp; operator=(const integer&amp;);
+    integer&amp; operator=(integer&amp;&amp;);
+
+    void swap(integer&amp;);
+
+  //
+  // <a href="#fromfund">Contruction from arithmetic types</a>
+  // (SFINAE not shown)
+  //
+    template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+      integer(<i>FundamentalArithmeticType</i>);
+
+  //
+  // <a href="#fromstr">Contruction from strings</a>
+  //
+    explicit integer(const char*, int = 10, const char** = nullptr);
+    explicit integer(const std::string&, int = 10, std::size_t* = nullptr);
+
+  //
+  // <a href="#assgn">Assignment</a>
+  // (SFINAE for template not shown)
+  //
+    template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+      integer&amp; operator=(<i>FundamentalArithmeticType</i>);
+
+    integer&amp; assign(const char*, int = 10, const char** = nullptr);
+    integer&amp; assign(const std::string&, int = 10, std::size_t* = nullptr);
+
+  //
+  // <a href="#toother">Conversion to other types</a>
+  //
+    explicit operator bool() const noexcept;
+    explicit operator char() const;
+    explicit operator signed char() const;
+    explicit operator unsigned char() const;
+    explicit operator short() const;
+    explicit operator unsigned short() const;
+    explicit operator int() const;
+    explicit operator unsigned int() const;
+    explicit operator long() const;
+    explicit operator unsigned long() const;
+    explicit operator long long() const;
+    explicit operator unsigned long long() const;
+    explicit operator float() const;
+    explicit operator double() const;
+    explicit operator long double() const;
+
+    unsigned long long absval_to_ull() const noexcept;
+    long double to_ld() const noexcept;
+
+    std::string to_string(int = 10) const;
+
+  //
+  // <a href="#obs">Observers</a>
+  //
+    bool is_neg()  const noexcept;
+    bool is_pos()  const noexcept;
+    bool is_odd()  const noexcept;
+    bool is_even() const noexcept;
+    bool is_zero() const noexcept;
+    bool is_one()  const noexcept;
+    bool is_one(bool) const noexcept;
+
+    int signum() const noexcept;
+
+    int compare(const integer&amp;) const noexcept;
+
+  //
+  // <a href="#mut">Mutators</a>
+  //
+    void clear() noexcept;
+
+    integer&amp; set_to_zero() noexcept;
+    integer&amp; set_to_one(bool = false);
+
+    integer&amp; negate() noexcept;
+    integer&amp; abs() noexcept;
+
+  //
+  // <a href="#arith">Arithmetic operations</a>
+  //
+    integer&amp; operator++();
+    integer&amp; operator--();
+
+    integer  operator++(int);
+    integer  operator--(int);
+
+    integer&amp; operator+=(const integer&amp;);
+    integer&amp; operator-=(const integer&amp;);
+    integer&amp; operator*=(const integer&amp;);
+    integer&amp; operator/=(const integer&amp;);
+    integer&amp; operator%=(const integer&amp;);
+
+    struct div_t final
+    {
+        integer quot, rem;
+        void swap(div_t&amp;);
+    };
+    div_t div(const integer&amp;) const;
+
+    integer&amp; pow(int);
+    integer&amp; sqr();
+
+  //
+  // <a href="#bitwise">Bitwise operations</a>
+  //
+    integer&amp; complement() noexcept;
+    integer&amp; operator&amp;=(const integer&amp;) noexcept;
+    integer&amp; operator|=(const integer&amp;);
+    integer&amp; operator^=(const integer&amp;);
+    integer&amp; operator&lt;&lt;=(int);
+    integer&amp; operator&gt;&gt;=(int);
+
+  //
+  // <a href="#siz">Heap usage</a>
+  //
+    bool empty() const noexcept;
+    std::size_t elem_size() const noexcept;
+    std::size_t size() const noexcept;
+    std::size_t capacity() const noexcept;
+    void shrink_to_fit();
+};
+
+//
+// <a href="#nonmisc">Miscellaneous functions</a>
+//
+using std::swap;
+void swap(integer&amp;, integer&amp;);
+void swap(integer::div_t&amp;, integer::div_t&amp;);
+
+integer abs(const integer&amp;);
+
+std::string to_string(const integer&amp;, int = 10);
+
+integer gcd(const integer&amp;, const integer&amp;);
+integer lcm(const integer&amp;, const integer&amp;);
+
+//
+// <a href="#nonops">Overloaded operators and non-member <nobr><tt>div()</tt></nobr> and <nobr><tt>pow()</tt></nobr></a>
+//
+bool operator==(const integer&amp;, const integer&amp;) noexcept;
+bool operator!=(const integer&amp;, const integer&amp;) noexcept;
+bool operator&lt; (const integer&amp;, const integer&amp;) noexcept;
+bool operator&gt; (const integer&amp;, const integer&amp;) noexcept;
+bool operator&lt;=(const integer&amp;, const integer&amp;) noexcept;
+bool operator&gt;=(const integer&amp;, const integer&amp;) noexcept;
+
+integer operator+(const integer&amp;);
+integer operator-(const integer&amp;);
+
+integer operator+(const integer&amp;, const integer&amp;);
+integer operator-(const integer&amp;, const integer&amp;);
+integer operator*(const integer&amp;, const integer&amp;);
+integer operator/(const integer&amp;, const integer&amp;);
+integer operator%(const integer&amp;, const integer&amp;);
+
+integer::div_t div(const integer&amp;, const integer&amp;);
+
+integer pow(const integer&amp;, int);
+integer sqr(const integer&amp;);
+
+integer operator~(const integer&amp;);
+integer operator&amp;(const integer&amp;, const integer&amp;);
+integer operator|(const integer&amp;, const integer&amp;);
+integer operator^(const integer&amp;, const integer&amp;);
+integer operator&lt;&lt;(const integer&amp;, int);
+integer operator&gt;&gt;(const integer&amp;, int);
+
+//
+// <a href="#iofunc">Formatted I/O</a>
+//
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    operator&lt;&lt;(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;, const integer&amp;);
+
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_istream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    operator&gt;&gt;(std::basic_istream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;, integer&amp;);
+
+} // namespace bignum
+</pre>
+
+<p><a name="details"><hr size=5></a>
+<h2>Detailed descriptions</h2>
+<p><a name="memfunc"><hr size=3></a>
+<h3>Member functions</h3>
+
+<p><a name="spec"><hr></a>
+<h3><a href="https://www.cplusplus.com/doc/tutorial/classes2/">Special member functions</a> and <tt>swap</tt></h3>
+<pre>
+integer();
+</pre>
+<blockquote>
+The default constructor constructs an <tt>integer</tt> with a value of zero.
+</blockquote>
+
+<pre>
+~integer() noexcept;
+</pre>
+<blockquote>
+The destructor is non-trivial.
+</blockquote>
+
+<pre>
+integer(const integer&amp;);
+integer&amp; operator=(const integer&amp;);
+
+integer(integer&amp;&amp;);
+integer&amp; operator=(integer&amp;&amp;);
+
+void swap(integer&amp;);
+</pre>
+<blockquote>
+<tt>integer</tt>s are freely copyable,
+<a href="https://www.cprogramming.com/c++11/rvalue-references-and-move-semantics-in-c++11.html">moveable</a>,
+and swappable.
+</blockquote>
+
+<p><a name="fromfund"><hr></a>
+<h3>Construction from arithmetic types</h3>
+<pre>
+template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+  integer(<i>FundamentalArithmeticType</i>);
+</pre>
+
+The class provides implicit conversion from all the fundamental arithmetic types.&nbsp;&nbsp;The
+conversion from finite floating point values quietly truncates its argument
+toward zero.&nbsp;&nbsp;Attempting to convert from a floating-point NaN or infinity will throw an
+<tt>invalid_argument</tt> exception.
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+<a name="sfinae">This functionality is actually provided</a> by four constructor templates
+that use <a href="https://en.cppreference.com/w/cpp/language/sfinae">SFINAE</a> to guarantee
+that we get the correct overload for the argument type.&nbsp;&nbsp;The details aren&rsquo;t
+documented here because they would just obscure the high-level purpose of these
+constructors.&nbsp;&nbsp;C++ coders who are familiar with
+<a href="https://en.cppreference.com/w/cpp/header/type_traits">type traits templates</a>
+will likely find the details unsurprising (and probably tedious as well).
+</td></tr></table>
+
+<p><a name="fromstr"><hr></a>
+<h3>Construction from strings</h3>
+<pre>
+explicit integer(const char*        <i>value</i>, int <i>radix</i> = 10, const char** <i>termptr</i> = <a href="https://en.cppreference.com/w/cpp/language/nullptr">nullptr</a>);
+explicit integer(const std::string& <i>value</i>, int <i>radix</i> = 10, std::size_t* <i>termpos</i> = nullptr);
+</pre>
+
+The class provides explicit conversions from C-style strings and <tt>std::string</tt>s.&nbsp;&nbsp;If
+<tt><i>value</i></tt> is an empty string, the constructed value will be zero.&nbsp;&nbsp;The conversion from
+C-style strings will throw an <tt>invalid_argument</tt> exception if <tt><i>value</i></tt> is <tt>nullptr</tt>.
+
+<p>In general, <tt><i>value</i></tt> should contain only digits; but the first character may be a <tt>'+'</tt> or a <tt>'-'</tt>;
+and hexadecimal values may begin with <tt>"0x"</tt> or <tt>"0X"</tt>.&nbsp;&nbsp;If <tt><i>value</i></tt> begins with a sign,
+any <tt>"0x"</tt> or <tt>"0X"</tt> must immediately follow that.
+
+<p>Only octal, decimal and hexadecimal representations are supported.&nbsp;&nbsp;Any
+character that&rsquo;s not allowed will just quietly terminate the parse.
+<br><table border=0><tr><td bgcolor=yellow>
+And note that whitespace and thousands separators are not allowed.
+</td></tr></table>
+
+<p>Any value is allowed for the <tt><i>radix</i></tt> argument.&nbsp;&nbsp;If 0 is passed explicitly, the radix will be inferred from the string:
+<ul>
+<li>A leading <tt>"0x"</tt> or <tt>"0X"</tt> (possibly after a sign)
+    will cause <tt><i>value</i></tt> to be interpreted as hexadecimal.
+<li>A leading <tt>'0'</tt> (possibly after a sign) not immediately followed by <tt>'x'</tt> or <tt>'X'</tt>
+    will cause <tt><i>value</i></tt> to be interpreted as octal.
+<li>Anything else will be interpreted as decimal.
+</ul>
+Otherwise if <tt><i>radix</i></tt> is not 8, 10, or 16, or is not supplied at all, it defaults to 10.
+
+<p>Hexadecimal digits may be upper or lower case, and the case may be mixed in a single string.
+
+<p>An optional third argument can be used to discover the character that terminated the parse:
+<ul>
+<li>If <tt><i>termptr</i></tt> is not <tt>nullptr</tt>, <tt>*<i>termptr</i></tt> will be set to a pointer to the character
+    that terminated the parse, which will be a pointer to a <tt>'\0'</tt> if the parse continued to the end of the string.
+<li>If <tt><i>termpos</i></tt> is not <tt>nullptr</tt>, <tt>*<i>termpos</i></tt> will be set to the position of the character
+    that terminated the parse, which will be <nobr><tt><i>value</i>.size()</tt></nobr> if the parse continued to the end of the string.
+</ul>
+
+<p><a name="assgn"><hr></a>
+<h3>Assignment</h3>
+<pre>
+template&lt;typename <i>FundamentalArithmeticType</i>&gt;
+  integer&amp; operator=(<i>FundamentalArithmeticType</i>);
+</pre>
+<blockquote>
+Values of any fundamental arithmetic type may be assigned to an <tt>integer</tt>.&nbsp;&nbsp;If
+an operand is a finite floating point value, the value will be quietly truncated toward
+zero.&nbsp;&nbsp;If an operand is a floating point NaN or infinity, the function will throw
+an <tt>invalid_argument</tt> exception.&nbsp;&nbsp;(Although it&rsquo;s not shown,
+<a href="https://en.cppreference.com/w/cpp/language/sfinae">SFINAE</a> limits the operands
+to fundamental arithmetic types.)
+</blockquote>
+
+<pre>
+integer&amp; assign(const char*        <i>value</i>, int <i>radix</i> = 10, const char** <i>termptr</i> = nullptr);
+integer&amp; assign(const std::string& <i>value</i>, int <i>radix</i> = 10, std::size_t* <i>termpos</i> = nullptr);
+</pre>
+<blockquote>
+There&rsquo;s no <tt>operator=(</tt><i>some&nbsp;string</i><tt>)</tt> because implicit conversion from strings
+is not allowed.&nbsp;&nbsp;Instead, there are <tt>assign</tt> member functions which also allow for additional
+arguments.&nbsp;&nbsp;All the arguments have the same semantics as they do
+in <a href="#fromstr">the constructors that take string arguments</a>.
+</blockquote>
+
+<p>These functions all return <tt>*this</tt>.
+
+<p><a name="toother"><hr></a>
+<h3>Conversion to other types</h3>
+<pre>
+<a href="https://en.cppreference.com/w/cpp/language/explicit">explicit</a> operator bool() const noexcept;
+</pre>
+<blockquote>
+The conversion to <tt>bool</tt> returns whether <tt>*this</tt> is non-zero.&nbsp;&nbsp;It&rsquo;s
+intended to support the <nobr>&ldquo;<tt>if(<i>my_integer</i>)</tt>&rdquo;</nobr> idiom.
+</blockquote>
+
+<pre>
+explicit operator char() const;
+explicit operator signed char() const;
+explicit operator unsigned char() const;
+explicit operator short() const;
+explicit operator unsigned short() const;
+explicit operator int() const;
+explicit operator unsigned int() const;
+explicit operator long() const;
+explicit operator unsigned long() const;
+explicit operator long long() const;
+explicit operator unsigned long long() const;
+explicit operator float() const;
+explicit operator double() const;
+explicit operator long double() const;
+</pre>
+<blockquote>
+Also provided are direct initialization of, and explicit casts to, all the rest of the usual fundamental arithmetic types.&nbsp;&nbsp;If
+the value won&rsquo;t fit in the requested type, <b>including attempting to convert a negative value to an unsigned type</b>, the function
+will throw an <tt>overflow_error</tt>.&nbsp;&nbsp;The conversions to floating point types can quietly result in loss of precision.
+
+<p><table border=0><tr><td bgcolor=yellow>
+Note that the conversions to unsigned types don&rsquo;t modwrap like built-in types do.
+</td></tr></table>
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+We probably could have gotten away with just <tt>long</tt>&nbsp;<tt>long</tt>, <tt>unsigned</tt>&nbsp;<tt>long</tt>&nbsp;<tt>long</tt>
+and <tt>long</tt>&nbsp;<tt>double</tt>; but having all of them allows for a finer grained check for overflow; and it also allows
+including the target type name in the <tt>overflow_error</tt>&rsquo;s message, which might be helpful during debugging.
+</td></tr></table>
+</blockquote>
+
+<pre>
+unsigned long long absval_to_ull() const noexcept;
+long double to_ld() const noexcept;
+</pre>
+<blockquote>
+In the absence of overflow, these functions return either the absolute value of <tt>*this</tt> as an
+<tt>unsigned</tt>&nbsp;<tt>long</tt>&nbsp;<tt>long</tt> or the (signed) value of <tt>*this</tt> as a
+<tt>long</tt>&nbsp;<tt>double</tt>.&nbsp;&nbsp;If the conversion overflows, these functions set
+<tt>errno</tt> to <tt>ERANGE</tt> and return either <tt>ULLONG_MAX</tt> or <tt>HUGE_VALL</tt>
+as appropriate.&nbsp;&nbsp;The conversion to <tt>long</tt>&nbsp;<tt>double</tt> can quietly result
+in loss of precision.
+
+<p><table border=0><tr><td bgcolor=yellow>
+Note that <tt>absval_to_ull()</tt> returns the absolute value, so you still have the sign to worry about.
+</td></tr></table>
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+These functions began their lives as a helpers for the explicit conversions to fundamental types above,
+but they&rsquo;re <tt>public</tt> because there doesn&rsquo;t seem to be any compelling reason
+to keep them secret, and some users might appreciate the <tt>noexcept</tt> behavior.
+</td></tr></table>
+</blockquote>
+
+<pre>
+<a name="tostrfunc">std::string to_string(int <i>radix</i> = 10) const;</a>
+</pre>
+<blockquote>
+<a name="tostr">If <tt>to_string</tt>&rsquo;s argument</a> is not 8, 10 or 16, or is not supplied at all, it defaults to 10.&nbsp;&nbsp;Hexadecimal digits
+will be upper case.&nbsp;&nbsp;There could be a leading <tt>'-'</tt>, but there will never be a leading <tt>'+'</tt>
+nor any indication of the radix.&nbsp;&nbsp;If you need something fancier, you can <a href="#iofunc">write</a> to a
+<tt>std::basic_ostringstream&lt;&gt;</tt> and get <a href="https://en.wikipedia.org/wiki/The_whole_nine_yards">the whole nine yards</a>
+(or a localized version of that&nbsp;<small><small>&#x1F60A;</small></small>).
+</blockquote>
+
+<p><a name="obs"><hr></a>
+<h3>Observers</h3>
+<pre>
+bool is_zero() const noexcept;
+bool is_even() const noexcept;
+bool is_odd()  const noexcept;
+bool is_neg()  const noexcept;
+bool is_pos()  const noexcept;
+</pre>
+<blockquote>
+<tt>is_zero()</tt> returns whether <tt>*this</tt> is zero;<br>
+<tt>is_even()</tt> returns whether <tt>*this</tt> is an even number;<br>
+<tt>is_odd()&nbsp;</tt> returns whether <tt>*this</tt> is an odd number;<br>
+<tt>is_neg()&nbsp;</tt> returns whether <tt>*this</tt> is less than zero;<br>
+<tt>is_pos()&nbsp;</tt> returns whether <tt>*this</tt> is greater than zero.
+<table border=0><tr><td bgcolor=lightgrey>
+A better name for <tt>is_pos()</tt> might be <tt>is_pos_nonzero()</tt> since it returns <tt>false</tt>
+if the value is zero; but some users might prefer the less prolix name.
+</td></tr></table>
+</blockquote>
+
+<pre>
+bool is_one() const noexcept;
+bool is_one(bool <i>negative</i>) const noexcept;
+</pre>
+<blockquote>
+<tt>is_one()</tt> with no argument returns whether <tt>*this</tt> is &plusmn;1;<br><tt>is_one(false)</tt>
+returns whether <tt>*this</tt> is +1;<br><tt>is_one(true)</tt> returns whether <tt>*this</tt> is &minus;1.
+</blockquote>
+
+<pre>
+int signum() const noexcept;
+</pre>
+<blockquote>
+<tt>signum()</tt> returns +1 if <tt>*this</tt> is greater than zero, 0 if <tt>*this</tt> is equal to zero,
+or &minus;1 if <tt>*this</tt> is less than zero.
+</blockquote>
+
+<pre>
+int compare(const integer&amp; <i>rhs</i>) const noexcept;
+</pre>
+<blockquote>
+<tt>compare(<i>rhs</i>)</tt> returns a value greater than zero if <tt>*this</tt>&nbsp;<tt>&gt;</tt>&nbsp;<tt><i>rhs</i></tt>,
+zero if <tt>*this</tt>&nbsp;<tt>==</tt>&nbsp;<tt><i>rhs</i></tt>, or a value less than zero if
+<tt>*this</tt>&nbsp;<tt>&lt;</tt>&nbsp;<tt><i>rhs</i></tt>.
+</blockquote>
+
+<p><a name="mut"><hr></a>
+<h3>Mutators</h3>
+<pre>
+void clear() noexcept;
+integer&amp; set_to_zero() noexcept;
+</pre>
+<blockquote>
+<tt>clear()</tt> and <tt>set_to_zero()</tt> both assign zero to <tt>*this</tt>.<br><table border=0><tr><td bgcolor=lightgrey>
+Some users might prefer <tt>clear()</tt> because it&rsquo;s a common member of classes that allocate memory on the free store
+(a.k.a., &ldquo;heap&rdquo;); some users might prefer the more expressive name or a function that returns <tt>*this</tt>.
+</td></tr></table>
+</blockquote>
+
+<pre>
+integer&amp; set_to_one(bool <i>negative</i> = false);
+</pre>
+<blockquote>
+<tt>set_to_one(false)</tt> assigns +1 to <tt>*this</tt>;<br><tt>set_to_one(true)</tt> assigns &minus;1 to <tt>*this</tt>.
+</blockquote>
+
+<pre>
+integer&amp; negate() noexcept;
+</pre>
+<blockquote>
+<tt>negate()</tt> changes the sign of <tt>*this</tt> if <tt>*this</tt> is non-zero.&nbsp;&nbsp;It
+will never create a negative zero.
+</blockquote>
+
+<pre>
+integer&amp; abs() noexcept;
+</pre>
+<blockquote>
+<tt>abs()</tt> unconditionally makes <tt>*this</tt> non-negative.
+</blockquote>
+
+<p>All but <tt>clear()</tt> return <tt>*this</tt>.
+
+<p><a name="arith"><hr></a>
+<h3>Arithmetic operations</h3>
+<pre>
+integer&amp; operator++();
+integer&amp; operator--();
+
+integer  operator++(int);
+integer  operator--(int);
+
+integer&amp; operator+=(const integer&amp;);
+integer&amp; operator-=(const integer&amp;);
+integer&amp; operator*=(const integer&amp;);
+integer&amp; operator/=(const integer&amp;);
+integer&amp; operator%=(const integer&amp;);
+</pre>
+<blockquote>
+Overloads of all the usual arithmetic operators that apply to integers are provided.&nbsp;&nbsp;Division
+truncates the quotient toward zero.&nbsp;&nbsp;Division by zero throws a <tt>domain_error</tt>
+exception.&nbsp;&nbsp;Overloads of the operators that don&rsquo;t also do assignment are provided
+as nonmember functions <a href="#nonmemarith">shown below</a>.
+</blockquote>
+
+<pre>
+struct div_t final
+{
+    integer quot, rem;
+    // All the <a href="https://www.cplusplus.com/doc/tutorial/classes2/">special member functions</a> default.
+    void swap(div_t&amp;);
+};
+div_t div(const integer&amp; <i>divisor</i>) const;
+</pre>
+
+<blockquote>
+<tt>integer::div</tt> is inspired by <tt>std::div</tt>.&nbsp;&nbsp;It divides <tt>*this</tt> by <tt><i>divisor</i></tt>
+and returns the quotient and remainder in an <tt>integer::div_t</tt>.&nbsp;&nbsp;The quotient
+will be truncated toward zero; the remainder will have the same sign as <tt>*this</tt> or be
+zero.&nbsp;&nbsp;<tt>quot</tt>&nbsp;<tt>*</tt>&nbsp;<tt><i>divisor</i></tt>&nbsp;<tt>+</tt>&nbsp;<tt>rem</tt>&nbsp;<tt>==</tt>&nbsp;<tt>*this</tt>.
+
+<p><tt>integer::div_t</tt>s are freely copyable,
+<a href="https://www.cprogramming.com/c++11/rvalue-references-and-move-semantics-in-c++11.html">moveable</a>,
+and swappable.
+</blockquote>
+
+<pre>
+<a name="pow">integer&amp; pow(int)</a>;
+integer&amp; sqr() { /* <b><i>as if:</i></b> */ return pow(2); }
+</pre>
+<blockquote>
+Raise <tt>*this</tt> to some integral power not less than zero and return
+<tt>*this</tt>.&nbsp;&nbsp;<b>0<sup>0</sup> sets <tt>*this</tt> to +1.</b>
+
+<p>Note that a negative or fractional exponent wouldn&rsquo;t yield an integer; and <nobr><tt>pow()</tt></nobr>
+will throw an <tt>invalid_argument</tt> exception if you pass a negative value.
+<table border=0><tr><td bgcolor=lightgrey>
+This is better than just declaring the argument <tt>unsigned</tt> because you wouldn&rsquo;t want
+an argument like &minus;2 to get modwrapped to some huge value (which could be a debugging nightmare).
+</td></tr></table>
+</blockquote>
+
+<p><a name="bitwise"><hr></a>
+<h3>Bitwise operations</h3>
+<pre>
+integer&amp; complement() noexcept;
+integer&amp; operator&amp;=(const integer&amp;) noexcept;
+integer&amp; operator|=(const integer&amp;);
+integer&amp; operator^=(const integer&amp;);
+integer&amp; operator&lt;&lt;=(int <i>bit_count</i>);
+integer&amp; operator&gt;&gt;=(int <i>bit_count</i>);
+</pre>
+
+<a name="partbitwise">The bitwise operations</a> should be mostly unsurprising, <b>but note</b>:
+<table border=0><tr><td bgcolor=yellow>
+<ul>
+<li><b>The <tt>complement()</tt> function toggles exactly those bits already present in the object.</b>&nbsp;&nbsp;It
+    doesn&rsquo;t generate any representation of an infinite number of most significant 1s, so the result of
+    <nobr><tt>this-&gtcomplement()</tt></nobr> isn&rsquo;t really unbounded.&nbsp;&nbsp;Furthermore,
+    leading zeros can be lost.
+   
+<li><b>Bit counts for shifts are limited to values that can be stored in an <tt>int</tt>.</b>&nbsp;&nbsp;You
+    can&rsquo;t shift by some huge <tt>integer</tt> number of bits in a single operation.
+<li><b>Bitwise operations never change the sign of the object</b> except to insure that there&rsquo;s
+    never a negative zero.
+</ul>
+</td></tr></table>
+
+<p>If the <tt><i>bit_count</i></tt> argument to a shift operator is less than zero, the function will shift
+in the opposite direction by the absolute value of the bit count even if the bit count is
+<nobr>2&rsquo;s-comp.</nobr> <tt>INT_MIN</tt>.
+
+<p><a name="siz"><hr></a>
+<h3>Heap usage</h3>
+<pre>
+bool empty() const noexcept;
+std::size_t elem_size() const noexcept;
+std::size_t size() const noexcept;
+std::size_t capacity() const noexcept;
+void shrink_to_fit();
+</pre>
+
+These functions relate to the number of <b><i>bytes</i></b> that <tt>integer</tt> objects allocate on the free store (a.k.a., &ldquo;heap&rdquo;).
+
+<p>The <tt>integer</tt> class is implemented, in part, as a
+<tt>std::vector&lt;</tt><i>something&nbsp;unsigned</i><tt>&gt;</tt>.&nbsp;&nbsp;The <tt>vector</tt>&rsquo;s element type
+can vary depending on the <nobr>C++</nobr> implementation that&rsquo;s used to compile the code.
+
+<p>All these functions except <nobr><tt>elem_size()</tt></nobr> just call the <tt>vector</tt>&rsquo;s
+member functions of the same name, and then <nobr><tt>size()</tt></nobr> and <nobr><tt>capacity()</tt></nobr>
+multiply by <nobr><b><tt>sizeof(</tt>the <tt>vector</tt>&rsquo;s <tt>value_type)</tt></b></nobr>
+so that users don&rsquo;t have to care what the <tt>value_type</tt> is, and you always
+get the same answer regardless of the details of the implementation.
+
+<p>The <tt>elem_size()</tt> function returns
+<nobr><b><tt>sizeof(</tt>the <tt>vector</tt>&rsquo;s <tt>value_type)</tt></b></nobr>
+in case the user wants to know that.
+
+<p><b>Class invariant:</b>&nbsp;&nbsp;<nobr><tt>is_zero()</tt> <tt>==</tt> <tt>empty()</tt>.</nobr>
+
+<p><a name="nonfunc"><hr size=3></a>
+<h3>Nonmember functions</h3>
+
+<p><a name="nonmisc"><hr></a>
+<h3>Miscellaneous functions</h3>
+
+<pre>
+using std::swap;
+void swap(integer&amp;, integer&amp;);
+void swap(integer::div_t&amp;, integer::div_t&amp;);
+
+integer abs(const integer&amp;);
+
+std::string to_string(const integer&amp;, int <i>radix</i> = 10);
+</pre>
+<blockquote>
+The above all have the same behavior as their corresponding member functions.
+</blockquote>
+
+<pre>
+<a name="gcdlcm">integer gcd(const integer&amp;, const integer&amp;);</a>
+integer lcm(const integer&amp;, const integer&amp;);
+</pre>
+<blockquote>
+<tt>gcd()</tt> returns the greatest common divisor of two <tt>integer</tt>s.&nbsp;&nbsp;If
+either argument is zero, it returns the absolute value of the other one
+(thus, <b>if both arguments are zero, it just returns zero</b>).
+
+<p><tt>lcm()</tt> returns the least common multiple, the smallest integer greater than zero
+that&rsquo;s divisible by both arguments.&nbsp;&nbsp;<b>If either argument is zero,
+it just returns zero.</b>
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+The behavior with zero arguments now mimics <nobr>C++17&rsquo;s</nobr>
+<nobr><tt>std::gcd()</tt></nobr> and <nobr><tt>std::lcm()</tt>.</nobr>&nbsp;&nbsp;A
+previous version would throw an <tt>invalid_argument</tt> exception if both arguments
+<nobr>(<tt>gcd()</tt>)</nobr> or either argument <nobr>(<tt>lcm()</tt>)</nobr> were
+zero.&nbsp;&nbsp;They&rsquo;re still not <tt>noexcept</tt> because they return
+<tt>integer</tt>s by value and so can throw a <tt>bad_alloc</tt>.
+</td></tr></table>
+</blockquote>
+
+<p><a name="nonops"><hr></a>
+<h3>Overloaded operators and non-member <nobr><tt>div()</tt></nobr> and <nobr><tt>pow()</tt></nobr></h3>
+
+<pre>
+bool operator==(const integer&amp;, const integer&amp;) noexcept;
+bool operator!=(const integer&amp;, const integer&amp;) noexcept;
+bool operator&lt; (const integer&amp;, const integer&amp;) noexcept;
+bool operator&gt; (const integer&amp;, const integer&amp;) noexcept;
+bool operator&lt;=(const integer&amp;, const integer&amp;) noexcept;
+bool operator&gt;=(const integer&amp;, const integer&amp;) noexcept;
+</pre>
+<blockquote>
+Note that there&rsquo;s no <a href="https://en.cppreference.com/w/cpp/language/default_comparisons"><tt>operator&lt;=&gt;</tt></a>
+(a.k.a., &ldquo;spaceship operator&rdquo;).&nbsp;&nbsp;That&rsquo;s because the database access library that the <tt>integer</tt> class
+is intended to support tries very hard not to require any language or library features past C++11; and note that we
+always expect strong ordering for integers anyway since we don&rsquo;t have NaNs or infinities to worry about.
+</blockquote>
+
+<pre>
+<a name="nonmemarith">integer operator+(const integer&amp;);</a>
+integer operator-(const integer&amp;);
+</pre>
+<blockquote>
+The unary + operator just returns a copy of its argument; the unary &minus; operator returns a negated copy of its argument.
+</blockquote>
+
+<pre>
+integer operator+(const integer&amp;, const integer&amp;);
+integer operator-(const integer&amp;, const integer&amp;);
+integer operator*(const integer&amp;, const integer&amp;);
+integer operator/(const integer&amp;, const integer&amp;);
+integer operator%(const integer&amp;, const integer&amp;);
+
+<a href="#bigdivt">integer::div_t</a> div(const integer&amp;, const integer&amp;);
+
+integer pow(const integer&amp;, int);
+integer sqr(const integer&amp;);
+</pre>
+<blockquote>
+The nonmember arithmetic operations have the same semantics as do <a href="#arith">their corresponding member functions</a>.
+</blockquote>
+
+<pre>
+integer operator~(const integer&amp;);
+integer operator&amp;(const integer&amp;, const integer&amp;);
+integer operator|(const integer&amp;, const integer&amp;);
+integer operator^(const integer&amp;, const integer&amp;);
+integer operator&lt;&lt;(const integer&amp;, int);
+integer operator&gt;&gt;(const integer&amp;, int);
+</pre>
+<blockquote>
+The nonmember bitwise operators have the same semantics as do <a href="#bitwise">their corresponding member functions</a>,
+except that <nobr><tt>integer::complement()</tt></nobr> and the <b><tt>&amp;=</tt></b> operator will never throw an exception,
+but the nonmember <b><tt>~</tt></b> and <b><tt>&amp;</tt></b> operators can throw
+<tt>bad_alloc</tt> because they make copies of their arguments.
+</blockquote>
+
+<p><a name="iofunc"><hr></a>
+<h3>Formatted I/O</h3>
+<pre>
+template&lt;typename Ch, typename Tr&gt;
+std::basic_ostream&lt;Ch,Tr&gt;&amp; operator&lt;&lt;(std::basic_ostream&lt;Ch,Tr&gt;&amp;, const integer&amp;);
+
+template&lt;typename Ch, typename Tr&gt;
+std::basic_istream&lt;Ch,Tr&gt;&amp; operator&gt;&gt;(std::basic_istream&lt;Ch,Tr&gt;&amp;, integer&amp;);
+</pre>
+
+The canonical iostream insertion and extraction operators are provided.&nbsp;&nbsp;They&rsquo;re
+localized (<tt>ctype</tt> and <tt>numpunct</tt> facets) and recognize all the <tt>ios_base</tt>
+and <tt>basic_ios&lt;&gt;</tt> formatting facilities that make sense for integers.
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+<a href="https://en.cppreference.com/w/cpp/utility/format">C++20&rsquo;s formatting library</a>
+is not supported because, as with the spaceship operator, we deliberately refrain from requiring
+any language or library features past C++11.
+</td></tr></table>
+
+<p><table border=0><tr><td bgcolor=yellow>
+<b>Issue:</b>&nbsp;&nbsp;the author&rsquo;s current implementation of the <tt>&gt;&gt;</tt> operator recognizes localized
+thousands separators but just ignores them.&nbsp;&nbsp;It doesn&rsquo;t require that they be in the right
+places.
+</td></tr></table>
+
+<p><a name="inclio">Although it&rsquo;s not shown above,</a> if you won&rsquo;t be doing any I/O of <tt>integer</tt>s
+in a particular <a href="https://en.cppreference.com/cpp/language/translation_phases">translation unit</a> (TU),
+you can <tt>#define</tt>&nbsp;<tt>INTEGER_NO_IO_OPERATORS</tt> before you include&nbsp;<i>integer.hpp</i>, which might
+save compilation time in complicated builds, although it won&rsquo;t reduce code size or running time.&nbsp;&nbsp;You
+can define that macro in some TUs and not in others without fear of violating the
+<a href="https://en.cppreference.com/cpp/language/definition">one definition rule</a> (ODR).
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+The actual code at the end of <i>integer.hpp</i> is:
+<pre>
+  } // end of namespace bignum
+  #ifndef INTEGER_NO_IO_OPERATORS
+    #include "integer_io.hpp"
+  #endif
+</pre>
+and <i>integer_io.hpp</i> contains the actual template definitions in the <tt>bignum</tt> namespace.&nbsp;&nbsp;The
+hope is that the compiler&rsquo;s lexer won&rsquo;t even have to scan that code if it doesn&rsquo;t need to.
+
+<p><i>integer_io.hpp</i> is a proper header file beginning and ending in the global namespace,
+and with the usual include guard.&nbsp;&nbsp;If you include&nbsp;<i>integer.hpp</i>
+with <tt>INTEGER_NO_IO_OPERATORS</tt> defined, you can still get the I/O operators later
+in the same TU by explicitly including <i>integer_io.hpp</i> yourself.&nbsp;&nbsp;It&rsquo;s
+not clear why you&rsquo;d want to do that, but there it is.<br>
+<table border=0><tr><td bgcolor=yellow>
+And note that any explicit <tt>#include</tt> of <i>integer_io.hpp</i> may appear only in the global namespace
+if you want <a href="https://en.cppreference.com/w/cpp/language/adl">argument-dependent lookup</a> (ADL) to work right.
+</td></tr></table>
+</td></tr></table>
+
+<p><hr size=5>
+All suggestions and corrections will be welcome; all flames will be amusing.<br>
+Mail to was<tt>@</tt>pobox<tt>.</tt>com.
+</body>
+</html>

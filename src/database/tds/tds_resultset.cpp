@@ -2,391 +2,399 @@
 
 #if wxUSE_DATABASE_TDS
 
+template <typename T>
+static T ReadTdsValue(const TDSCOLUMN* column)
+{
+    T value{};
+    if (column->column_data && column->column_cur_size == static_cast<int>(sizeof(T)))
+        std::memcpy(&value, column->column_data, sizeof(T));
+    return value;
+}
+
+static bool wxTdsIsBlobType(const TDS_SERVER_TYPE type)
+{
+    switch (type)
+    {
+        case SYBTEXT:
+        case SYBNTEXT:
+        case SYBIMAGE:
+        case SYBUNITEXT:
+            return true;
+        default:
+            return false;
+    }
+}
+
 // ctor
 wxTdsResultSet::wxTdsResultSet(TDSSOCKET* pDatabase)
- : wxDatabaseResultSet()
+    : wxDatabaseResultSet()
 {
-  m_pDatabase = pDatabase;
-  m_pResultSetMetaData = NULL;
-  m_pResultInfo = NULL;
+    m_pDatabase = pDatabase;
+    m_pResultSetMetaData = nullptr;
+    m_pResultInfo = nullptr;
 }
 
 // dtor
 wxTdsResultSet::~wxTdsResultSet()
 {
-  Close();
+    Close();
 }
 
 
 void wxTdsResultSet::Close()
 {
-  //fprintf(stderr, "wxTdsResultSet::Close()\n");
+    CloseMetaData();
 
-  CloseMetaData();
-
-  //if (m_pResultInfo == NULL)
-    //fprintf(stderr, "m_pResultInfo is still NULL!!!\n");
-  
-  //AML if (m_pResultInfo != NULL)
-  //AML   tds_free_results(m_pResultInfo);
- 
-  FreeResultSets();
+    FreeResultSets();
 }
 
 void wxTdsResultSet::FreeResultSets()
 {
-  //fprintf(stderr, "In wxTdsResultSet::FreeResultSets()\n");
-	int rc;
-	int result_type;
-	//while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_TOKEN_RESULTS)) == TDS_SUCCEED)
-	while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_RETURN_ROW|TDS_TOKEN_RESULTS|TDS_RETURN_COMPUTE)) == /*AML TDS_SUCCEED*/TDS_SUCCESS)
-	// while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_TOKEN_RESULTS|TDS_RETURN_ROWFMT|TDS_RETURN_ROW|TDS_RETURN_COMPUTE)) == TDS_SUCCEED)
-  {
-	switch (result_type)
+    int rc;
+    int result_type;
+
+    while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr,
+                                    TDS_RETURN_ROW | TDS_TOKEN_RESULTS | TDS_RETURN_COMPUTE)) ==
+        TDS_SUCCESS)
     {
-		case TDS_DONE_RESULT:
-		case TDS_DONEPROC_RESULT:
-		case TDS_DONEINPROC_RESULT:
-			/* ignore possible spurious result (TDS7+ send it) */
-		case TDS_STATUS_RESULT:
-			break;
-		case TDS_ROWFMT_RESULT:
-		case TDS_COMPUTEFMT_RESULT:
-		case TDS_DESCRIBE_RESULT:
-			break;
-	   case TDS_ROW_RESULT:
-			//fprintf(stderr, "Warning:  wxTdsResultSet query should not return results.  Type: %d\n", result_type);
-//AML start/*
-			  if (m_pDatabase->current_results && m_pDatabase->current_results->num_cols > 0)
-			  {
-					  fprintf(stderr, "Info:  wxTdsResultSet processing tokens\n");
-  					while (tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_RETURN_ROWFMT|TDS_RETURN_DONE|TDS_RETURN_ROW) == /*AML TDS_SUCCEED*/TDS_SUCCESS)
-				{
-		  			  //fprintf(stderr, "Warning:  wxTdsResultSet TDS_ROW_RESULT query should not return results.  Type: %d\n", result_type);
-						if (result_type != TDS_ROW_RESULT)
-						  break;
-		 
-    					if (!m_pDatabase->current_results)
-	      				continue;
-		  			}
-					  fprintf(stderr, "Info:  wxTdsResultSet done processing tokens\n");
-			  }
-			  else
-			  {
-					  fprintf(stderr, "Info:  wxTdsResultSet NOT processing tokens\n");
-			  }
-//AML end*/
-	if (m_pDatabase != NULL)
-        tds_free_all_results(m_pDatabase);
-      return;
-//AML			  break;
-		default:
-			//fprintf(stderr, "Error:  wxTdsResultSet query should not return results.  Type: %d\n", result_type);
-      // Clean up after ourselves
-      if (m_pDatabase != NULL)
-        tds_free_all_results(m_pDatabase);
-			return;
-		}
-	}
+        switch (result_type)
+        {
+            case TDS_DONE_RESULT:
+            case TDS_DONEPROC_RESULT:
+            case TDS_DONEINPROC_RESULT:
+            /* ignore possible spurious result (TDS7+ send it) */
+            case TDS_STATUS_RESULT:
+                break;
+            case TDS_ROWFMT_RESULT:
+            case TDS_COMPUTEFMT_RESULT:
+            case TDS_DESCRIBE_RESULT:
+                break;
+            case TDS_ROW_RESULT:
+                if (m_pDatabase->current_results && m_pDatabase->current_results->num_cols > 0)
+                {
+                    while (tds_process_tokens(m_pDatabase, &result_type, nullptr,
+                                              TDS_RETURN_ROWFMT | TDS_RETURN_DONE | TDS_RETURN_ROW) ==
+                        TDS_SUCCESS)
+                    {
+                        if (result_type != TDS_ROW_RESULT)
+                            break;
 
-  // Clean up after ourselves
-  if (m_pDatabase != NULL)
-    tds_free_all_results(m_pDatabase);
+                        if (!m_pDatabase->current_results)
+                            continue;
+                    }
+                }
+                if (m_pDatabase != nullptr)
+                    tds_free_all_results(m_pDatabase);
+                return;
+            default:
+                // Clean up after ourselves
+                if (m_pDatabase != nullptr)
+                    tds_free_all_results(m_pDatabase);
+                return;
+        }
+    }
 
-	if (rc == TDS_FAIL)
-  {
-		//fprintf(stderr, "tds_process_tokens() returned TDS_FAIL\n");
-    SetErrorInformationFromDatabaseLayer();
-    ThrowDatabaseException();
-		return;
-	}
-  else if (rc != TDS_NO_MORE_RESULTS)
-  {
-		//fprintf(stderr, "tds_process_tokens() unexpected return\n");
-    SetErrorInformationFromDatabaseLayer();
-    ThrowDatabaseException();
-		return;
-	}
+    // Clean up after ourselves
+    if (m_pDatabase != nullptr)
+        tds_free_all_results(m_pDatabase);
+
+    if (rc == TDS_FAIL)
+    {
+        SetErrorInformationFromDatabaseLayer();
+        ThrowDatabaseException();
+        return;
+    }
+    if (rc != TDS_NO_MORE_RESULTS)
+    {
+        SetErrorInformationFromDatabaseLayer();
+        ThrowDatabaseException();
+        return;
+    }
 }
 
 
 bool wxTdsResultSet::Next()
 {
-  //fprintf(stderr, "In wxTdsResultSet::Next()\n");
-  int nResultType;
-  int nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, TDS_RETURN_ROWFMT|TDS_RETURN_ROW|TDS_RETURN_COMPUTE);
+    constexpr unsigned int stopAtRowMask = TDS_STOPAT_ROWFMT | TDS_RETURN_DONE | TDS_RETURN_ROW | TDS_RETURN_COMPUTE;
+    int nResultType = 0;
 
-  //fprintf(stderr, "Result type: %d, Looking for %d\n", nResultType, TDS_ROWFMT_RESULT);
-  if (nReturn == /*AML TDS_SUCCEED*/TDS_SUCCESS && nResultType == TDS_ROWFMT_RESULT)
-  {
-    PopulateFieldMap();
-    CreateResultSetMetaData();
-    // Go to the next row since the first call only returned the column names
-    nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, TDS_RETURN_ROWFMT|TDS_RETURN_ROW);//|TDS_RETURN_COMPUTE);
-  }
+    for (;;)
+    {
+        TDSRET nReturn = tds_process_tokens(m_pDatabase, &nResultType, nullptr, TDS_TOKEN_RESULTS);
+        if (nReturn == TDS_FAIL)
+        {
+            SetErrorInformationFromDatabaseLayer();
+            if (GetErrorMessage().IsEmpty())
+            {
+                SetErrorCode(wxDATABASE_ERROR);
+                SetErrorMessage("FreeTDS failed while reading query results.");
+            }
+            ThrowDatabaseException();
+            return false;
+        }
+        if (nReturn != TDS_SUCCESS)
+            return false;
 
-  //fprintf(stderr, "tds_process_tokens returned %d (%d ?)\n", nReturn, TDS_SUCCEED);
-  return (nReturn == /*AML TDS_SUCCEED*/TDS_SUCCESS);
+        if (nResultType == TDS_ROWFMT_RESULT)
+        {
+            if (!PopulateFieldMap())
+            {
+                SetErrorCode(wxDATABASE_ERROR);
+                SetErrorMessage("FreeTDS returned column metadata without a result set.");
+                ThrowDatabaseException();
+                return false;
+            }
+            if (m_pResultSetMetaData == nullptr)
+                CreateResultSetMetaData();
+            continue;
+        }
+
+        if (nResultType == TDS_ROW_RESULT || nResultType == TDS_COMPUTE_RESULT)
+        {
+            // TDS_TOKEN_RESULTS stops before the row token. Process it so the
+            // current row's column data is populated before returning to the caller.
+            nReturn = tds_process_tokens(m_pDatabase, &nResultType, nullptr, stopAtRowMask);
+            if (nReturn == TDS_FAIL)
+            {
+                SetErrorInformationFromDatabaseLayer();
+                if (GetErrorMessage().IsEmpty())
+                {
+                    SetErrorCode(wxDATABASE_ERROR);
+                    SetErrorMessage("FreeTDS failed while reading query results.");
+                }
+                ThrowDatabaseException();
+                return false;
+            }
+            if (nReturn != TDS_SUCCESS)
+                return false;
+
+            if (nResultType == TDS_ROW_RESULT || nResultType == TDS_COMPUTE_RESULT)
+            {
+                if (m_pResultInfo == nullptr && !PopulateFieldMap())
+                {
+                    SetErrorCode(wxDATABASE_ERROR);
+                    SetErrorMessage("FreeTDS returned a row without result metadata.");
+                    ThrowDatabaseException();
+                    return false;
+                }
+                if (m_pResultSetMetaData == nullptr)
+                    CreateResultSetMetaData();
+                return true;
+            }
+
+            // The token was a DONE result rather than a row. Continue until the
+            // next row or the end of the result stream.
+        }
+    }
 }
 
-void wxTdsResultSet::PopulateFieldMap()
+bool wxTdsResultSet::PopulateFieldMap()
 {
-  //fprintf(stderr, "In wxTdsResultSet::PopulateFieldMap()\n");
+    m_pResultInfo = m_pDatabase
+                        ? (m_pDatabase->current_results ? m_pDatabase->current_results : m_pDatabase->res_info)
+                        : nullptr;
 
-  TDSCOLUMN* curcol;
-  //switch (nResultType)
-  //{
-  //  case TDS_ROW_RESULT:
-      m_pResultInfo = m_pDatabase->res_info;
-      for (int i = 0; i < m_pResultInfo->num_cols; i++)
-      {
-        curcol = m_pResultInfo->columns[i];
-        char* pCharBuffer = new char[(curcol->column_name/*AML len*/->dstr_size)+1];
-        memset(pCharBuffer, 0, (curcol->column_name/*AML len*/->dstr_size)+1);
-        strncpy(pCharBuffer, curcol->column_name->dstr_s, curcol->column_name/*AML len*/->dstr_size);
-        wxString colName = ConvertFromUnicodeStream(pCharBuffer);
-        wxDELETEA(pCharBuffer);
-        //fprintf(stderr, "column name(%d) = '%s'\n", i, colName.c_str());
+    if (m_pResultInfo == nullptr) return false;
+
+    for (int i = 0; i < m_pResultInfo->num_cols; i++)
+    {
+        TDSCOLUMN const* curcol = m_pResultInfo->columns[i];
+        const auto* name = curcol->column_name;
+        const wxString colName = ConvertFromUnicodeStream(name->dstr_s, static_cast<size_t>(name->dstr_size));
         m_FieldLookupMap[colName] = i;
+    }
 
-        /*
-        src = curcol->column_data;
-        if (verbose)
-        {
-          srctype = curcol->column_type;
-          srclen = curcol->column_size;
-          tds_convert(&ctx, srctype, (TDS_CHAR *) src, srclen, SYBCHAR, &cr);
-          printf("col %i is %s\n", i, cr.c);
-        }
-        if (i == 0)
-        {
-          src_id = *(int *) src;
-        }
-        else
-        {
-          src_val = *(float *) src;
-          src_err = src_val - sybreal[src_id];
-          if (src_err != 0.0)
-          {
-            src_err = src_err / src_val;
-          }
-          if (src_err < -tolerance || src_err > tolerance)
-          {
-            //fprintf(stderr, "SYBREAL expected %.8g  got %.8g\n",
-            sybreal[src_id], src_val);
-            //fprintf(stderr, "Error was %.4g%%\n", 100 * src_err);
-            return 1;
-          }
-        }*/
-      }
-  //    row_count++;
-  //  case TDS_COMPUTE_RESULT:
-  //    break;
-  //  default:
-  //    fprintf(stderr, "tds_process_tokens() unexpected result\n");
-  //    break;
-  //}
+    return true;
 }
 
 
 // get field
-int wxTdsResultSet::GetResultInt(int nField)
+bool wxTdsResultSet::IsFieldNull(const int nField)
 {
-  return (int)GetResultLong(nField);
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
+    if (curcol == nullptr) return true;
+    if (curcol->column_cur_size < 0) return true;
+    return false;
 }
 
-wxString wxTdsResultSet::GetResultString(int nField)
+bool wxTdsResultSet::GetResultBool(const int nField)
 {
-  TDSCOLUMN *curcol = m_pDatabase->current_results->columns[nField-1];
-  TDS_CHAR *src = (TDS_CHAR *) curcol->column_data;
-
-  wxString strValue = wxEmptyString;
-  if (curcol->column_cur_size > 0)
-  {
-    char* pCharBuffer = new char[(curcol->column_cur_size)+1];
-    memset(pCharBuffer, 0, (curcol->column_cur_size)+1);
-    strncpy(pCharBuffer, src, curcol->column_cur_size);
-    //fprintf(stderr, "char buffer: '%s'\n", pCharBuffer);
-    strValue = ConvertFromUnicodeStream(pCharBuffer);
-    //fprintf(stderr, "strValue: '%s'\n", strValue.c_str());
-    wxDELETEA(pCharBuffer);
-  }
-
-  return strValue;
+    const long nValue = GetResultLong(nField);
+    return nValue != 0;
 }
 
-long wxTdsResultSet::GetResultLong(int nField)
+int wxTdsResultSet::GetResultInt(const int nField)
 {
-  //fprintf(stderr, "In GetResultLong(%d)\n", nField);
-  TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField-1];
-  const int* src = (const int*) curcol->column_data;
-  //fprintf(stderr, "%d\n", *src);
-
-  long nValue = 0;
-  wxString strValue = wxString::Format(_("%d"), *src);
-  strValue.ToLong(&nValue);
-
-  return nValue;
+    return CheckedInteger<int>(GetResultLong(nField));
 }
 
-bool wxTdsResultSet::GetResultBool(int nField)
+long wxTdsResultSet::GetResultLong(const int nField)
 {
-  long nValue = GetResultLong(nField);
-
-  return (nValue != 0);
+    return CheckedInteger<long>(GetResultLongLong(nField));
 }
 
-wxDateTime wxTdsResultSet::GetResultDate(int nField)
+long long wxTdsResultSet::GetResultLongLong(const int nField)
 {
-  // Don't use nField-1 here since GetResultString will take care of that
-  TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField-1];
-  TDS_DATETIME* dateTime = (TDS_DATETIME*) curcol->column_data;
-  //fprintf(stderr, "Retrieved dtdays = %d, dttime = %d\n", dateTime->dtdays, dateTime->dttime);
-
-  if (curcol->column_cur_size < 0)
-    return wxInvalidDateTime;
-
-  TDSDATEREC dateRec;
-  TDS_INT nReturn = tds_datecrack(/*curcol->on_server.column_type*/SYBDATETIME, dateTime, &dateRec);
-  if (nReturn == TDS_FAIL)
-    return wxInvalidDateTime;
-
-  //fprintf(stderr, "Second retrieved as %d\n", dateRec.second);
-
-  wxDateTime date;
-  date.Set(dateRec.day, wxDateTime::Month(dateRec.month), dateRec.year,
-    dateRec.hour, dateRec.minute, dateRec.second, dateRec./*AML millisecond*/decimicrosecond*10000);
-
-  return date;
-}
-
-double wxTdsResultSet::GetResultDouble(int nField)
-{
-  TDSCOLUMN *curcol = m_pDatabase->current_results->columns[nField-1];
-  const double* src = (const double*) curcol->column_data;
-
-  double dblValue = *src;
-  
-  return dblValue;
-}
-
-void* wxTdsResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
-{
-  TDSCOLUMN *curcol = m_pDatabase->current_results->columns[nField-1];
-  TDS_CHAR *src = (TDS_CHAR *) curcol->column_data;
-
-  if (curcol->column_cur_size < 0)
-    return NULL;
-
-  if (is_blob_type(curcol->column_type))
-  {
-    TDSBLOB *blob = (TDSBLOB*) src;
-
-    src = blob->textvalue;
-  }
-  else
-  {
-    //fprintf(stderr, "Not a blob!!!\n");
-    return NULL;
-  }
-
-  int nLength = curcol->column_cur_size;
-  //fprintf(stderr, "Blob size = %d\n", nLength);
-  void* pBuffer = Buffer.GetWriteBuf(nLength);
-  memcpy(pBuffer, src, nLength);
-  //AML start
-	Buffer.SetDataLen(nLength);
-	//AML end
-
-  return Buffer.GetData();
-
-/*
-  CONV_RESULT cr;
-  int conv_type = tds_get_conversion_type(curcol->column_type, curcol->column_size);
-  if (tds_convert(test_context, conv_type, src, curcol->column_cur_size, SYBVARCHAR, &cr) < 0)
-  {
-    //fprintf(stderr, "Error converting\n");
-    free(cr.c);
-    return NULL;
-  }
-  else
-  {
-    if (strcmp(data[i_row].result, cr.c) != 0)
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
+    if (curcol->column_cur_size <= 0) return 0;
+    switch (tds_get_conversion_type(curcol->column_type, curcol->column_cur_size))
     {
-      //fprintf(stderr, "Failed! Is \n%s\nShould be\n%s\n", cr.c, data[i_row].result);
-      free(cr.c);
-      return NULL;
+        case SYBBIT:
+        case SYBINT1: return ReadTdsValue<TDS_TINYINT>(curcol);
+        case SYBINT2: return ReadTdsValue<TDS_SMALLINT>(curcol);
+        case SYBINT4: return ReadTdsValue<TDS_INT>(curcol);
+        case SYBINT8: return CheckedInteger<long long>(ReadTdsValue<TDS_INT8>(curcol));
+        default: return 0;
     }
-    free(cr.c);
-  }
-
-  return Buffer.GetData();
-*/
 }
 
-bool wxTdsResultSet::IsFieldNull(int nField)
+double wxTdsResultSet::GetResultDouble(const int nField)
 {
-  TDSCOLUMN *curcol = m_pDatabase->current_results->columns[nField-1];
-  if (curcol == NULL)
-    return true;
-  if (curcol->column_cur_size < 0)
-    return true;
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
+    if (curcol->column_cur_size <= 0) return 0.0;
+    switch (tds_get_conversion_type(curcol->column_type, curcol->column_cur_size))
+    {
+        case SYBREAL: return ReadTdsValue<TDS_REAL>(curcol);
+        case SYBFLT8: return ReadTdsValue<TDS_FLOAT>(curcol);
+        default: return 0.0;
+    }
+}
 
-  return false;
+wxString wxTdsResultSet::DoGetResultDecimal(int field)
+{
+    const auto* column = m_pDatabase->current_results->columns[field - 1];
+    if (column->column_type == SYBNUMERIC || column->column_type == SYBDECIMAL)
+    {
+        const auto number = ReadTdsValue<TDS_NUMERIC>(column);
+        char text[MAXPRECISION + 4] = {};
+        if (tds_numeric_to_string(&number, text) > 0) return wxString::FromAscii(text);
+        return {};
+    }
+    if (is_char_type(column->column_type) && !wxTdsIsBlobType(column->column_type))
+        return GetResultString(field);
+    return {};
+}
+
+long long wxTdsResultSet::DoGetResultTime(int field)
+{
+    const auto* column = m_pDatabase->current_results->columns[field - 1];
+    // SQL Server sends TIME as character data on TDS versions before 7.3.
+    if (is_char_type(column->column_type) && !wxTdsIsBlobType(column->column_type))
+        return wxDatabaseResultSet::DoGetResultTime(field);
+    if (column->column_type != SYBMSTIME || column->column_cur_size != sizeof(TDS_DATETIMEALL))
+        return -1;
+    return ReadTdsValue<TDS_DATETIMEALL>(column).time / 10000;
+}
+
+wxDateTime wxTdsResultSet::GetResultDate(const int nField)
+{
+    const TDSCOLUMN* curcol = m_pDatabase->current_results->columns[nField - 1];
+    if (!curcol->column_data || curcol->column_cur_size <= 0) return wxInvalidDateTime;
+    const auto type = tds_get_conversion_type(curcol->column_type, curcol->column_cur_size);
+    TDSDATEREC dateRec{};
+    TDSRET nReturn;
+    if (type == SYBDATETIME && curcol->column_cur_size == sizeof(TDS_DATETIME))
+    {
+        const auto value = ReadTdsValue<TDS_DATETIME>(curcol);
+        nReturn = tds_datecrack(type, &value, &dateRec);
+    }
+    else if ((type == SYBMSDATETIME2 || type == SYBMSDATE || type == SYBMSDATETIMEOFFSET) &&
+             curcol->column_cur_size == sizeof(TDS_DATETIMEALL))
+    {
+        const auto value = ReadTdsValue<TDS_DATETIMEALL>(curcol);
+        nReturn = tds_datecrack(type, &value, &dateRec);
+    }
+    else return wxInvalidDateTime;
+    if (nReturn == TDS_FAIL) return wxInvalidDateTime;
+
+    wxDateTime date;
+    date.Set(dateRec.day, static_cast<wxDateTime::Month>(dateRec.month), dateRec.year,
+             dateRec.hour, dateRec.minute, dateRec.second, dateRec.decimicrosecond / 10000);
+
+    return date;
+}
+
+wxDateTime wxTdsResultSet::GetResultDateTime(int field)
+{
+    // Older TDS protocols return SQL Server DATETIME2 as ISO text.
+    const auto* column = m_pDatabase->current_results->columns[field - 1];
+    if (is_char_type(column->column_type) && !wxTdsIsBlobType(column->column_type))
+        return wxDatabaseResultSet::GetResultDateTime(field);
+    return GetResultDate(field);
+}
+
+wxString wxTdsResultSet::GetResultString(const int nField)
+{
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
+    if (curcol->column_cur_size <= 0 || !curcol->column_data) return {};
+    return ConvertFromUnicodeStream(reinterpret_cast<const char*>(curcol->column_data),
+                                    static_cast<size_t>(curcol->column_cur_size));
+}
+
+void* wxTdsResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
+{
+    TDSCOLUMN const* curcol = m_pDatabase->current_results->columns[nField - 1];
+    if (curcol->column_cur_size < 0 || !curcol->column_data || !wxTdsIsBlobType(curcol->column_type))
+        return nullptr;
+
+    TDSBLOB blob;
+    std::memcpy(&blob, curcol->column_data, sizeof(blob));
+    if (!blob.textvalue) return nullptr;
+
+    const auto nLength = static_cast<size_t>(curcol->column_cur_size);
+    void* pBuffer = Buffer.GetWriteBuf(nLength);
+    std::memcpy(pBuffer, blob.textvalue, nLength);
+    Buffer.SetDataLen(nLength);
+
+    return Buffer.GetData();
 }
 
 int wxTdsResultSet::LookupField(const wxString& strField)
 {
-  StringToIntMap::iterator SearchIterator = m_FieldLookupMap.find(strField);
-  if (SearchIterator == m_FieldLookupMap.end())
-  {
-    wxString msg(_("Field '") + strField + _("' not found in the resultset"));
+    const auto SearchIterator = m_FieldLookupMap.find(strField);
+    if (SearchIterator == m_FieldLookupMap.end())
+    {
+        const wxString msg(_("Field '") + strField + _("' not found in the resultset"));
 #if wxUSE_DATABASE_EXCEPTIONS
-    wxDatabaseException error(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
-    throw error;
+        throw wxDatabaseException(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
 #else
-    wxLogError(msg);
+        wxLogError(msg);
 #endif
-    //return -1;
-  }
-  else
-  {
-    return ((*SearchIterator).second + 1);  // Add +1 to make the result set 1-based rather than 0-based
-  }
+    }
+
+    return SearchIterator->second + 1; // Add +1 to make the result set 1-based rather than 0-based
 }
 
 void wxTdsResultSet::CreateResultSetMetaData()
 {
-  m_pResultSetMetaData = new wxTdsResultSetMetaData(m_pResultInfo);
-  LogMetaDataForCleanup(m_pResultSetMetaData);
+    m_pResultSetMetaData = new wxTdsResultSetMetaData(m_pResultInfo);
+    LogMetaDataForCleanup(m_pResultSetMetaData);
 }
 
 wxResultSetMetaData* wxTdsResultSet::GetMetaData()
 {
-  if (m_pResultSetMetaData == NULL)
-  {
-    // Just grab the result set info
-    int nResultType;
-    int nReturn = tds_process_tokens(m_pDatabase, &nResultType, NULL, TDS_RETURN_ROWFMT);
-
-    if (nReturn == /*AML TDS_SUCCEED*/TDS_SUCCESS && nResultType == TDS_ROWFMT_RESULT)
+    if (m_pResultSetMetaData == nullptr)
     {
-      PopulateFieldMap();
-      CreateResultSetMetaData();
-    }
-  }
+        // Just grab the result set info
+        int nResultType;
+        const int nReturn = tds_process_tokens(m_pDatabase, &nResultType, nullptr, TDS_RETURN_ROWFMT);
 
-  return m_pResultSetMetaData;
+        if (nReturn == TDS_SUCCESS &&
+            nResultType == TDS_ROWFMT_RESULT && PopulateFieldMap())
+            CreateResultSetMetaData();
+    }
+
+    return m_pResultSetMetaData;
 }
 
 void wxTdsResultSet::SetErrorInformationFromDatabaseLayer()
 {
-  wxTdsDatabase* pDatabase = wxTdsDatabase::LookupTdsLayer(/*AML m_pDatabase->tds_ctx*/tds_get_ctx(m_pDatabase));
-  if (pDatabase != NULL)
-  {
-    SetErrorCode(pDatabase->GetErrorCode());
-    SetErrorMessage(pDatabase->GetErrorMessage());
-  }
+    wxTdsDatabase const* pDatabase = wxTdsDatabase::LookupTdsLayer(tds_get_ctx(m_pDatabase));
+    if (pDatabase != nullptr)
+    {
+        SetErrorCode(pDatabase->GetErrorCode());
+        SetErrorMessage(pDatabase->GetErrorMessage());
+    }
 }
 
-#endif//wxUSE_DATABASE_TDS
+#endif //wxUSE_DATABASE_TDS

@@ -2,50 +2,56 @@
 
 #if wxUSE_DATABASE_ODBC
 
+#include <string>
+
 #include <wx/arrimpl.cpp> // this is a magic incantation which must be done!
 WX_DEFINE_OBJARRAY(ValuesArray);
 
-#define ODBC_FIELD_NAME_LEN 71
+constexpr SQLSMALLINT ODBC_FIELD_NAME_LEN = 8192;
 
 // ctor
-wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface): wxDatabaseResultSet()
+wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface) : wxDatabaseResultSet()
 {
     m_pInterface = pInterface;
-    m_pStatement = NULL;
-    m_pOdbcStatement = NULL;
+    m_pStatement = nullptr;
+    m_pOdbcStatement = nullptr;
     m_bManageStatement = false;
 }
 
-wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface, wxOdbcPreparedStatement* pStatement, bool bManageStatement, int nCol)
- : wxDatabaseResultSet()
+wxOdbcResultSet::wxOdbcResultSet(wxOdbcInterface* pInterface, wxOdbcPreparedStatement* pStatement,
+                                 const bool bManageStatement, const int nCol)
+    : wxDatabaseResultSet()
 {
     m_pInterface = pInterface;
     m_pStatement = pStatement;
+    SetEncoding(pStatement->GetEncoding());
     m_pOdbcStatement = m_pStatement->GetLastStatement();
     m_bManageStatement = bManageStatement;
 
     // Populate field lookup map
-    SQLTCHAR field_name[ODBC_FIELD_NAME_LEN];
+    SQLCHAR field_name[ODBC_FIELD_NAME_LEN];
     SQLSMALLINT colnamelen;
-   
-    for (int i=0; i<nCol; i++)
+
+    for (int i = 0; i < nCol; i++)
     {
-        UWORD col = i+1;
-        long nReturn = m_pInterface->GetSQLColAttributes()(m_pOdbcStatement, col, SQL_COLUMN_NAME,
-	                      field_name,
-                          ODBC_FIELD_NAME_LEN, &colnamelen, 0);
-        if ( nReturn != SQL_SUCCESS && nReturn != SQL_SUCCESS_WITH_INFO )
+        const UWORD col = i + 1;
+        const long nReturn = m_pInterface->GetSQLColAttributes()(
+            m_pOdbcStatement, col, SQL_COLUMN_NAME, field_name, ODBC_FIELD_NAME_LEN, &colnamelen, 0);
+        if (nReturn != SQL_SUCCESS && nReturn != SQL_SUCCESS_WITH_INFO)
         {
             InterpretErrorCodes(nReturn, m_pOdbcStatement);
             ThrowDatabaseException();
             return;
         }
-        
-#if wxUSE_UNICODE
-		wxString strField = ConvertFromUnicodeStream((const char*)(wxChar*)field_name);
-#else
-		wxString strField((wxChar*)field_name);
-#endif
+
+        if (colnamelen < 0 || static_cast<size_t>(colnamelen) >= sizeof(field_name))
+        {
+            SetErrorCode(wxDATABASE_ENCODING_ERROR);
+            SetErrorMessage("Invalid ODBC column name length");
+            ThrowDatabaseException();
+        }
+        wxString strField = ConvertFromUnicodeStream(reinterpret_cast<const char*>(field_name),
+                                                     static_cast<size_t>(colnamelen));
         m_FieldLookupMap[strField.Upper()] = i;
     }
 }
@@ -69,14 +75,8 @@ void wxOdbcResultSet::Close()
 {
     CloseMetaData();
 
-    if (m_bManageStatement)
-    {
-        if (m_pStatement != NULL)
-        {
-            //m_pStatement->Close();
-            wxDELETE(m_pStatement);
-        }
-    }
+    if (m_bManageStatement && m_pStatement != nullptr)
+        wxDELETE(m_pStatement);
 }
 
 
@@ -87,14 +87,13 @@ bool wxOdbcResultSet::Next()
 
     m_BlobMap.clear();
 
-    if (m_pOdbcStatement == NULL)
+    if (m_pOdbcStatement == nullptr)
         m_pOdbcStatement = m_pStatement->GetLastStatement();
 
-    long nReturn = m_pInterface->GetSQLFetch()( m_pOdbcStatement );
-     
-    if ( nReturn != SQL_SUCCESS && nReturn != SQL_SUCCESS_WITH_INFO )
+    const long nReturn = m_pInterface->GetSQLFetch()(m_pOdbcStatement);
+    if (nReturn != SQL_SUCCESS && nReturn != SQL_SUCCESS_WITH_INFO)
     {
-        if ( nReturn == SQL_NO_DATA )
+        if (nReturn == SQL_NO_DATA)
             return false;
 
         InterpretErrorCodes(nReturn, m_pOdbcStatement);
@@ -103,57 +102,57 @@ bool wxOdbcResultSet::Next()
     }
 
     m_fieldValues.Clear();
-    for ( int i=0; i<(int)m_FieldLookupMap.size(); i++ )
-        m_fieldValues.push_back( wxVariant() );
-      
+    for (size_t i = 0; i < m_FieldLookupMap.size(); i++)
+        m_fieldValues.push_back(wxVariant());
+
     return true;
 }
 
 
 // get field
-bool wxOdbcResultSet::IsFieldNull(int nField)
+bool wxOdbcResultSet::IsFieldNull(const int nField)
 {
-  // Some ODBC drivers (i.e. MS SQL SERVER) need the fields to be retrieved in order
-  for (int ctr = 1; ctr < nField; ctr++)
-  {
-    if (m_fieldValues[ctr-1].IsNull())
+    // Some ODBC drivers (i.e. MS SQL SERVER) need the fields to be retrieved in order
+    for (int ctr = 1; ctr < nField; ctr++)
     {
-      if (IsBlob(ctr))
-      {
+        if (m_RetrievedValues.find(ctr) == m_RetrievedValues.end())
+        {
+            if (IsBlob(ctr))
+            {
+                wxMemoryBuffer buffer;
+                GetResultBlob(ctr, buffer);
+            }
+            else
+            {
+                RetrieveFieldData(ctr);
+            }
+        }
+    }
+
+    if (!IsBlob(nField))
+    {
+        if (m_RetrievedValues.find(nField) == m_RetrievedValues.end())
+        {
+            RetrieveFieldData(nField);
+        }
+    }
+    else
+    {
         wxMemoryBuffer buffer;
-        GetResultBlob(ctr, buffer);
-      }
-      else
-      {
-        RetrieveFieldData(ctr);
-      }
+        void const* pBlob = GetResultBlob(nField, buffer);
+        if (pBlob == nullptr)
+            m_NullValues.insert(nField);
     }
-  }
 
-  if (!IsBlob(nField))
-  {
-    if (m_RetrievedValues.find(nField) == m_RetrievedValues.end())
-    {
-      RetrieveFieldData(nField);
-    }
-  }
-  else
-  {
-    wxMemoryBuffer buffer;
-    void* pBlob = GetResultBlob(nField, buffer);
-    if (pBlob == NULL)
-      m_NullValues.insert(nField);
-  }
-
-  return (m_NullValues.find(nField) != m_NullValues.end());
+    return (m_NullValues.find(nField) != m_NullValues.end());
 }
 
-int wxOdbcResultSet::GetFieldLength(int nField)
+int wxOdbcResultSet::GetFieldLength(const int nField)
 {
     // Some ODBC drivers (i.e. MS SQL SERVER) need the fields to be retrieved in order
     for (int ctr = 1; ctr <= nField; ctr++)
     {
-        if (m_fieldValues[ctr-1].IsNull())
+        if (m_RetrievedValues.find(ctr) == m_RetrievedValues.end())
         {
             if (!IsBlob(ctr))
             {
@@ -166,374 +165,325 @@ int wxOdbcResultSet::GetFieldLength(int nField)
             }
         }
     }
-    /*
-    if (m_fieldValues[nField-1].IsNull())
-        RetrieveFieldData(nField);
-        */
 
-    wxString strValue = m_fieldValues[nField-1].GetString();
-
-    strValue = strValue.Trim();
-    size_t real_size = strValue.Length();
-
-    return real_size;
+    wxString strValue = m_fieldValues[nField - 1].GetString();
+    return strValue.Trim().Length();
 }
 
-void wxOdbcResultSet::RetrieveFieldData(int nField)
+void wxOdbcResultSet::RetrieveFieldData(const int nField)
 {
     if (nField != -1)
     {
-      SQLRETURN rc;
-      SQLSMALLINT buflen;
-      unsigned long int colType;
-      rc = m_pInterface->GetSQLColAttribute()(m_pOdbcStatement, nField, SQL_DESC_TYPE, NULL, 0,
-        &buflen, &colType);
+        SQLSMALLINT buflen;
+        unsigned long int colType;
+        SQLRETURN rc = m_pInterface->GetSQLColAttribute()(
+            m_pOdbcStatement, nField, SQL_DESC_CONCISE_TYPE, nullptr, 0, &buflen, &colType);
 
-      if (SQL_FLOAT == colType || SQL_DOUBLE == colType)
-      {
-        SQLFLOAT ret;
-        SQLLEN sqlPtr;
-        rc = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_DOUBLE, &ret, 0, &sqlPtr);
-        if (rc != SQL_SUCCESS && rc != SQL_SUCCESS_WITH_INFO)
+        if (SQL_FLOAT == colType || SQL_DOUBLE == colType)
         {
-          InterpretErrorCodes(rc, m_pOdbcStatement);
-          ThrowDatabaseException();
-          return;
-        }
-        // Mark this field as retrieved
-        m_RetrievedValues.insert(nField);
-        // Record whether this field is NULL
-        if (sqlPtr == SQL_NULL_DATA)
-        {
-          m_NullValues.insert(nField);
-          ret = 0;
-          m_fieldValues[nField-1] = ret;
-        }
-        else
-        {
-          m_fieldValues[nField-1] = ret;
-        }
-      }
-      else if (SQL_DATETIME == colType)
-      {
-        TIMESTAMP_STRUCT ret;
-        SQLLEN sqlPtr;
-        rc = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_TIMESTAMP, &ret, sizeof(ret),
-          &sqlPtr);
-
-        if (rc != SQL_SUCCESS && rc != SQL_SUCCESS_WITH_INFO)
-        {
-          InterpretErrorCodes(rc, m_pOdbcStatement);
-          ThrowDatabaseException();
-          return;
-        }
-        // Mark this field as retrieved
-        m_RetrievedValues.insert(nField);
-        // Record whether this field is NULL
-        if (sqlPtr == SQL_NULL_DATA)
-        {
-          m_NullValues.insert(nField);
-          //m_fieldValues[nField-1] = wxInvalidDateTime;
-        }
-        else
-        {
-          /*
-          wxPrintf(_T("day = %d, month = %d, year = %d, hour = %d, minute = %d, second = %d, fraction = %d\n"), 
-            ret.day, ret.month, ret.year, ret.hour, ret.minute, ret.second, ret.fraction);*/
-          wxDateTime dt(ret.day, wxDateTime::Month(ret.month-1), ret.year, ret.hour,
-            ret.minute, ret.second, ret.fraction);
-          m_fieldValues[nField-1] = dt;
-        }
-      }
-      else
-      {
-        wxString strValue;
-        SQLPOINTER buff[8192];
-
-        memset(buff, 0, 8192*sizeof(SQLTCHAR));
-
-        SQLINTEGER  col_size         = 8192;
-        SQLLEN  real_size        = 0;
-
-        if (m_pOdbcStatement == NULL)
-            m_pOdbcStatement = m_pStatement->GetLastStatement();
-
-		SQLRETURN nRet = m_pInterface->GetSQLGetData()( m_pOdbcStatement, nField, SQL_C_TCHAR, buff, col_size, &real_size ); // should SQL_C_CHAR be SQL_C_TCHAR?
-        if ( nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO )
-        {
-            InterpretErrorCodes(nRet, m_pOdbcStatement);
-            ThrowDatabaseException();
-            return;
-        }
-        strValue += ConvertFromUnicodeStream((const wxChar*)/*(const char*)*/buff);
-        // Mark this field as retrieved
-        m_RetrievedValues.insert(nField);
-        // Record whether this field is NULL
-        if (real_size == SQL_NULL_DATA)
-          m_NullValues.insert(nField);
-
-        if ( real_size > col_size )
-        {
-            while ( nRet != SQL_NO_DATA )
+            SQLFLOAT ret;
+            SQLLEN sqlPtr;
+            rc = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_DOUBLE, &ret, 0, &sqlPtr);
+            if (rc != SQL_SUCCESS && rc != SQL_SUCCESS_WITH_INFO)
             {
-                nRet = m_pInterface->GetSQLGetData()( m_pOdbcStatement, nField, SQL_C_TCHAR, buff, col_size, &real_size ); // should SQL_C_CHAR be SQL_C_TCHAR?
-                if ( nRet != SQL_SUCCESS && nRet != SQL_SUCCESS_WITH_INFO && nRet != SQL_NO_DATA )
+                InterpretErrorCodes(rc, m_pOdbcStatement);
+                ThrowDatabaseException();
+                return;
+            }
+
+            // Mark this field as retrieved
+            m_RetrievedValues.insert(nField);
+            // Record whether this field is nullptr
+            if (sqlPtr == SQL_NULL_DATA)
+            {
+                m_NullValues.insert(nField);
+                ret = 0;
+                m_fieldValues[nField - 1] = ret;
+            }
+            else
+            {
+                m_fieldValues[nField - 1] = ret;
+            }
+        }
+        // Fetch TIME as text because SQL_TIME_STRUCT has no fractional seconds.
+        else if (colType == SQL_TYPE_DATE || colType == SQL_TYPE_TIMESTAMP ||
+                 colType == SQL_DATE || colType == SQL_TIMESTAMP)
+        {
+            TIMESTAMP_STRUCT ret;
+            SQLLEN sqlPtr;
+            rc = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_TIMESTAMP, &ret, sizeof(ret),
+                                               &sqlPtr);
+
+            if (rc != SQL_SUCCESS && rc != SQL_SUCCESS_WITH_INFO)
+            {
+                InterpretErrorCodes(rc, m_pOdbcStatement);
+                ThrowDatabaseException();
+                return;
+            }
+
+            // Mark this field as retrieved
+            m_RetrievedValues.insert(nField);
+            // Record whether this field is nullptr
+            if (sqlPtr == SQL_NULL_DATA)
+            {
+                m_NullValues.insert(nField);
+            }
+            else
+            {
+                const wxDateTime dt(ret.day, static_cast<wxDateTime::Month>(ret.month - 1), ret.year, ret.hour,
+                                    ret.minute, ret.second, ret.fraction / 1000000);
+                m_fieldValues[nField - 1] = dt;
+            }
+        }
+        else
+        {
+            if (m_pOdbcStatement == nullptr)
+                m_pOdbcStatement = m_pStatement->GetLastStatement();
+
+            // Decode only after joining chunks, since a UTF-8 character can span two reads.
+            std::string bytes;
+            char buffer[8192];
+            SQLLEN length = 0;
+            for (;;)
+            {
+                rc = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_CHAR,
+                                                   buffer, sizeof(buffer), &length);
+                if (rc == SQL_NO_DATA)
+                    break;
+                if (!SQL_SUCCEEDED(rc))
                 {
-                    InterpretErrorCodes(nRet, m_pOdbcStatement);
+                    InterpretErrorCodes(rc, m_pOdbcStatement);
                     ThrowDatabaseException();
                     return;
                 }
-                strValue += ConvertFromUnicodeStream((const wxChar*)/*(const char*)*/buff);
-            }
-        }
+                if (length == SQL_NULL_DATA)
+                {
+                    m_NullValues.insert(nField);
+                    break;
+                }
 
-        m_fieldValues[nField-1] = strValue;//.Trim();
-      }
+                if (length >= 0 && static_cast<size_t>(length) < sizeof(buffer))
+                    bytes.append(buffer, static_cast<size_t>(length));
+                else
+                {
+                    buffer[sizeof(buffer) - 1] = 0;
+                    bytes.append(buffer);
+                }
+                if (rc == SQL_SUCCESS || (length != SQL_NO_TOTAL && length < static_cast<SQLLEN>(sizeof(buffer))))
+                    break;
+            }
+
+            m_fieldValues[nField - 1] = ConvertFromUnicodeStream(bytes.data(), bytes.size());
+            m_RetrievedValues.insert(nField);
+        }
     }
 }
 
 int wxOdbcResultSet::GetFieldLength(const wxString& strField)
 {
-    int nIndex = LookupField(strField);
-    if ( nIndex == -1 )
-        return -1;
-
-    return GetFieldLength( nIndex );
+    const int nIndex = LookupField(strField);
+    return nIndex == -1 ? -1 : GetFieldLength(nIndex);
 }
 
-int wxOdbcResultSet::GetResultInt(int nField)
+bool wxOdbcResultSet::GetResultBool(const int nField)
 {
-    if ( m_fieldValues[nField-1].IsNull() )
-    {
-        if ( GetFieldLength(nField) < 0 )
-            return 0;
-    }
-
-    return m_fieldValues[nField-1].GetLong();
+    if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) < 0)
+        return false;
+    return m_fieldValues[nField - 1].GetBool();
 }
 
-wxString wxOdbcResultSet::GetResultString(int nField)
+int wxOdbcResultSet::GetResultInt(const int nField)
 {
-    if ( m_fieldValues[nField-1].IsNull() )
-    {
-        if ( GetFieldLength(nField) < 0 )
-            return wxEmptyString;
-    }
-
-    return m_fieldValues[nField-1].GetString();
+    return CheckedInteger<int>(GetResultLong(nField));
 }
 
-long wxOdbcResultSet::GetResultLong(int nField)
+long wxOdbcResultSet::GetResultLong(const int nField)
 {
-    if ( m_fieldValues[nField-1].IsNull() )
-    {
-        if ( GetFieldLength(nField) < 0 )
-            return 0;
-    }
-
-    return m_fieldValues[nField-1].GetLong();
+    if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) < 0)
+        return 0;
+    return m_fieldValues[nField - 1].GetLong();
 }
 
-bool wxOdbcResultSet::GetResultBool(int nField)
+double wxOdbcResultSet::GetResultDouble(const int nField)
 {
-    if ( m_fieldValues[nField-1].IsNull() )
-    {
-        if ( GetFieldLength(nField) < 0 )
-            return false;
-    }
-
-    return m_fieldValues[nField-1].GetBool();
+    if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) < 0)
+        return 0;
+    return m_fieldValues[nField - 1].GetDouble();
 }
 
-wxDateTime wxOdbcResultSet::GetResultDate(int nField)
+wxDateTime wxOdbcResultSet::GetResultDate(const int nField)
 {
-    if ( m_fieldValues[nField-1].IsNull() )
-    {
-        if ( GetFieldLength(nField) <= 0 )
-            return wxInvalidDateTime;
-    }
-
-    return m_fieldValues[nField-1].GetDateTime();
+    if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) <= 0)
+        return wxInvalidDateTime;
+    return m_fieldValues[nField - 1].GetDateTime();
 }
 
-double wxOdbcResultSet::GetResultDouble(int nField)
+wxString wxOdbcResultSet::GetResultString(const int nField)
 {
-    if ( m_fieldValues[nField-1].IsNull() )
-    {
-        if ( GetFieldLength(nField) < 0 )
-            return 0;
-    }
-
-    return m_fieldValues[nField-1].GetDouble();
+    if (m_fieldValues[nField - 1].IsNull() && GetFieldLength(nField) < 0)
+        return wxEmptyString;
+    return m_fieldValues[nField - 1].GetString();
 }
 
-void* wxOdbcResultSet::GetResultBlob(int nField, wxMemoryBuffer& Buffer)
+void* wxOdbcResultSet::GetResultBlob(const int nField, wxMemoryBuffer& Buffer)
 {
     if (m_BlobMap.find(nField) == m_BlobMap.end())
     {
-      if (m_pOdbcStatement == NULL)
-          m_pOdbcStatement = m_pStatement->GetLastStatement();
+        if (m_pOdbcStatement == nullptr)
+            m_pOdbcStatement = m_pStatement->GetLastStatement();
 
-      if (m_NullValues.find(nField) != m_NullValues.end())
-        return NULL;
+        if (m_NullValues.find(nField) != m_NullValues.end())
+            return nullptr;
 
-      SQLINTEGER iLength = 8192;
-      SQLLEN iSize = 0;
-      unsigned char buff[8193];
+        constexpr SQLINTEGER iLength = 8192;
+        unsigned char buff[iLength + 1] = {};
+        SQLLEN iSize = 0;
 
-      memset(buff, 0, 8193*sizeof(unsigned char));
+        long nReturn = m_pInterface->GetSQLBindParameter()(
+            m_pOdbcStatement, nField, SQL_PARAM_OUTPUT, SQL_C_BINARY, SQL_BINARY,
+            iLength, 0, &buff, iLength, &iSize);
 
-      long nReturn = m_pInterface->GetSQLBindParameter()(m_pOdbcStatement, nField, SQL_PARAM_OUTPUT,
-                      SQL_C_BINARY, SQL_BINARY, iLength, 0, &buff, iLength, &iSize);
+        // Mark this field as retrieved
+        m_RetrievedValues.insert(nField);
+        // Record whether this field is nullptr
+        if (iSize == SQL_NULL_DATA)
+        {
+            m_NullValues.insert(nField);
+            return nullptr;
+        }
 
-      // Mark this field as retrieved
-      m_RetrievedValues.insert(nField);
-      // Record whether this field is NULL
-      if (iSize == SQL_NULL_DATA)
-      {
-        m_NullValues.insert(nField);
-        return NULL;
-      }
+        nReturn = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_BINARY, &buff, iLength, &iSize);
+        if (nReturn != SQL_SUCCESS && nReturn != SQL_SUCCESS_WITH_INFO)
+        {
+            wxLogError(_T("Error with RunQueryWithResults - 1\n"));
+            InterpretErrorCodes(nReturn, m_pOdbcStatement);
+            ThrowDatabaseException();
+        }
 
-      nReturn = m_pInterface->GetSQLGetData()( m_pOdbcStatement, nField, SQL_C_BINARY, &buff, iLength, &iSize );
-      if ( nReturn != SQL_SUCCESS && nReturn != SQL_SUCCESS_WITH_INFO )
-      {
-          wxLogError(_T("Error with RunQueryWithResults - 1\n"));
-          InterpretErrorCodes(nReturn, m_pOdbcStatement);
-          ThrowDatabaseException();
-      }
+        // nullptr data
+        if (iSize < 0)
+        {
+            wxMemoryBuffer tempBuffer(0);
+            tempBuffer.SetDataLen(0);
+            tempBuffer.SetBufSize(0);
+            Buffer = tempBuffer;
 
-      // NULL data
-      if (iSize < 0)
-      {
-        wxMemoryBuffer tempBuffer(0);
-        tempBuffer.SetDataLen(0);
-        tempBuffer.SetBufSize(0);
-        Buffer = tempBuffer;
+            // Add null blobs to the map as well
+            m_BlobMap[nField] = tempBuffer;
+            return nullptr;
+        }
 
-        // Add null blobs to the map as well
-        m_BlobMap[nField] = tempBuffer;
-        return NULL;
-      }
+        size_t dataLength = iLength < iSize ? iLength : iSize;
+        size_t bufferSize = dataLength;
+        wxMemoryBuffer tempBuffer(dataLength);
 
-      size_t dataLength = (iLength < iSize) ? iLength : iSize;
-      size_t bufferSize = dataLength;
-      wxMemoryBuffer tempBuffer(dataLength);
+        tempBuffer.AppendData(buff, dataLength);
 
-      tempBuffer.AppendData( buff, dataLength );
+        while (iSize > iLength)
+        {
+            nReturn = m_pInterface->GetSQLGetData()(m_pOdbcStatement, nField, SQL_C_BINARY, &buff, iLength, &iSize);
+            if (nReturn != SQL_SUCCESS && nReturn != SQL_SUCCESS_WITH_INFO)
+            {
+                wxLogError(_T("Error with RunQueryWithResults - 2\n"));
+                InterpretErrorCodes(nReturn, m_pOdbcStatement);
+                ThrowDatabaseException();
+            }
 
-      while ( iSize > iLength )
-      {
-          nReturn = m_pInterface->GetSQLGetData()( m_pOdbcStatement, nField, SQL_C_BINARY, &buff, iLength, &iSize );
-          if ( nReturn != SQL_SUCCESS && nReturn != SQL_SUCCESS_WITH_INFO )
-          {
-              wxLogError(_T("Error with RunQueryWithResults - 2\n"));
-              InterpretErrorCodes(nReturn, m_pOdbcStatement);
-              ThrowDatabaseException();
-          }
+            dataLength = (iLength < iSize) ? iLength : iSize;
+            tempBuffer.AppendData(buff, dataLength);
+            bufferSize += dataLength;
+        }
 
-          dataLength = (iLength < iSize) ? iLength : iSize;
-          tempBuffer.AppendData( buff, dataLength );
-          bufferSize += dataLength;
-      }
+        wxMemoryBuffer tempBufferExactSize(bufferSize);
+        void* pData = tempBufferExactSize.GetWriteBuf(bufferSize);
+        memcpy(pData, tempBuffer.GetData(), bufferSize);
+        tempBufferExactSize.UngetWriteBuf(bufferSize);
+        tempBufferExactSize.SetDataLen(bufferSize);
+        tempBufferExactSize.SetBufSize(bufferSize);
+        Buffer = tempBufferExactSize;
 
-      wxMemoryBuffer tempBufferExactSize(bufferSize);
-      void* pData = tempBufferExactSize.GetWriteBuf(bufferSize);
-      memcpy(pData, tempBuffer.GetData(), bufferSize);
-      tempBufferExactSize.UngetWriteBuf(bufferSize);
-      tempBufferExactSize.SetDataLen(bufferSize);
-      tempBufferExactSize.SetBufSize(bufferSize);
-      Buffer = tempBufferExactSize;
- 
-      wxMemoryBuffer localCopy(Buffer);
-      m_BlobMap[nField] = localCopy;
+        const wxMemoryBuffer localCopy(Buffer);
+        m_BlobMap[nField] = localCopy;
 
-      return Buffer.GetData();
-    }
-    else
-    {
-      BlobMap::iterator it = m_BlobMap.find(nField);
-      if (it == m_BlobMap.end())
-      {
-        wxMemoryBuffer tempBuffer(0);
-        tempBuffer.SetDataLen(0);
-        tempBuffer.SetBufSize(0);
-        Buffer = tempBuffer;
-        return NULL;
-      }
-      else
-      {
-        Buffer = it->second;
         return Buffer.GetData();
-      }
     }
+
+    const auto it = m_BlobMap.find(nField);
+    if (it == m_BlobMap.end())
+    {
+        wxMemoryBuffer tempBuffer(0);
+        tempBuffer.SetDataLen(0);
+        tempBuffer.SetBufSize(0);
+        Buffer = tempBuffer;
+        return nullptr;
+    }
+
+    Buffer = it->second;
+    return Buffer.GetData();
 }
 
 int wxOdbcResultSet::LookupField(const wxString& strField)
 {
-    StringToIntMap::iterator SearchIterator = m_FieldLookupMap.find(strField.Upper());
+    const auto SearchIterator = m_FieldLookupMap.find(strField.Upper());
     if (SearchIterator == m_FieldLookupMap.end())
     {
-        wxString msg(_("Field '") + strField + _("' not found in the resultset"));
+        const wxString msg(_("Field '") + strField + _("' not found in the resultset"));
 #if wxUSE_DATABASE_EXCEPTIONS
-        wxDatabaseException error(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
-        throw error;
+        throw wxDatabaseException(wxDATABASE_FIELD_NOT_IN_RESULTSET, msg);
 #else
         wxLogError(msg);
 #endif
         //return -1;
     }
-    else
-    {
-        return ((*SearchIterator).second+1); // Add +1 to make the result set 1-based rather than 0-based
-    }
+
+    return ((*SearchIterator).second + 1); // Add +1 to make the result set 1-based rather than 0-based
 }
 
 wxResultSetMetaData* wxOdbcResultSet::GetMetaData()
 {
-  wxResultSetMetaData* pMetaData = new wxOdbcResultSetMetaData(m_pInterface, m_pOdbcStatement);
-  LogMetaDataForCleanup(pMetaData);
-  return pMetaData;
+    wxResultSetMetaData* pMetaData = new wxOdbcResultSetMetaData(m_pInterface, m_pOdbcStatement);
+    pMetaData->SetEncoding(GetEncoding());
+    LogMetaDataForCleanup(pMetaData);
+    return pMetaData;
 }
 
-void wxOdbcResultSet::InterpretErrorCodes( long WXUNUSED(nCode), SQLHSTMT stmth_ptr )
+void wxOdbcResultSet::InterpretErrorCodes(long WXUNUSED(nCode), SQLHSTMT stmth_ptr)
 {
-  //if ((nCode != SQL_SUCCESS) ) // && (nCode != SQL_SUCCESS_WITH_INFO))
-  {
-    SQLINTEGER iNativeCode;
-    SQLTCHAR strState[ERR_STATE_LEN];
-    SQLTCHAR strBuffer[ERR_BUFFER_LEN];
-    SQLSMALLINT iMsgLen;
+    //if ((nCode != SQL_SUCCESS) ) // && (nCode != SQL_SUCCESS_WITH_INFO))
+    {
+        SQLINTEGER iNativeCode;
+        SQLCHAR strState[ERR_STATE_LEN];
+        SQLCHAR strBuffer[ERR_BUFFER_LEN];
+        SQLSMALLINT iMsgLen;
 
-    memset(strState, 0, ERR_STATE_LEN*sizeof(SQLTCHAR));
-    memset(strBuffer, 0, ERR_BUFFER_LEN*sizeof(SQLTCHAR));
+        memset(strState, 0, ERR_STATE_LEN * sizeof(SQLCHAR));
+        memset(strBuffer, 0, ERR_BUFFER_LEN * sizeof(SQLCHAR));
 
-    m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_STMT, stmth_ptr, 1, strState, &iNativeCode, 
-      strBuffer, ERR_BUFFER_LEN, &iMsgLen);  
- 
-    SetErrorCode((int)iNativeCode);
-    SetErrorMessage(ConvertFromUnicodeStream((char*)strBuffer)); // AML
-    //AML SetErrorMessage(wxString((wxChar*)strBuffer));
-  }
+        m_pInterface->GetSQLGetDiagRec()(SQL_HANDLE_STMT, stmth_ptr, 1, strState, &iNativeCode,
+                                         strBuffer, ERR_BUFFER_LEN, &iMsgLen);
+
+        SetErrorCode(static_cast<int>(iNativeCode));
+        SetErrorMessage(ConvertFromUnicodeStream(reinterpret_cast<const char*>(strBuffer)));
+    }
 }
 
-bool wxOdbcResultSet::IsBlob(int nField)
+bool wxOdbcResultSet::IsBlob(const int nField) const
 {
-  SQLTCHAR      col_name[8192];
-  SQLSMALLINT   col_name_length;
-  SQLSMALLINT   col_data_type;
-  SQLULEN   col_size;
-  SQLSMALLINT   col_decimal_digits;
-  SQLSMALLINT   col_nullable;
+    SQLCHAR col_name[8192];
+    SQLSMALLINT col_name_length;
+    SQLSMALLINT col_data_type;
+    SQLULEN col_size;
+    SQLSMALLINT col_decimal_digits;
+    SQLSMALLINT col_nullable;
 
-  memset(col_name, 0, 8192);
+    memset(col_name, 0, sizeof(col_name));
+    m_pInterface->GetSQLDescribeCol()(m_pOdbcStatement, nField, col_name,
+                                      8192, &col_name_length, &col_data_type, &col_size, &col_decimal_digits,
+                                      &col_nullable);
+    //not used so mark it so
 
-  /*SQLRETURN nRet = */m_pInterface->GetSQLDescribeCol()( m_pOdbcStatement, nField, col_name, 
-      8192, &col_name_length, &col_data_type, &col_size, &col_decimal_digits, &col_nullable );
-  //not used so mark it so
- 
-  return (col_data_type == SQL_BIT || col_data_type == SQL_BINARY || 
-    col_data_type == SQL_VARBINARY || col_data_type == SQL_LONGVARBINARY);
+    return (col_data_type == SQL_BIT || col_data_type == SQL_BINARY ||
+        col_data_type == SQL_VARBINARY || col_data_type == SQL_LONGVARBINARY);
 }
 
-#endif//wxUSE_DATABASE_ODBC
+#endif //wxUSE_DATABASE_ODBC

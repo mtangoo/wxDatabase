@@ -30,9 +30,9 @@
    of macros for forward declarations to hide this difference:
  */
 #if defined(HAVE_VISIBILITY) || (defined(__WINDOWS__) && defined(__GNUC__))
-    #define WXDLLIMPEXP_FWD_MLBASE
+#define WXDLLIMPEXP_FWD_MLBASE
 #else
-    #define WXDLLIMPEXP_FWD_MLBASE      WXDLLIMPEXP_MLBASE
+#define WXDLLIMPEXP_FWD_MLBASE      WXDLLIMPEXP_MLBASE
 #endif
 
 /* for backwards compatibility, define suffix-less versions too */
@@ -49,18 +49,18 @@
    (notice that currently we only need this for wxBase and wxCore libraries)
  */
 #if defined(__VISUALC__) && (__VISUALC__ <= 1200)
-    /*
-       We need to disable this warning when using this macro, as
-       recommended by Microsoft itself:
+/*
+   We need to disable this warning when using this macro, as
+   recommended by Microsoft itself:
 
-       http://support.microsoft.com/default.aspx?scid=kb%3ben-us%3b168958
-     */
-    #pragma warning(disable:4231)
+   http://support.microsoft.com/default.aspx?scid=kb%3ben-us%3b168958
+ */
+#pragma warning(disable:4231)
 
-    #define WXDLLIMPEXP_TEMPLATE_INSTANCE_MLBASE(decl) \
+#define WXDLLIMPEXP_TEMPLATE_INSTANCE_MLBASE(decl) \
         extern template class WXDLLIMPEXP_MLBASE decl;
 #else /* not VC <= 6 */
-    #define WXDLLIMPEXP_TEMPLATE_INSTANCE_MLBASE(decl)
+#define WXDLLIMPEXP_TEMPLATE_INSTANCE_MLBASE(decl)
 #endif /* VC6/others */
 
-#endif//_WX_MLBASE_DLIMPEXP_H
+#endif //_WX_MLBASE_DLIMPEXP_H

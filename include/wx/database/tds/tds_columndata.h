@@ -1,27 +1,24 @@
 #ifndef _WX_DATABASE_TDS_RESULT_SET_COLUMN_METADATA_H_
 #define _WX_DATABASE_TDS_RESULT_SET_COLUMN_METADATA_H_
 
-#include "wx/database/wxprec.h"
-
 class wxTdsColumnData
 {
 public:
-  // ctor
-  wxTdsColumnData(TDSCOLUMN* pColumn);
+    // ctor
+    explicit wxTdsColumnData(TDSCOLUMN* pColumn);
 
-  int GetColumnType() { return m_nColumnType; }
-  int GetColumnSize() { return m_nColumnSize; }
-  wxString GetColumnName() { return m_strColumnName; }
+    int GetColumnType() const { return m_nColumnType; }
+    int GetColumnSize() const { return m_nColumnSize; }
+    wxString GetColumnName() { return m_strColumnName; }
 
 private:
-  int GetColumnType(TDSCOLUMN* pColumn);
-  int GetColumnSize(TDSCOLUMN* pColumn);
-  wxString GetColumnName(TDSCOLUMN* pColumn);
+    static int GetColumnType(const TDSCOLUMN* pColumn);
+    static int GetColumnSize(const TDSCOLUMN* pColumn);
+    static wxString GetColumnName(const TDSCOLUMN* pColumn);
 
-  int m_nColumnType;
-  int m_nColumnSize;
-  wxString m_strColumnName;
+    int m_nColumnType;
+    int m_nColumnSize;
+    wxString m_strColumnName;
 };
 
-#endif//_WX_DATABASE_TDS_RESULT_SET_COLUMN_METADATA_H_
-
+#endif //_WX_DATABASE_TDS_RESULT_SET_COLUMN_METADATA_H_

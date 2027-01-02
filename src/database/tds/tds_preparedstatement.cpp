@@ -1,362 +1,322 @@
 #include "wx/database/wxprec.h"
+#include "../parameter_parser.h"
+#include "tds_compat.h"
 
 #if wxUSE_DATABASE_TDS
 
 // ctor
 wxTdsPreparedStatement::wxTdsPreparedStatement(TDSSOCKET* pDatabase, TDSDYNAMIC* pStatement, const wxString& strQuery)
-: wxPreparedStatement()
+    : wxPreparedStatement()
 {
-	m_pDatabase = pDatabase;
-	m_pStatement = pStatement;
-	m_strOriginalQuery = strQuery;
+    m_pDatabase = pDatabase;
+    m_pStatement = pStatement;
+    m_strOriginalQuery = strQuery;
 }
 
 // dtor
 wxTdsPreparedStatement::~wxTdsPreparedStatement()
 {
-	Close();
+    Close();
 }
 
 void wxTdsPreparedStatement::Close()
 {
-	CloseResultSets();
+    CloseResultSets();
 
-	FreeAllocatedResultSets();
+    FreeAllocatedResultSets();
 
-	tds_submit_unprepare(m_pDatabase, m_pStatement);
+    tds_submit_unprepare(m_pDatabase, m_pStatement);
 
-	if (m_pStatement != NULL)
-		tds_release_dynamic(&m_pStatement);
+    if (m_pStatement != nullptr)
+        tds_release_dynamic(&m_pStatement);
 
-	// Double check that result sets are de-allocated
-	FreeAllocatedResultSets();
+    // Double check that result sets are de-allocated
+    FreeAllocatedResultSets();
 }
 
 void wxTdsPreparedStatement::FreeAllocatedResultSets()
 {
-	int rc;
-	int result_type;
-	TDS_INT8 saved_rows_affected = 0; //AML
-	while ((rc = tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_TOKEN_RESULTS)) == TDS_SUCCESS)
-	{
-		switch (result_type)
-		{
-		case TDS_DONE_RESULT:
-		case TDS_DONEPROC_RESULT:
-			/* ignore possible spurious result (TDS7+ send it) */
-		case TDS_STATUS_RESULT:
-			break;
-		case TDS_DONEINPROC_RESULT:
-			saved_rows_affected = m_pDatabase->rows_affected;
-			break;
-		case TDS_ROWFMT_RESULT:
-		case TDS_COMPUTEFMT_RESULT:
-		case TDS_DESCRIBE_RESULT:
-			break;
-		case TDS_ROW_RESULT:
-			//fprintf(stderr, "Warning:  wxTdsPreparedStatement query should not return results.  Type: %d\n", result_type);
-			if (m_pDatabase->current_results && m_pDatabase->current_results->num_cols > 0)
-			{
-				while (tds_process_tokens(m_pDatabase, &result_type, NULL, TDS_STOPAT_ROWFMT|TDS_RETURN_DONE|TDS_RETURN_ROW) == TDS_SUCCESS)
-				{
-					//fprintf(stderr, "Warning:  wxTdsPreparedStatement TDS_ROW_RESULT query should not return results.  Type: %d\n", result_type);
-					if (result_type != TDS_ROW_RESULT)
-						break;
-					if (!m_pDatabase->current_results)
-						continue;
-				}
-			}
-			return;
-		default:
-			//fprintf(stderr, "Error:  wxTdsPreparedStatement query should not return results.  Type: %d\n", result_type);
-			return;
-		}
-	}
+    int rc;
+    int result_type;
+    TDS_INT8 saved_rows_affected = 0;
+    while ((rc = tds_process_tokens(m_pDatabase, &result_type, nullptr, TDS_TOKEN_RESULTS)) == TDS_SUCCESS)
+    {
+        switch (result_type)
+        {
+            case TDS_DONE_RESULT:
+            case TDS_DONEPROC_RESULT:
+            /* ignore possible spurious result (TDS7+ send it) */
+            case TDS_STATUS_RESULT:
+                break;
+            case TDS_DONEINPROC_RESULT:
+                saved_rows_affected = m_pDatabase->rows_affected;
+                break;
+            case TDS_ROWFMT_RESULT:
+            case TDS_COMPUTEFMT_RESULT:
+            case TDS_DESCRIBE_RESULT:
+                break;
+            case TDS_ROW_RESULT:
+                if (m_pDatabase->current_results && m_pDatabase->current_results->num_cols > 0)
+                {
+                    while (tds_process_tokens(m_pDatabase, &result_type, nullptr,
+                                              TDS_STOPAT_ROWFMT | TDS_RETURN_DONE | TDS_RETURN_ROW) == TDS_SUCCESS)
+                    {
+                        if (result_type != TDS_ROW_RESULT)
+                            break;
+                        if (!m_pDatabase->current_results)
+                            continue;
+                    }
+                }
+                return;
+            default:
+                return;
+        }
+    }
 
-	if (m_pDatabase != NULL)
-		m_pDatabase->rows_affected = saved_rows_affected;
+    if (m_pDatabase != nullptr)
+        m_pDatabase->rows_affected = saved_rows_affected;
 
-	// Clean up after ourselves
-	if (m_pDatabase != NULL)
-		tds_free_all_results(m_pDatabase);
+    // Clean up after ourselves
+    if (m_pDatabase != nullptr)
+        tds_free_all_results(m_pDatabase);
 
-	if (rc == TDS_FAIL)
-	{
-		//fprintf(stderr, "tds_process_tokens() returned TDS_FAIL\n");
-		SetErrorInformationFromDatabaseLayer();
-		ThrowDatabaseException();
-		return;
-	}
-	else if (rc != TDS_NO_MORE_RESULTS)
-	{
-		//fprintf(stderr, "tds_process_tokens() unexpected return\n");
-		SetErrorInformationFromDatabaseLayer();
-		ThrowDatabaseException();
-		return;
-	}
+    if (rc == TDS_FAIL)
+    {
+        SetErrorInformationFromDatabaseLayer();
+        ThrowDatabaseException();
+        return;
+    }
+    if (rc != TDS_NO_MORE_RESULTS)
+    {
+        SetErrorInformationFromDatabaseLayer();
+        ThrowDatabaseException();
+        return;
+    }
 }
 
 void wxTdsPreparedStatement::AllocateParameter(int nPosition)
 {
-	TDSPARAMINFO* pParameters = m_pStatement->params;
-	while ((pParameters == NULL) || (nPosition > (pParameters->num_cols)))
-	{
-		pParameters = tds_alloc_param_result(pParameters);
-		if (pParameters == NULL)
-		{
-			//fprintf(stderr, "out of memory!\n");
-			SetErrorCode(wxDATABASE_ALLOCATION_ERROR);
-			SetErrorMessage(wxT("out of memory"));
-			ThrowDatabaseException();
-			return;
-		}
-	}
-	m_pStatement->params = pParameters;
+    TDSPARAMINFO* pParameters = m_pStatement->params;
+    while ((pParameters == nullptr) || (nPosition > (pParameters->num_cols)))
+    {
+        pParameters = tds_alloc_param_result(pParameters);
+        if (pParameters == nullptr)
+        {
+            SetErrorCode(wxDATABASE_ALLOCATION_ERROR);
+            SetErrorMessage(wxT("out of memory"));
+            ThrowDatabaseException();
+            return;
+        }
+    }
+    m_pStatement->params = pParameters;
 }
 
 // set parameter
-void wxTdsPreparedStatement::SetParamInt(int nPosition, int nValue)
+void wxTdsPreparedStatement::DoSetParamNull(int nPosition)
 {
-	//fprintf(stderr, "Setting param %d to int %d\n", nPosition, nValue);
-	ResetErrorCodes();
+    ResetErrorCodes();
 
-	AllocateParameter(nPosition);
-	TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition-1];
-	tds_set_param_type(m_pDatabase->conn, curcol, SYBINTN);
-	curcol->column_size = sizeof(TDS_INT);
-	curcol->on_server.column_size = sizeof(TDS_INT);
-	curcol->column_cur_size = sizeof(TDS_INT);
-
-	tds_alloc_param_data(curcol);
-	memcpy(curcol->column_data, &nValue, sizeof(nValue));
+    AllocateParameter(nPosition);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    wxTdsSetParamType(m_pDatabase->conn, curcol, SYBVARCHAR, 0);
+    curcol->column_cur_size = -1;
+    tds_alloc_param_data(curcol);
 }
 
-void wxTdsPreparedStatement::SetParamDouble(int nPosition, double dblValue)
+void wxTdsPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
 {
-	//fprintf(stderr, "Setting param %d to double %f\n", nPosition, dblValue);
-	ResetErrorCodes();
+    ResetErrorCodes();
 
-	AllocateParameter(nPosition);
-	TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition-1];
-	tds_set_param_type(m_pDatabase->conn, curcol, SYBFLTN);
-	curcol->column_size = sizeof(TDS_FLOAT);
-	curcol->on_server.column_size = sizeof(TDS_FLOAT);
-	curcol->column_cur_size = sizeof(TDS_FLOAT);
+    AllocateParameter(nPosition);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    wxTdsSetParamType(m_pDatabase->conn, curcol, SYBBITN, 0);
+    curcol->column_size = sizeof(bool);
+    curcol->on_server.column_size = sizeof(bool);
+    curcol->column_cur_size = sizeof(bool); // TDS_DATETIME
 
-	tds_alloc_param_data(curcol);
-	memcpy(curcol->column_data, &dblValue, sizeof(dblValue));
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, &bValue, sizeof(bool));
 }
 
-void wxTdsPreparedStatement::SetParamString(int nPosition, const wxString& strValue)
+void wxTdsPreparedStatement::DoSetParamInt(const int nPosition, const int nValue)
 {
-	//fprintf(stderr, "Setting param %d to string '%s'\n", nPosition, strValue.c_str());
-	ResetErrorCodes();
+    ResetErrorCodes();
 
-	// AML
-	// it will not be possible to set a UNICODE parameter string unless
-	// we set up curcol
+    AllocateParameter(nPosition);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    wxTdsSetParamType(m_pDatabase->conn, curcol, SYBINTN, 0);
+    curcol->column_size = sizeof(TDS_INT);
+    curcol->on_server.column_size = sizeof(TDS_INT);
+    curcol->column_cur_size = sizeof(TDS_INT);
 
-	AllocateParameter(nPosition);
-
-	wxCharBuffer valueBuffer = ConvertToUnicodeStream(strValue);
-	int nLength = GetEncodedStreamLength(strValue);
-
-	//const wchar_t* valueBuffer = strValue.wc_str();
-
-	//const char* valueBuffer = strValue.mb_str();
-	//int nLength = strValue.Len();
-	TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition-1];
-	tds_set_param_type(m_pDatabase->conn, curcol, XSYBNVARCHAR);
-	curcol->column_size = nLength+1;
-	curcol->column_cur_size = nLength;
-
-	tds_alloc_param_data(curcol);
-	memcpy(curcol->column_data, valueBuffer, nLength+1);
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, &nValue, sizeof(nValue));
 }
 
-void wxTdsPreparedStatement::SetParamNull(int nPosition)
+void wxTdsPreparedStatement::DoSetParamLongLong(const int nPosition, const long long nValue)
 {
-	//fprintf(stderr, "Setting param %d to NULL\n", nPosition);
-	ResetErrorCodes();
+    ResetErrorCodes();
 
-	AllocateParameter(nPosition);
-	TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition-1];
-	tds_set_param_type(m_pDatabase->conn, curcol, SYBVARCHAR);
+    AllocateParameter(nPosition);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    wxTdsSetParamType(m_pDatabase->conn, curcol, SYBINTN, 0);
+    curcol->column_size = sizeof(TDS_INT8);
+    curcol->on_server.column_size = sizeof(TDS_INT8);
+    curcol->column_cur_size = sizeof(TDS_INT8);
 
-	tds_alloc_param_data(curcol);
-
-	//tds_alloc_param_data(m_pParameters, curcol);
-	//memcpy(curcol->column_data, valueBuffer, nLength);
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, &nValue, sizeof(nValue));
 }
 
-void wxTdsPreparedStatement::SetParamBlob(int nPosition, const void* pData, long nDataLength)
+void wxTdsPreparedStatement::DoSetParamDouble(const int nPosition, const double dblValue)
 {
-	//fprintf(stderr, "Setting param %d to blob\n", nPosition);
-	ResetErrorCodes();
+    ResetErrorCodes();
 
-	AllocateParameter(nPosition);
-	CONV_RESULT cr;
-	//fprintf(stderr, "data length = %ld\n", nDataLength);
-	int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBBINARY, (TDS_CHAR*)pData, nDataLength, SYBVARBINARY, &cr);
-	//fprintf(stderr, "tds_convert returned %d, data length = %ld\n", ret, nDataLength);
-	TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition-1];
-	tds_set_param_type(m_pDatabase->conn, curcol, SYBVARBINARY);
-	curcol->column_size = ret;
-	curcol->on_server.column_size = ret;
-	curcol->column_cur_size = ret;
+    AllocateParameter(nPosition);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    wxTdsSetParamType(m_pDatabase->conn, curcol, SYBFLTN, 0);
+    curcol->column_size = sizeof(TDS_FLOAT);
+    curcol->on_server.column_size = sizeof(TDS_FLOAT);
+    curcol->column_cur_size = sizeof(TDS_FLOAT);
 
-	tds_alloc_param_data(curcol);
-	//fprintf(stderr, "Ready for memcpy of %d bytes\n", ret);
-	memcpy(curcol->column_data, cr.ib, ret);
-	int x = sizeof(cr.ib);
-	//fprintf(stderr, "Memcpy completed\n");
-	free(cr.ib);
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, &dblValue, sizeof(dblValue));
 }
 
-void wxTdsPreparedStatement::SetParamDate(int nPosition, const wxDateTime& dateValue)
+void wxTdsPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dateValue)
 {
-	//fprintf(stderr, "Setting param %d to date %s\n", nPosition, dateValue.Format().c_str());
-	ResetErrorCodes();
+    ResetErrorCodes();
 
-	AllocateParameter(nPosition);
+    AllocateParameter(nPosition);
 
-	wxString dateAsString = dateValue.Format(_("%Y-%m-%d %H:%M:%S"));
-	//fprintf(stderr, "Setting param %d to date %s\n", nPosition, dateAsString.c_str());
+    const wxString dateAsString = dateValue.Format(_("%Y-%m-%d %H:%M:%S"));
 
-	// for some unknown reason when sending as a SYBDATETIME
-	// sub-minute information is being lost (as if it is a SMALLDATETIME)
-	// so send as a SYBVARCHAR instead
+    // for some unknown reason when sending as a SYBDATETIME
+    // sub-minute information is being lost (as if it is a SMALLDATETIME)
+    // so send as a SYBVARCHAR instead
 
 #if 0
-	CONV_RESULT cr;
-	wxCharBuffer dateCharBuffer = ConvertToUnicodeStream(dateAsString);
-	int bufferLength = GetEncodedStreamLength(dateAsString);
-	int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBVARCHAR, (TDS_CHAR*)(const char*)dateCharBuffer, bufferLength, SYBDATETIME, &cr);
-	//fprintf(stderr, "tds_convert returned %d, sizeof TDS_DATETIME = %d\n", ret, sizeof(TDS_DATETIME));
+    CONV_RESULT cr;
+    wxCharBuffer dateCharBuffer = ConvertToUnicodeStream(dateAsString);
+    int bufferLength = GetEncodedStreamLength(dateAsString);
+    int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBVARCHAR, dateCharBuffer.data(),
+                          bufferLength, SYBDATETIME, &cr);
 
-	int valueSize = (ret < 0) ? sizeof(TDS_DATETIME) : ret;
+    int valueSize = (ret < 0) ? sizeof(TDS_DATETIME) : ret;
 
-	TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition-1];
-	tds_set_param_type(m_pDatabase->conn, curcol, SYBDATETIMN);
-	curcol->column_size =  valueSize;
-	curcol->on_server.column_size =  valueSize;
-	curcol->column_cur_size = valueSize;
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    tds_set_param_type(m_pDatabase->conn, curcol, SYBDATETIMN);
+    curcol->column_size = valueSize;
+    curcol->on_server.column_size = valueSize;
+    curcol->column_cur_size = valueSize;
 
-	tds_alloc_param_data(curcol);
-	memcpy(curcol->column_data, &cr.dt, valueSize);
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, &cr.dt, valueSize);
 #else
-	SetParamString(nPosition, dateAsString);
+    DoSetParamString(nPosition, dateAsString);
 #endif
 }
 
-void wxTdsPreparedStatement::SetParamBool(int nPosition, bool bValue)
+void wxTdsPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
 {
-	//fprintf(stderr, "Setting param %d to boolean %d\n", nPosition, bValue);
-	ResetErrorCodes();
+    ResetErrorCodes();
 
-	AllocateParameter(nPosition);
-	TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition-1];
-	tds_set_param_type(m_pDatabase->conn, curcol, SYBBITN);
-	curcol->column_size = sizeof(bool);
-	curcol->on_server.column_size = sizeof(bool);
-	curcol->column_cur_size = sizeof(bool); // TDS_DATETIME
+    AllocateParameter(nPosition);
 
-	tds_alloc_param_data(curcol);
-	memcpy(curcol->column_data, &bValue , sizeof(bool));
+    const wxCharBuffer valueBuffer = ConvertToUnicodeStream(strValue);
+    const int nLength = GetEncodedStreamLength(strValue);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    // Match the VARCHAR placeholder and express both lengths in encoded bytes.
+    wxTdsSetParamType(m_pDatabase->conn, curcol, XSYBVARCHAR, nLength);
+    curcol->column_size = nLength + 1;
+    curcol->column_cur_size = nLength;
+
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, valueBuffer, nLength + 1);
 }
 
-int wxTdsPreparedStatement::GetParameterCount()
+void wxTdsPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
 {
-	ResetErrorCodes();
+    ResetErrorCodes();
 
-	int nReturn = 0;
-	// It would probably be better to iterate through the query string to make sure that
-	//  none of the '?' are in string literals
-	//fprintf(stderr, "Freq of '%s' = %d\n", m_strOriginalQuery, m_strOriginalQuery.Freq('?'));
-	//AML start
-	//nReturn = m_strOriginalQuery.Freq('?');
-	bool bInStringLiteral = false;
-	for (size_t i = 0; i < m_strOriginalQuery.length(); i++)
-	{
-		wxChar character = m_strOriginalQuery[i];
-		if ('\'' == character)
-		{
-			// Signify that we are inside a string literal inside the SQL
-			bInStringLiteral = !bInStringLiteral;
-		}
-		else if (('?' == character) && !bInStringLiteral)
-		{
-			nReturn++;
-		}
-	}
-	//AML end
+    AllocateParameter(nPosition);
+    CONV_RESULT cr;
+    const int ret = tds_convert(tds_get_ctx(this->m_pDatabase), SYBBINARY, pData, nDataLength, SYBVARBINARY,
+                                &cr);
+    TDSCOLUMN* curcol = m_pStatement->params->columns[nPosition - 1];
+    wxTdsSetParamType(m_pDatabase->conn, curcol, SYBVARBINARY, nDataLength);
+    curcol->column_size = ret;
+    curcol->on_server.column_size = ret;
+    curcol->column_cur_size = ret;
 
-	return nReturn;
+    tds_alloc_param_data(curcol);
+    memcpy(curcol->column_data, cr.ib, ret);
+    (void)sizeof(cr.ib);
+    free(cr.ib);
 }
 
-int wxTdsPreparedStatement::RunQuery()
+int wxTdsPreparedStatement::DoGetParameterCount()
 {
-	//fprintf(stderr, "Running statement without results\n");
-	ResetErrorCodes();
-
-	FreeAllocatedResultSets();
-
-	// Execute the query
-	int nReturn = tds_submit_execute(m_pDatabase, m_pStatement);
-	if (nReturn != TDS_SUCCESS)
-	{
-		//fprintf(stderr, "tds_submit_execute() failed for statement '%s'\n", m_pStatement->query);
-		SetErrorInformationFromDatabaseLayer();
-		FreeAllocatedResultSets();
-		ThrowDatabaseException();
-	}
-
-	//fprintf(stderr, "Statement executed.  Freeing results\n");
-	FreeAllocatedResultSets();
-
-	return /*AML wxDATABASE_QUERY_RESULT_ERROR*/m_pDatabase->rows_affected;
+    return wxDatabaseParameters::Parse(m_strOriginalQuery, wxDatabaseDialect::Tds).parameters.count;
 }
 
-wxDatabaseResultSet* wxTdsPreparedStatement::RunQueryWithResults()
+int wxTdsPreparedStatement::DoRunQuery()
 {
-	ResetErrorCodes();
+    ResetErrorCodes();
 
-	//fprintf(stderr, "Running statement with results\n");
-	FreeAllocatedResultSets();
+    FreeAllocatedResultSets();
 
-	// Execute the query
-	int nReturn = tds_submit_execute(m_pDatabase, m_pStatement);
-	if (nReturn != TDS_SUCCESS)
-	{
-		//fprintf(stderr, "tds_submit_execute() failed for query '%s'\n", m_pStatement->query);
-		//fprintf(stderr, "tds_submit_execute() return code: %d\n", nReturn);
-		SetErrorInformationFromDatabaseLayer();
-		FreeAllocatedResultSets();
-		ThrowDatabaseException();
-		return NULL;
-	}
-	wxTdsResultSet* pResultSet = new wxTdsResultSet(m_pDatabase);
-	if (pResultSet)
-		pResultSet->SetEncoding(GetEncoding());
+    // Execute the query
+    const int nReturn = tds_submit_execute(m_pDatabase, m_pStatement);
+    if (nReturn != TDS_SUCCESS)
+    {
+        SetErrorInformationFromDatabaseLayer();
+        FreeAllocatedResultSets();
+        ThrowDatabaseException();
+    }
 
-	LogResultSetForCleanup(pResultSet);
-	//fprintf(stderr, "Returning prepared statement result set\n");
-	return pResultSet;
+    FreeAllocatedResultSets();
+
+    return m_pDatabase->rows_affected;
+}
+
+wxDatabaseResultSet* wxTdsPreparedStatement::DoRunQueryWithResults()
+{
+    ResetErrorCodes();
+
+    FreeAllocatedResultSets();
+
+    // Execute the query
+    const int nReturn = tds_submit_execute(m_pDatabase, m_pStatement);
+    if (nReturn != TDS_SUCCESS)
+    {
+        SetErrorInformationFromDatabaseLayer();
+        FreeAllocatedResultSets();
+        ThrowDatabaseException();
+        return nullptr;
+    }
+
+    auto* pResultSet = new wxTdsResultSet(m_pDatabase);
+    if (pResultSet) pResultSet->SetEncoding(GetEncoding());
+
+    LogResultSetForCleanup(pResultSet);
+    return pResultSet;
 }
 
 int wxTdsPreparedStatement::FindStatementAndAdjustPositionIndex(int* WXUNUSED(pPosition))
 {
-	return 0;
+    return 0;
 }
 
 void wxTdsPreparedStatement::SetErrorInformationFromDatabaseLayer()
 {
-	wxTdsDatabase* pDatabase = wxTdsDatabase::LookupTdsLayer(/*AML this->m_pDatabase->tds_ctx*/tds_get_ctx(this->m_pDatabase));
-	if (pDatabase != NULL)
-	{
-		SetErrorCode(pDatabase->GetErrorCode());
-		SetErrorMessage(pDatabase->GetErrorMessage());
-	}
+    wxTdsDatabase* pDatabase = wxTdsDatabase::LookupTdsLayer(
+        tds_get_ctx(this->m_pDatabase));
+    if (pDatabase != nullptr)
+    {
+        SetErrorCode(pDatabase->GetErrorCode());
+        SetErrorMessage(pDatabase->GetErrorMessage());
+    }
 }
 
-#endif//wxUSE_DATABASE_TDS
+#endif //wxUSE_DATABASE_TDS

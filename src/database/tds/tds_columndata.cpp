@@ -4,67 +4,69 @@
 
 wxTdsColumnData::wxTdsColumnData(TDSCOLUMN* pColumn)
 {
-	m_nColumnType = GetColumnType(pColumn);
-	m_nColumnSize = GetColumnSize(pColumn);
-	m_strColumnName = GetColumnName(pColumn);
+    m_nColumnType = GetColumnType(pColumn);
+    m_nColumnSize = GetColumnSize(pColumn);
+    m_strColumnName = GetColumnName(pColumn);
 }
 
-int wxTdsColumnData::GetColumnType(TDSCOLUMN* pColumn)
+int wxTdsColumnData::GetColumnType(const TDSCOLUMN* pColumn)
 {
-	int returnType = wxResultSetMetaData::COLUMN_UNKNOWN;
-	switch (pColumn->column_type)
-	{
-	case SYBSINT1:
-		//case SYBSINT2:
-		//case SYBSINT4:
-		//case SYBSINT8:
-		//case SYBSUINT1:
-		//case SYBSUINT2:
-		//case SYBSUINT4:
-		//case SYBSUINT8:
-	case SYBINTN:
-	case SYBNUMERIC:
-		returnType = wxResultSetMetaData::COLUMN_INTEGER;
-		break;
-	case SYBDECIMAL:
-	case SYBFLTN:
-	case SYBMONEY:
-	case SYBMONEYN:
-		returnType = wxResultSetMetaData::COLUMN_DOUBLE;
-		break;
-	case SYBVARCHAR:
-	case XSYBVARCHAR:
-	case XSYBNVARCHAR:
-		returnType = wxResultSetMetaData::COLUMN_STRING;
-		break;
-	case SYBVARBINARY:
-	case SYBBINARY:
-	case SYBIMAGE:
-		returnType = wxResultSetMetaData::COLUMN_BLOB;
-		break;
-	case SYBDATETIME:
-	case SYBDATETIMN:
-		returnType = wxResultSetMetaData::COLUMN_DATE;
-		break;
-	default:
-		returnType = wxResultSetMetaData::COLUMN_UNKNOWN;
-		break;
-	};
+    int returnType;
+    switch (pColumn->column_type)
+    {
+        case SYBINT8:
+            return wxResultSetMetaData::COLUMN_LONG_LONG;
+        case SYBINTN:
+            return pColumn->column_size == 8 ? wxResultSetMetaData::COLUMN_LONG_LONG
+                                             : wxResultSetMetaData::COLUMN_INTEGER;
+        case SYBSINT1:
+            returnType = wxResultSetMetaData::COLUMN_INTEGER;
+            break;
+        case SYBNUMERIC:
+        case SYBDECIMAL:
+            return wxResultSetMetaData::COLUMN_DECIMAL;
+        case SYBFLTN:
+        case SYBMONEY:
+        case SYBMONEYN:
+            returnType = wxResultSetMetaData::COLUMN_DOUBLE;
+            break;
+        case SYBVARCHAR:
+        case XSYBVARCHAR:
+        case XSYBNVARCHAR:
+            returnType = wxResultSetMetaData::COLUMN_STRING;
+            break;
+        case SYBVARBINARY:
+        case SYBBINARY:
+        case SYBIMAGE:
+            returnType = wxResultSetMetaData::COLUMN_BLOB;
+            break;
+        case SYBMSTIME:
+            return wxResultSetMetaData::COLUMN_TIME;
+        case SYBMSDATE:
+            return wxResultSetMetaData::COLUMN_DATE;
+        case SYBMSDATETIME2:
+        case SYBMSDATETIMEOFFSET:
+        case SYBDATETIME:
+        case SYBDATETIMN:
+            returnType = wxResultSetMetaData::COLUMN_DATETIME;
+            break;
+        default:
+            returnType = wxResultSetMetaData::COLUMN_UNKNOWN;
+            break;
+    }
 
-	return returnType;
+    return returnType;
 }
 
-int wxTdsColumnData::GetColumnSize(TDSCOLUMN* pColumn)
+int wxTdsColumnData::GetColumnSize(const TDSCOLUMN* pColumn)
 {
-	return pColumn->column_size;
+    return pColumn->column_size;
 }
 
-wxString wxTdsColumnData::GetColumnName(TDSCOLUMN* pColumn)
+wxString wxTdsColumnData::GetColumnName(const TDSCOLUMN* pColumn)
 {
-	// We might consider a version of ConvertFromUnicodeStream that excepts the string length parameter
-	//AML wxString colName(/*AML (wxChar*)*/pColumn->column_name, pColumn->column_namelen);
-	wxString colName(pColumn->column_name->dstr_s, pColumn->column_name->dstr_size);
-	return colName;
+    // We might consider a version of ConvertFromUnicodeStream that excepts the string length parameter
+    return {pColumn->column_name->dstr_s, pColumn->column_name->dstr_size};
 }
 
-#endif//wxUSE_DATABASE_TDS
+#endif //wxUSE_DATABASE_TDS

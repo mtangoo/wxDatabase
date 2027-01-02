@@ -1,0 +1,1191 @@
+<html>
+<head><title>Rational Arithmetic</title></head>
+<body>
+<center>
+<h2>Rational Arithmetic in C++</h2>
+<h3>Bill Seymour<br>2026-04-19</h3>
+</center>
+
+<hr size=5>
+<h2>Contents</h2>
+
+<ul>
+<li><a href="#intro">Introduction</a>
+<li><a href="#syn">Synopsis</a>
+<li><a href="#desc">Detailed Descriptions</a>
+<ul>
+<li><a href="#rat">The <tt>rational</tt> Class</a>
+<ul>
+<li><a href="#spec">Special Member Functions and <tt>swap()</tt></a>
+<li><a href="#ctor">Construction from Other Types</a>
+<li><a href="#asgn">Assignment from Other Types</a>
+<li><a href="#toother">Conversions to Other Types</a>
+<li><a href="#obs">Observers</a>
+<li><a href="#mut">Mutators</a>
+<li><a href="#arith">Arithmetic Operators</a>
+<li><a href="#heap">Heap Usage</a>
+</ul>
+<li><a href="#nonmem">Non-member Functions</a>
+<ul>
+<li><a href="#comp">Comparisons</a>
+<li><a href="#nonops">Non-member Arithmetic Operators</a>
+<li><a href="#cmath">A Few <tt>&lt;cmath&gt;</tt>-like Functions</a>
+</ul>
+<li><a href="#io">Formatted I/O</a>
+<ul>
+<li><a href="#ioop">I/O Operators</a>
+<li><a href="#manip">I/O Manipulators</a>
+<li><a href="#noio">If You Don&rsquo;t Need I/O</a>
+</ul>
+</ul>
+</ul>
+
+<p><a name="intro"><hr size=5></a>
+<h2>Introduction</h2>
+
+This paper describes the public API of an open-source rational number library distributed under the
+<a href="http://www.boost.org/users/license.html">Boost Software License</a>.&nbsp;&nbsp;(This is not part of
+<a href="http://www.boost.org/">Boost</a>.&nbsp;&nbsp;The author just likes their permissive open-source license.)
+
+<p>This paper contains links, usually to <tt>cppreference.com</tt>, to explain some terms
+to readers who aren&rsquo;t familiar with features that were introduced in
+<a href="https://en.cppreference.com/w/cpp/11.html">C++11</a> or later.
+<br><i>Argument types and names in italics</i> are descriptive terms intended for documentation
+only.&nbsp;&nbsp;They&rsquo;re not necessarily the names in the actual code.
+<br><table border=0><tr><td bgcolor=lightgrey>
+Text with a gray background provides additional information or rationale for the design.
+</td><tr>
+<tr><td bgcolor=yellow>
+Text with a yellow background points out issues with the author&rsquo;s implementation that you might want to watch out for.
+</td></tr></table>
+
+<p>A few features:
+<ul>
+<li>The <tt>rational</tt> class uses
+    <a href="https://www.cstdbill.com/bignum/integer.html">an unbounded integer</a>
+    for its numerator and denominator to avoid the possibility of integer overflow.
+<li>The class provides implicit conversions from fundamental integral types;
+    but it has only explicit conversions from floating point values,
+    <a href="https://www.cstdbill.com/bignum/integer.html"><tt>integer</tt></a>s,
+    <a href="https://www.cstdbill.com/bignum/decimal.html"><tt>decimal</tt></a>s, and strings.
+<li>As expected, the usual arithmetic and comparison operators are overloaded.
+<li><tt>rational</tt>s have no NaN or infinity values and so are strongly ordered.
+<li>Also provided are a few <tt>&lt;cmath&gt;</tt>-like functions that are expected to return exact values
+    along with several rounding modes for use when converting <tt>rational</tt>s to integers.
+<li>All symbols are declared in the <tt>bignum</tt> namespace.
+</ul>
+
+<p>The files distributed with the library are:
+<ul>
+<li><tt>rational.html</tt> &mdash; this document
+<li><tt>rational.hpp</tt> &mdash; the header that users <tt>#include</tt>
+<li><tt>rational_io.hpp</tt> &mdash; a header automatically <tt>#include</tt>d by <tt>rational.hpp</tt>
+    <a href="#noio">unless I/O functionality is not desired</a>
+<li><tt>rational.cpp</tt> &mdash; definitions of most non-<tt>inline</tt> functions
+<li><tt>rational_parse.cpp</tt> &mdash; definition of the parser used for construction and assignment from strings
+<li><tt>LICENSE_1_0.txt</tt> &mdash; the Boost license
+</ul>
+and you&rsquo;ll also need the author&rsquo;s <a href="https://www.cstdbill.com/bignum/integer.html"><tt>integer</tt></a>
+and <a href="https://www.cstdbill.com/bignum/decimal.html"><tt>decimal</tt></a> classes.
+
+<p>The code can be compiled with any C++ implementation that conforms at least to
+<a href="https://en.cppreference.com/w/cpp/11.html">C++11</a>.&nbsp;&nbsp;Although
+it&rsquo;s not shown elsewhere in this document, move construction, move assignment
+and <nobr><tt>swap()</tt></nobr> should all be <tt>noexcept</tt> if you&rsquo;re
+compiling with <a href="https://en.cppreference.com/w/cpp/17.html">C++17</a> or later.
+
+<p>Also not specifically documented elsewhere, any function that does any rounding can throw a <tt>logic_error</tt>
+exception in the unlikely event that the rounding mode is not one of <a href="#rnd">the declared enumerators</a>.
+
+<p>This is part of <a href="https://www.cstdbill.com/bignum/bignum.html">a larger library</a>
+that includes this <tt>rational</tt> class along with the <tt>integer</tt> and <tt>decimal</tt>
+classes mentioned above.&nbsp;&nbsp;All the source files are available in
+<a href="https://www.cstdbill.com/bignum/bignum.zip">this ZIP archive</a>.
+
+<p><a name="syn"><hr size=5></a>
+<h2>Synopsis</h2>
+<pre>
+#include "decimal.hpp" // which, in turn, includes integer.hpp
+
+namespace bignum {
+
+//
+// <a href="#rat">The <tt>rational</tt> Class</a>
+//
+class rational final
+{
+public:
+  //
+  // <a href="#spec">Special Member Functions and swap()</a>
+  //
+    rational();
+
+    ~rational() noexcept;
+
+    rational(const rational&amp;);
+    rational(rational&amp;&amp;);
+
+    rational&amp; operator=(const rational&amp;);
+    rational&amp; operator=(rational&amp;&amp;);
+
+    void swap(rational&amp;);
+
+  //
+  // <a href="#ctor">Construction from Other Types</a>
+  // (SFINAE for templates not shown)
+  //
+    template&lt;typename <i>IntType</i>&gt;
+      rational(<i>IntType</i>);
+
+    template&lt;typename <i>NumeratorType</i>, typename <i>DenominatorType</i>&gt;
+      rational(<i>NumeratorType</i>, <i>DenominatorType</i>);
+
+    template&lt;typename <i>FloatType</i>&gt;
+      explicit rational(<i>FloatType</i>, long double <i>accuracy</i> = 0.0);
+
+    explicit rational(const integer&amp;);
+    explicit rational(integer&amp;&amp;);
+
+    rational(const integer&amp;, const integer&amp;);
+    rational(const integer&amp;, integer&amp;&amp;);
+    rational(integer&amp;&amp;, const integer&amp;);
+    rational(integer&amp;&amp;, integer&amp;&amp;);
+
+    explicit rational(const decimal&amp;);
+
+    explicit rational(const char*, int <i>radix</i> = 10, const char** <i>termchr</i> = nullptr);
+    explicit rational(const std::string&amp;, int <i>radix</i> = 10, std::size_t* <i>termpos</i> = nullptr);
+
+  //
+  // <a href="#asgn">Assignment from Other Types</a>
+  // (SFINAE for templates not shown)
+  //
+    template&lt;typename <i>IntType</i>&gt;
+      rational&amp; operator=(<i>IntType</i>);
+
+    template&lt;typename <i>NumeratorType</i>, typename <i>DenominatorType</i>&gt;
+      rational&amp; assign(<i>NumeratorType</i>, <i>DenominatorType</i>);
+
+    template&lt;typename <i>FloatType</i>&gt;
+      rational&amp; assign(<i>FloatType</i>, long double <i>accuracy</i> = 0.0);
+
+    rational&amp; assign(const integer&amp;);
+    rational&amp; assign(integer&amp;&amp;);
+
+    rational&amp; assign(const integer&amp;, const integer&amp;);
+    rational&amp; assign(const integer&amp;, integer&amp;&amp;);
+    rational&amp; assign(integer&amp;&amp;, const integer&amp;);
+    rational&amp; assign(integer&amp;&amp;, integer&amp;&amp;);
+
+    rational&amp; assign(const decimal&amp;);
+
+    rational&amp; assign(const char*, int <i>radix</i> = 10, const char** <i>termchr</i> = nullptr);
+    rational&amp; assign(const std::string&amp;, int <i>radix</i> = 10, std::size_t* <i>termpos</i> = nullptr);
+
+  //
+  // <a href="#toother">Conversions to Other Types</a>
+  //
+    explicit operator bool() const noexcept;
+    explicit operator char() const;
+    explicit operator signed char() const;
+    explicit operator unsigned char() const;
+    explicit operator short() const;
+    explicit operator unsigned short() const;
+    explicit operator int() const;
+    explicit operator unsigned int() const;
+    explicit operator long() const;
+    explicit operator unsigned long() const;
+    explicit operator long long() const;
+    explicit operator unsigned long long() const;
+    explicit operator float() const;
+    explicit operator double() const;
+    explicit operator long double() const;
+
+    integer to_integer(<a href="#rounding">rounding</a> = all_to_zero) const;
+
+    decimal to_decimal(decimal::scale_type = decimal::floating_scale,
+                       rounding = decimal::default_rounding) const;
+
+    std::string to_string(int <i>radix</i> = 10) const;
+
+  //
+  // <a href="#obs">Observers</a>
+  //
+    const integer&amp; numer() const noexcept;
+    const integer&amp; denom() const noexcept;
+
+    bool is_pos()  const noexcept;
+    bool is_neg()  const noexcept;
+    bool is_zero() const noexcept;
+    bool is_one()  const;
+    bool is_one(bool <i>negative</i>) const;
+
+    bool is_norm() const noexcept;
+
+    int compare(const rational&amp;) const;
+
+    int signum() const noexcept;
+
+  //
+  // <a href="#mut">Mutators</a>
+  //
+    void clear();
+    rational&amp; set_to_zero();
+    rational&amp; set_to_one(bool <i>negative</i> = false);
+
+    rational&amp; negate() noexcept;
+    rational&amp; abs() noexcept;
+
+    rational&amp; invert();
+
+    rational&amp; pow(int);
+    rational&amp; sqr();
+
+    rational&amp; normalize();
+
+  //
+  // <a href="#arith">Arithmetic Operators</a>
+  //
+    rational&amp; operator++();
+    rational&amp; operator--();
+
+    rational  operator++(int);
+    rational  operator--(int);
+
+    rational&amp; operator+=(const rational&amp;);
+    rational&amp; operator-=(const rational&amp;);
+    rational&amp; operator*=(const rational&amp;);
+    rational&amp; operator/=(const rational&amp;);
+
+  //
+  // <a href="#heap">Heap Usage</a>
+  //
+    std::size_t size() const noexcept;
+    std::size_t capacity() const noexcept;
+    void shrink_to_fit();
+};
+
+//
+// <a href="#nonmem">Non-member Functions</a>
+//
+using std::swap;
+void swap(rational&amp;, rational&amp;);
+
+std::string to_string(const rational&amp;, int <i>radix</i> = 10);
+
+rational reciprocal(const rational&amp;);
+
+//
+// <a href="#comp">Comparisons</a>
+//
+bool operator==(const rational&amp;, const rational&amp;);
+bool operator!=(const rational&amp;, const rational&amp;);
+bool operator&lt; (const rational&amp;, const rational&amp;);
+bool operator&gt; (const rational&amp;, const rational&amp;);
+bool operator&lt;=(const rational&amp;, const rational&amp;);
+bool operator&gt;=(const rational&amp;, const rational&amp;);
+
+//
+// <a href="#nonops">Non-member Arithmetic Operators</a>
+//
+rational operator+(const rational&amp;);
+rational operator-(const rational&amp;);
+
+rational operator+(const rational&amp;, const rational&amp;);
+rational operator-(const rational&amp;, const rational&amp;);
+rational operator*(const rational&amp;, const rational&amp;);
+rational operator/(const rational&amp;, const rational&amp;);
+
+//
+// <a href="#cmath">A Few &lt;cmath&gt;-like Functions</a>
+//
+enum rounding // for rounding rationals to integer values
+{
+    all_to_neg_inf, all_to_pos_inf,
+    all_to_zero, all_away_zero,
+    all_to_even, all_to_odd,
+    tie_to_neg_inf, tie_to_pos_inf,
+    tie_to_zero, tie_away_zero,
+    tie_to_even, tie_to_odd
+};
+rational abs(const rational&amp;);
+rational round(const rational&amp;, rounding = tie_away_zero);
+rational ceil(const rational&amp;);
+rational floor(const rational&amp;);
+rational trunc(const rational&amp;);
+rational rint(const rational&amp;);
+rational modf(const rational&amp;, rational* <i>int_part</i> = nullptr);
+rational fmod(const rational&amp;, const rational&amp;);
+rational remainder(const rational&amp;, const rational&amp;, rounding = tie_to_even);
+rational pow(const rational&amp;, int);
+rational sqr(const rational&amp;);
+rational copysign(const rational&amp;, const rational&amp;);
+
+//
+// <a href="#ioop">I/O Operators</a>
+//
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_istream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    operator&gt;&gt;(std::basic_istream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;, rational&amp;);
+
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    operator&lt;&lt;(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;, const rational&amp;);
+
+//
+// <a href="#manip">I/O Manipulators</a>
+//
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    showden1(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;);
+
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    noshowden1(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;);
+
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    divalign(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;);
+
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    nodivalign(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;);
+
+template&lt;typename <i>CharType</i>&gt;
+  <i>implementation-detail</i> setdiv(<i>CharType</i>);
+
+} // namespace bignum
+</pre>
+
+<p><a name="desc"><hr size=5></a>
+<h2>Detailed Descriptions</h2>
+
+<p><a name="rat"><hr size=3>
+<h3>The <tt>rational</tt> Class</h3>
+
+Since basically every operation on rational numbers requires multiplication behind the scenes,
+numerators and denominators can get big in a hurry.&nbsp;&nbsp;To avoid the problem of overflow,
+the class is implemented internally using
+<a href="https://www.cstdbill.com/bignum/integer.html">an unbounded integer</a>
+for the numerator and denominator.
+
+<p>The class provides implicit conversion from all fundamental integers; but it provides
+only explicit conversion between <tt>rational</tt>s and fundamental floating point values
+since the principal use for rational numbers is doing arithmetic exactly, but floating point
+types are inexact in general.
+
+<p>There are also explicit conversions to and from
+<a href="https://www.cstdbill.com/bignum/integer.html"><tt>integer</tt></a>s,
+<a href="https://www.cstdbill.com/bignum/decimal.html"><tt>decimal</tt></a>s and strings.&nbsp;&nbsp;The
+strings may contain octal, decimal or hexadecimal representations.
+
+<p>The class has no NaNs or infinities, so <tt>rational</tt>s are strongly ordered.
+
+<p><b>Class invariants:</b>&nbsp;&nbsp;the class will never represent a negative zero, the denominator
+will always be greater than zero, and if the numerator is zero the denominator is 1.
+
+<p>Construction and assignment will eagerly normalize the fraction such that the numerator and
+denominator have no common factor other than 1, but at other times the numerator and denominator
+are allowed to grow without bound.&nbsp;&nbsp;There&rsquo;s a <a href="#lowestterms"><tt>normalize()</tt></a>
+function that users can call if they think it&rsquo;s time to try to normalize the fraction,
+but nothing in the library uses it except during construction and assignment or when the value
+becomes externally visible.
+
+<p><table border=0><tr><td bgcolor=yellow>
+<b>Issues:</b>
+<ol>
+<li>Is there some heuristic to suggest that maybe it&rsquo;s time to call
+    <a href="#lowestterms"><tt>normalize()</tt></a>?&nbsp;&nbsp;The
+    author isn&rsquo;t aware of one.
+<li>And what about approximating the value to reduce the sizes of the numerator and
+    denominator?&nbsp;&nbsp;Should that functionality be included?
+</ol>
+</td></tr></table>
+
+<p>Almost any function not declared <tt>noexcept</tt> involves copying or increasing the size
+of an <tt>integer</tt> or a <tt>decimal</tt> and so can throw a <tt>bad_alloc</tt>
+exception.&nbsp;&nbsp;In general, all functions provide at least the
+<a href="https://en.cppreference.com/w/cpp/language/exceptions#Exception_safety">strong exception guarantee</a>,
+but only the basic guarantee when <tt>bad_alloc</tt> is thrown.
+<table border=0><tr><td bgcolor=lightgrey>
+The strong guarantee for <tt>bad_alloc</tt> slowed the author&rsquo;s arithmetic operations quite a bit,
+so that didn&rsquo;t seem worthwhile since failure to allocate memory is unlikely, and most programs
+that fail in that manner probably can&rsquo;t continue anyway.
+</td></tr></table>
+
+<p><a name="spec"><hr></a>
+<h3><a href="https://cplusplus.com/doc/tutorial/classes2/">Special Member Functions</a> and <tt>swap()</tt></h3>
+<pre>
+rational();
+</pre>
+<blockquote>
+The default constructor creates a <tt>rational</tt> equal to zero.
+</blockquote>
+
+<pre>
+~rational() noexcept;
+</pre>
+<blockquote>
+The destructor is non-trivial.
+</blockquote>
+
+<pre>
+rational(const rational&amp;);
+rational(rational&amp;&amp;);
+
+rational&amp; operator=(const rational&amp;);
+rational&amp; operator=(rational&amp;&amp;);
+
+void swap(rational&amp;);
+</pre>
+<blockquote>
+<tt>rational</tt>s are freely copyable,
+<a href="https://www.cprogramming.com/c++11/rvalue-references-and-move-semantics-in-c++11.html">moveable</a>
+and swappable.
+</blockquote>
+
+<p><a name="ctor"><hr></a>
+<h3>Construction from Other Types</h3>
+<pre>
+template&lt;typename <i>IntType</i>&gt;
+  rational(<i>IntType</i>);
+
+template&lt;typename <i>NumeratorType</i>, typename <i>DenominatorType</i>&gt;
+  rational(<i>NumeratorType</i>, <i>DenominatorType</i>);
+</pre>
+<blockquote>
+A <tt>rational</tt> may be implicitly constructed from a value of any fundamental integral type,
+and it may be constructed from a pair of fundamental integers representing the desired numerator
+and denominator respectively.
+
+<p>The two-argument version will eagerly normalize the fraction such that the denominator is
+greater than zero and the fraction is reduced to lowest terms.&nbsp;&nbsp;Both arguments must have
+fundamental integral type, but they don&rsquo;t have to be the same type.&nbsp;&nbsp;This will throw
+a <tt>domain_error</tt> exception if zero is passed for the denominator.
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+<a name="sfinae">These</a> constructors actually use <a href="https://en.cppreference.com/w/cpp/language/sfinae">SFINAE</a>
+to assure that all arguments are fundamental integers.&nbsp;&nbsp;The details aren&rsquo;t documented here
+because they would just obscure the high-level purpose of these constructors.&nbsp;&nbsp;C++ coders who
+are familiar with <a href="https://en.cppreference.com/w/cpp/header/type_traits">type traits templates</a>
+will likely find the details unsurprising (and probably tedious as well).
+</td></tr></table>
+</blockquote>
+
+<pre>
+template&lt;typename <i>FloatType</i>&gt;
+  explicit rational(<i>FloatType</i> <i>value</i>, long double <i>accuracy</i> = 0.0);
+</pre>
+<blockquote>
+A <tt>rational</tt> may be explicitly constructed from a value of fundamental floating point type.&nbsp;&nbsp;(Implicit
+construction is not allowed because the whole point of doing rational arithmetic is to do it exactly, and
+floating point types are inexact in general.)&nbsp;&nbsp;<a href="#sfinae">As with the constructors that take
+fundamental integers</a>, SFINAE assures that <i><tt>FloatType</tt></i> will be <tt>float</tt>, <tt>double</tt>
+or <tt>long</tt>&nbsp;<tt>double</tt>.
+
+<p>The optional second argument can be used to control how accurate the conversion is.&nbsp;&nbsp;For example,
+if &plusmn;0.1% of <tt><i>value</i></tt> is good enough, you can explicitly pass 0.001.&nbsp;&nbsp;If you
+explicitly pass zero, or if you let the argument default to that, the conversion will be exact, or nearly so,
+in which case you&rsquo;ll likely get very large numerators and denominators.&nbsp;&nbsp;There&rsquo;s a chance
+that the continued fractions loop will quietly terminate early if the function determines that the value
+is no longer converging.
+
+<p>You can also explicitly pass a non-finite value (infinity or a quiet NaN) as the <tt><i>accuracy</i></tt>
+argument.&nbsp;&nbsp;This will result in an exact conversion using
+<nobr><a href="https://en.cppreference.com/w/cpp/numeric/math/frexp"><tt>std::frexp()</tt></a></nobr>
+instead of a continued fractions loop, which will likely get you extremely large numerators and denominators;
+but it will probably be more efficient if you want very accurate results.
+
+<p>This constructor will throw an <tt>invalid_argument</tt> exception if <tt><i>value</i></tt> is a
+floating point NaN or infinity.
+</blockquote>
+
+<pre>
+explicit rational(const integer&amp;);
+explicit rational(integer&amp;&amp;);
+
+rational(const integer&amp;, const integer&amp;);
+rational(const integer&amp;, integer&amp;&amp;);
+rational(integer&amp;&amp;, const integer&amp;);
+rational(integer&amp;&amp;, integer&amp;&amp;);
+</pre>
+<blockquote>
+A <tt>rational</tt> may also be explicitly constructed from an <tt>integer</tt>,
+and it may be constructed from a pair of <tt>integer</tt>s representing
+the desired numerator and denominator respectively.
+
+<p>Implicit construction from a single <tt>integer</tt> isn&rsquo;t allowed
+because both <tt>integer</tt> and <tt>rational</tt> have implicit construction
+from fundamental integral types which could lead to ambiguity.
+
+<p>In the two-argument version, either argument may be an lvalue reference or an
+<a href="https://www.cprogramming.com/c++11/rvalue-references-and-move-semantics-in-c++11.html">rvalue
+reference</a>.&nbsp;&nbsp;The two-argument version will eagerly normalize the value such that
+the denominator is greater than zero and the fraction is reduced to lowest terms.
+</blockquote>
+
+<pre>
+explicit rational(const decimal&amp;);
+</pre>
+<blockquote>
+A <tt>rational</tt> may be explicitly constructed from a <tt>decimal</tt>.
+</blockquote>
+
+<pre>
+explicit rational(const char*        <i>value</i>, int <i>radix</i> = 10, const char** <i>termchr</i> = nullptr);
+explicit rational(const std::string&amp; <i>value</i>, int <i>radix</i> = 10, std::size_t* <i>termpos</i> = nullptr);
+</pre>
+<blockquote>
+A <tt>rational</tt> may also be explicitly constructed from C-style strings and <tt>std::string</tt>s.&nbsp;&nbsp;The
+conversion from C-style strings will throw an <tt>invalid_argument</tt> if <tt><i>value</i></tt> is <tt>nullptr</tt>,
+and either constructor will throw an <tt>invalid_argument</tt> if the string is not in one of the recognized forms,
+if the string contains no digit at all, or if the denominator is zero.
+
+<p>The string may optionally begin with a <tt>'+'</tt> or a <tt>'-'</tt> followed by one of:
+<ul>
+<li>integer
+<li>integer&nbsp;&nbsp;<tt>'/'</tt>&nbsp;&nbsp;integer
+<li>integer<sub><i>opt</i></sub>&nbsp;&nbsp;<tt>'.'</tt>&nbsp;&nbsp;integer<sub><i>opt</i></sub>&nbsp;&nbsp;exponent<sub><i>opt</i></sub>
+</ul>
+
+<p>If the string contains a <tt>'.'</tt>, it will be taken to be a single number in either fixed point
+or scientific notation, but hexadecimal strings are not allowed in scientific notation (because
+an <tt>'E'</tt> or <tt>'e'</tt> would just be a digit, never the beginning of an exponent).&nbsp;&nbsp;There
+must be at least one digit either before or after the <tt>'.'</tt>.
+
+<p><table border=0><tr><td bgcolor=yellow>
+At present, the functions recognize commas as thousands separators for users
+who think that that would make their code more readable, but any <tt>','</tt> will
+just be ignored.&nbsp;&nbsp;There&rsquo;s no requirement that they be in the right places.
+</td></tr></table>
+
+<p>Octal, decimal and hexadecimal strings are supported.&nbsp;&nbsp;Hexadecimal digits may be any combination
+of upper or lower case.
+
+<p>If <tt><i>radix</i></tt> is not one of 8, 10 or 16 (and note that it defaults to 10),
+the radix will be inferred from the string:
+<ul>
+<li>If the number begins with <tt>"0X"</tt> or <tt>"0x"</tt>, the radix will be 16.
+<li>If the number begins with <tt>'0'</tt> not followed by <tt>'X'</tt> or <tt>'x'</tt>, the radix will be 8.
+<li>Otherwise, the radix will be 10.
+</ul>
+
+<p>If the function encounters any character that&rsquo;s not a proper digit for the selected radix
+(except for the optional sign, base, comma, slash or period), it will just terminate the parse;
+and so the number may be part of a larger string as long as the number begins the string.
+
+<p>The optional third argument may be used to discover the character that terminated the parse:
+<ul>
+<li>If <tt><i>termchr</i></tt> is not <tt>nullptr</tt>, <tt>*<i>termchr</i></tt> will be assigned a pointer to
+    the character that terminated the parse, which will be a pointer to a <tt>'\0'</tt> if the function reached
+    the end of the string.
+<li>If <tt><i>termpos</i></tt> is not <tt>nullptr</tt>, <tt>*<i>termpos</i></tt> will be assigned the position
+    of the character that terminated the parse, which will be <tt><i>value</i>.size()</tt> if the function
+    reached the end of the string.
+</ul>
+</blockquote>
+
+<p><a name="asgn"><hr></a>
+<h3>Assignment from Other Types</h3>
+All assignment functions have the same semantics as do their corresponding constructors
+(including SFINAE, not shown, for the three templates).&nbsp;&nbsp;All return <tt>*this</tt>.
+
+<p><pre>
+template&lt;typename <i>IntType</i>&gt;
+  rational&amp; operator=(<i>IntType</i>);
+
+template&lt;typename <i>NumeratorType</i>, typename <i>DenominatorType</i>&gt;
+  rational&amp; assign(<i>NumeratorType</i>, <i>DenominatorType</i>);
+
+template&lt;typename <i>FloatType</i>&gt;
+  rational&amp; assign(<i>FloatType</i>, long double <i>accuracy</i> = 0.0);
+
+rational&amp; assign(const integer&amp;);
+rational&amp; assign(integer&amp;&amp;);
+
+rational&amp; assign(const integer&amp;, const integer&amp;);
+rational&amp; assign(const integer&amp;, integer&amp;&amp;);
+rational&amp; assign(integer&amp;&amp;, const integer&amp;);
+rational&amp; assign(integer&amp;&amp;, integer&amp;&amp;);
+
+rational&amp; assign(const decimal&amp;);
+
+rational&amp; assign(const char*, int <i>radix</i> = 10, const char** <i>termchr</i> = nullptr);
+rational&amp; assign(const std::string&amp;, int <i>radix</i> = 10, std::size_t* <i>termpos</i> = nullptr);
+</pre>
+
+<p><a name="toother"><hr></a>
+<h3>Conversions to Other Types</h3>
+<pre>
+explicit operator bool() const noexcept;
+</pre>
+<blockquote>
+This is intended to support the &ldquo;<tt>if</tt>&nbsp;<tt>(<i>my_rat</i>)</tt>&rdquo;
+idiom.&nbsp;&nbsp;It returns <nobr><tt>!this-&gt;is_zero()</tt>.</nobr>
+</blockquote>
+
+<pre>
+explicit operator char() const;
+explicit operator signed char() const;
+explicit operator unsigned char() const;
+explicit operator short() const;
+explicit operator unsigned short() const;
+explicit operator int() const;
+explicit operator unsigned int() const;
+explicit operator long() const;
+explicit operator unsigned long() const;
+explicit operator long long() const;
+explicit operator unsigned long long() const;
+explicit operator float() const;
+explicit operator double() const;
+explicit operator long double() const;
+</pre>
+<blockquote>
+The conversions to integral types just divide the numerator by the denominator, truncating
+the quotient toward zero, and return the quotient cast to the requested type.
+
+<p>The conversions to floating-point types call <tt>to_decimal()</tt> with both arguments
+defaulting (<a href="#todec">see below</a>) and return the result cast to the requested type.
+
+<p>All of these will throw an <tt>overflow_error</tt> if the result won&rsquo;t fit in the requested type
+(including converting a negative value to an unsigned type).
+</blockquote>
+
+<pre>
+integer to_integer(<a href="#rounding">rounding</a> = all_to_zero) const;
+</pre>
+<blockquote>
+This function makes a copy of <tt>*this</tt>, rounds the copy to an integer using the specified rounding mode,
+and returns the result.&nbsp;&nbsp;The default, <tt>all_to_zero</tt>, is what one expects of integer division.
+</blockquote>
+
+<pre>
+<a name="todec">decimal to_decimal(decimal::scale_type = decimal::floating_scale,
+                   rounding = decimal::default_rounding) const;</a>
+</pre>
+<blockquote>
+This function converts the numerator and denominator to <tt>decimal</tt>s, divides the first
+by the second using the specified scale and rounding mode, and returns the result.
+
+<p>The meaning of the arguments is controlled by the <tt>decimal</tt> class.&nbsp;&nbsp;As of this writing,
+the conversion will be exact up to a maximum of 38 decimal digits which can be configured with a macro at
+compile time.&nbsp;&nbsp;If the result would have more than the maximum number of digits, the <tt>decimal</tt>
+division will generate a guard digit and then round by the specified rounding mode which defaults to
+<tt>tie_to_even</tt>.&nbsp;&nbsp;<a href="https://www.cstdbill.com/bignum/decimal.html#const">The <tt>decimal</tt>
+documentation has the whole story.</a>
+</blockquote>
+
+<pre>
+std::string to_string(int <i>radix</i> = 10) const;
+</pre>
+<blockquote>
+This function makes a copy of <tt>*this</tt>, <a href="#lowestterms">normalizes the copy</a>,
+and then returns a string, possibly beginning with <tt>'-'</tt> (but never <tt>'+'</tt>),
+followed immediately by the numerator, followed immediately by <tt>'/'</tt>, followed immediately
+by the denominator.&nbsp;&nbsp;The numerator and denominator will be written as appropriate for
+the requested radix.
+
+<p>Only octal, decimal and hexadecimal representations are supported; and if <tt><i>radix</i></tt>
+is not one of 8, 10 or 16, it will default to 10.&nbsp;&nbsp;Hexadecimal digits will be upper
+case.&nbsp;&nbsp;There will be no leading <tt>'0'</tt> or <tt>"0X"</tt> to indicate the
+radix.&nbsp;&nbsp;If you want something fancier, you can <a href="#ioop">write</a>
+to a <tt>std::basic_ostringstream&lt;&gt;</tt>.
+</blockquote>
+
+<p><a name="obs"><hr></a>
+<h3>Observers</h3>
+<pre>
+const integer&amp; numer() const noexcept;
+const integer&amp; denom() const noexcept;
+</pre>
+<blockquote>
+These functions return the <b><i>possibly unnormalized</i></b> numerator and denominator respectively.
+</blockquote>
+
+<pre>
+bool is_pos()  const noexcept;
+bool is_neg()  const noexcept;
+bool is_zero() const noexcept;
+</pre>
+<blockquote>
+<tt>is_pos()</tt> returns whether <tt>*this</tt>&nbsp;<tt>&gt;</tt>&nbsp;<tt>0</tt>.
+<br><tt>is_neg()</tt> returns whether <tt>*this</tt>&nbsp;<tt>&lt;</tt>&nbsp;<tt>0</tt>.
+<br><tt>is_zero()</tt> returns whether <tt>*this</tt>&nbsp;<tt>==</tt>&nbsp;<tt>0</tt>.
+<br>These are more efficient than comparing <tt>*this</tt> to the integer 0.
+</blockquote>
+
+<pre>
+bool is_one() const;
+bool is_one(bool <i>negative</i>) const;
+</pre>
+<blockquote>
+<tt>is_one()</tt> with no argument returns whether <tt>*this</tt> is &plusmn;1.
+<br><tt>is_one(false)</tt> returns whether <tt>*this</tt> is +1.
+<br><tt>is_one(true)</tt> returns whether <tt>*this</tt> is &minus;1.
+<br>These are more efficient than comparing <tt>*this</tt> to the integer 1.
+
+<p>Note that neither <tt>is_one</tt> is <tt>noexcept</tt>.&nbsp;&nbsp;(It makes
+a copy of the numerator and so can throw a <tt>bad_alloc</tt>.)
+</blockquote>
+
+<pre>
+bool is_norm() const noexcept;
+</pre>
+<blockquote>
+This function returns <tt>true</tt> if it&rsquo;s known that the numerator and denominator
+have no common factor other than 1.&nbsp;&nbsp;If it returns <tt>false</tt>, that state is unknown.
+</blockquote>
+
+<pre>
+int compare(const rational&amp; <i>rhs</i>) const;
+</pre>
+<blockquote>
+This function returns a value less than zero if <tt>*this</tt>&nbsp;<tt>&lt;</tt>&nbsp;<tt><i>rhs</i></tt>,
+zero if <tt>*this</tt>&nbsp;<tt>==</tt>&nbsp;<tt><i>rhs</i></tt>, or a value greater than zero
+if <tt>*this</tt>&nbsp;<tt>&gt;</tt>&nbsp;<tt><i>rhs</i></tt>.
+</blockquote>
+
+<pre>
+int signum() const noexcept;
+</pre>
+<blockquote>
+This function returns &minus;1 if <tt>this-&gt;is_neg()</tt>, 0 if <tt>this-&gt;is_zero()</tt>,
+or +1 if <tt>this-&gt;is_pos()</tt>.
+</blockquote>
+
+<p><a name="mut"><hr></a>
+<h3>Mutators</h3>
+<pre>
+void clear();
+rational&amp; set_to_zero();
+rational&amp; set_to_one(bool <i>negative</i> = false);
+</pre>
+<blockquote>
+<tt>clear()</tt> and <tt>set_to_zero()</tt> both assign 0 to <tt>*this</tt>.
+<br><tt>set_to_one(false)</tt> assigns +1 to <tt>*this</tt>.
+<br><tt>set_to_one(true)</tt> assigns &minus;1 to <tt>*this</tt>.
+<br>These are more efficient than the assignment operator.
+</blockquote>
+
+<pre>
+rational&amp; negate() noexcept;
+</pre>
+<blockquote>
+This function changes the sign of <tt>*this</tt> if <tt>!this-&gt;is_zero()</tt>.&nbsp;&nbsp;It will never
+create a negative zero.<br>This is more efficient than the non-member unary <b>&minus;</b> operator.
+</blockquote>
+
+<pre>
+rational&amp; abs() noexcept;
+</pre>
+<blockquote>
+This function sets <tt>*this</tt> to its absolute value.
+</blockquote>
+
+<pre>
+rational&amp; invert();
+</pre>
+<blockquote>
+This function throws a <tt>domain_error</tt> exception if the numerator is zero; otherwise
+it swaps the numerator and denominator, possibly changing the sign of both to guarantee
+a denominator greater than zero.
+</blockquote>
+
+<pre>
+rational&amp; pow(int <i>exponent</i>);
+rational&amp; sqr() { /* <b><i>as if:</i></b> */ return pow(2); }
+</pre>
+<blockquote>
+<tt>pow(int)</tt> raises <tt>*this</tt> to some integral power and returns
+<tt>*this</tt>.&nbsp;&nbsp;0<sup>0</sup> returns 1.
+
+<p>Note that the exponent must be an integer since raising to a non-integral power yields
+an irrational value in general.&nbsp;&nbsp;(2<sup>&half;</sup> comes easily to mind.)
+</blockquote>
+
+<pre>
+<a name="lowestterms">rational&amp; normalize();</a>
+</pre>
+<blockquote>
+This function normalizes the fraction such that the numerator and denominator have no common factor other than 1.
+
+<p>The library doesn&rsquo;t make use of this except during construction and assignment from other types
+or when the value becomes externally visible, and so the numerator and denominator are normally allowed to grow
+without bound; but users can call this function if they think that memory usage is getting out of hand
+(for example, after doing lots of arithmetic which almost certainly requires multiplication behind the scenes).
+</blockquote>
+
+<p>All of these functions except <tt>clear()</tt> return <tt>*this</tt>.
+
+<p><a name="arith"><hr></a>
+<h3>Arithmetic Operators</h3>
+
+These are all expected to be unsurprising.
+
+<pre>
+rational&amp; operator++();
+rational&amp; operator--();
+
+rational  operator++(int);
+rational  operator--(int);
+
+rational&amp; operator+=(const rational&amp;);
+rational&amp; operator-=(const rational&amp;);
+rational&amp; operator*=(const rational&amp;);
+rational&amp; operator/=(const rational&amp;);
+</pre>
+
+<p><a name="heap"><hr></a>
+<h3>Heap Usage</h3>
+
+These functions relate to the amount of memory allocated on the free&nbsp;store (a.k.a.,&nbsp;&ldquo;heap&rdquo;)
+for the numerator and denominator.
+
+<p>The <tt>integer</tt> class used for the numerator and denominator is implemented in terms of
+a <tt>std::vector&lt;</tt><i>some fundamental unsigned integer type</i><tt>&gt;</tt>.&nbsp;&nbsp;The
+element type can vary depending on the <nobr>C++ implementation</nobr> that you&rsquo;ve used
+to compile the code.
+
+<pre>
+std::size_t size() const noexcept;
+std::size_t capacity() const noexcept;
+</pre>
+<blockquote>
+These functions return the total number of <i><b>bytes</b></i> used, or available, for the numerator and denominator.
+
+<p>If you&rsquo;d like more detailed information about heap usage, you can call any of
+<tt>numer().size()</tt>, <tt>numer().capacity()</tt>, <tt>denom().size()</tt> or
+<tt>denom().capacity()</tt>.&nbsp;&nbsp;Those <tt>integer</tt> member functions have
+the same semantics as do <tt>vector</tt>&rsquo;s functions of the same names, except
+that the returned values are numbers of <i><b>bytes</b></i>, not numbers of container elements
+(because we&rsquo;re not sure what the element type is).
+</blockquote>
+<pre>
+void shrink_to_fit();
+</pre>
+<blockquote>
+This function just calls <tt>shrink_to_fit()</tt> on both the numerator and the denominator.
+</blockquote>
+
+<p><a name="nonmem"><hr size=3></a>
+<h3>Non-member Functions</h3>
+<pre>
+using std::swap;
+void swap(rational&amp; <i>lhs</i>, rational&amp; <i>rhs</i>);
+</pre>
+<blockquote>
+<b><i>As if:</i></b>&nbsp;&nbsp;<tt><i>lhs</i>.swap(<i>rhs</i>);</tt>
+</blockquote>
+
+<pre>
+std::string to_string(const rational&amp; <i>val</i>, int <i>radix</i> = 10);
+</pre>
+<blockquote>
+<b><i>As if:</i></b>&nbsp;&nbsp;<tt>return <i>val</i>.to_string(<i>radix</i>);</tt>
+</blockquote>
+
+<pre>
+rational reciprocal(const rational&amp; <i>val</i>);
+</pre>
+<blockquote>
+<b><i>As if:</i></b>&nbsp;&nbsp;<tt>return rational(<i>val</i>).invert();</tt>
+</blockquote>
+
+<p><a name="comp"><hr></a>
+<h3>Comparisons</h3>
+
+<pre>
+bool operator==(const rational&amp;, const rational&amp;);
+bool operator!=(const rational&amp;, const rational&amp;);
+bool operator&lt; (const rational&amp;, const rational&amp;);
+bool operator&gt; (const rational&amp;, const rational&amp;);
+bool operator&lt;=(const rational&amp;, const rational&amp;);
+bool operator&gt;=(const rational&amp;, const rational&amp;);
+</pre>
+C++20&rsquo;s <a href="https://en.cppreference.com/w/cpp/language/default_comparisons"><tt>operator&lt;=&gt;</tt></a>
+(a.k.a., &ldquo;spaceship operator&rdquo;) is not provided.&nbsp;&nbsp;It&rsquo;s not really needed since
+<tt>rational</tt>s have no NaN or infinity values and so are strongly ordered.
+
+<p><a name="nonops"><hr></a>
+<h3>Non-member Arithmetic Operators</h3>
+
+These are all expected to be unsurprising.
+
+<pre>
+rational operator+(const rational&amp;);
+rational operator-(const rational&amp;);
+
+rational operator+(const rational&amp;, const rational&amp;);
+rational operator-(const rational&amp;, const rational&amp;);
+rational operator*(const rational&amp;, const rational&amp;);
+rational operator/(const rational&amp;, const rational&amp;);
+</pre>
+
+<p><a name="cmath"><hr></a>
+<h3>A Few <tt>&lt;cmath&gt;</tt>-like Functions</h3>
+
+The library supplies several <tt>&lt;cmath&gt;</tt>-like functions that can be expected
+to return exact values.&nbsp;&nbsp;All are intended to mimic the standard library functions
+of the same name.
+
+<p><a name="rounding">Also supplied are rounding modes</a> for use when rounding <tt>rational</tt>s
+to integers, or to <tt>decimal</tt>s when the result could have repeating digits.
+
+<pre>
+<a name="rnd">enum rounding</a>
+{
+    all_to_neg_inf, all_to_pos_inf,
+    all_to_zero, all_away_zero,
+    all_to_even, all_to_odd,
+    tie_to_neg_inf, tie_to_pos_inf,
+    tie_to_zero, tie_away_zero,
+    tie_to_even, tie_to_odd
+};
+</pre>
+<blockquote>
+The rounding modes are a subset of those proposed in <a href="https://www.open-std.org/jtc1/sc22/wg21/">WG21</a>&rsquo;s
+<a href="http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/p1889r1.pdf">P1889R1</a> &sect;3.3
+(which is no longer being worked on).&nbsp;&nbsp;Note that in this library it&rsquo;s an unscoped enumeration,
+so the enumerators are in the <tt>bignum</tt> namespace.&nbsp;&nbsp;(The rounding modes are actually declared
+in <tt>bignum_common.hpp</tt> which <tt>integer.hpp</tt> <tt>#include</tt>s.)
+</blockquote>
+
+<pre>
+rational abs(const rational&amp;);
+<a name="ratround">rational round(const rational&amp;, rounding = tie_away_zero);</a>
+rational ceil(const rational&amp;);
+rational floor(const rational&amp;);
+rational trunc(const rational&amp;);
+rational rint(const rational&amp;);
+rational modf(const rational&amp;, rational* <i>int_part</i> = nullptr);
+rational fmod(const rational&amp;, const rational&amp;);
+rational remainder(const rational&amp;, const rational&amp;, rounding = tie_to_even);
+rational pow(const rational&amp;, int <i>exponent</i>);
+rational sqr(const rational&amp;);
+rational copysign(const rational&amp;, const rational&amp;);
+</pre>
+<blockquote>
+Note that a rounding mode may be passed to <tt>bignum::round()</tt>.&nbsp;&nbsp;The default,
+<tt>tie_away_zero</tt>, mimics <tt>std::round()</tt>.
+
+<p>Similarly, a rounding mode may be passed to <tt>bignum::remainder()</tt>.&nbsp;&nbsp;The default,
+<tt>tie_to_even</tt>, mimics <tt>std::remainder()</tt>.
+
+<p>The second argument to <tt>modf()</tt> can be <tt>nullptr</tt>, and defaults to <tt>nullptr</tt>,
+in which case the function will just return the fractional part of the value.
+
+<p>Note that the exponent to <tt>bignum::pow()</tt> must be an integer since raising to a non-integral
+power yields an irrational value in general.&nbsp;&nbsp;0<sup>0</sup> returns 1.
+</blockquote>
+
+<p><a name="io"><hr size=3></a>
+<h3>Formatted I/O</h3>
+
+The library provides the canonical iostream insertion and extraction operators.&nbsp;&nbsp;They&rsquo;re
+localized (<tt>ctype</tt> and <tt>numpunct</tt> facets) and recognize all the <tt>ios_base</tt>
+and <tt>basic_ios&lt;&gt;</tt> formatting facilities that make sense for integers (because the
+numerator and denominator are integers).&nbsp;&nbsp;There are also five I/O manipulators
+<a href="#manip">described below</a> that apply to <tt>rational</tt>s.
+
+<p>The division sign will be whatever character, narrow or wide, has been set by the
+<a href="#setdiv"><nobr><tt>setdiv()</tt></nobr></a> manipulator below.&nbsp;&nbsp;The default
+is <nobr><i>stream</i><tt>.widen('/')</tt>.</nobr>
+
+<p><a name="ioop"><hr></a>
+<h3>I/O Operators</h3>
+
+<pre>
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_istream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    operator&gt;&gt;(std::basic_istream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;, rational&amp;);
+</pre>
+<blockquote>
+Leading whitespace will be ignored if <tt><b>skipws</b></tt> is in effect, then the input may be
+either a single integer (which will be the numerator and the denominator will be one), or two integers
+separated by a division sign (in which case the first will be the numerator and the second the denominator).
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+A denominator may optionally begin with a <tt>'+'</tt> or <tt>'-'</tt>.&nbsp;&nbsp;<i>H. sapiens</i>
+would probably never write that, but it&rsquo;s not hard to imagine machine-generated strings
+coming out that way.&nbsp;&nbsp;In any event, assigning the value to the right-hand operand
+will enforce the class invariant that the denominator always be greater than zero.
+</td></tr></table>
+
+<p>If the operator reads a value of zero when expecting a denominator,
+it will set the stream&rsquo;s <tt>failbit</tt> which could
+throw an <tt>ios_base::failure</tt> if the user has set up the stream
+to do so.&nbsp;&nbsp;If the exception is thrown, or if the stream is not
+<nobr><tt>good()</tt></nobr> when the operator returns, the operator
+might have removed a number of characters from the stream;
+but the <tt>rational</tt> on the right-hand side will be untouched.
+
+<p>The stream&rsquo;s <tt>locale</tt> and all its format flags except <b><tt>skipws</tt></b>
+apply separately to the numerator and the denominator.&nbsp;&nbsp;<b><tt>skipws</tt> applies
+to the numerator only</b>; so there may be no whitespace between the numerator, the division sign,
+and the denominator.
+
+<p><b>The <tt>oct</tt>, <tt>dec</tt> and <tt>hex</tt> flags are the only way to select the
+radix.</b>&nbsp;&nbsp;There&rsquo;s no way to override them by including an indication
+of the base in the string.&nbsp;&nbsp;(Hexadecimal input may begin with <tt>"0X"</tt>
+or <tt>"0x"</tt>, but it will just be ignored.)
+
+<p><table border=0><tr><td bgcolor=yellow>
+At present, the operator recognizes localized thousands separators but just ignores
+them.&nbsp;&nbsp;It doesn&rsquo;t require that they be in the right places.
+</td></tr></table>
+</blockquote>
+
+<pre>
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    operator&lt;&lt;(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;, const rational&amp;);
+</pre>
+<blockquote>
+The insertion operator makes a copy of its right-hand operand, <a href="#lowestterms">normalizes</a> the copy,
+and writes the copy to the specified output stream, the numerator and denominator being written in whatever format
+is appropriate given the stream&rsquo;s flags and <tt>locale</tt>.&nbsp;&nbsp;<b>The <tt>showpos</tt>
+and <tt>showbase</tt> flags affect the numerator only.</b>
+
+<p>The output will be an optional sign or base, followed by the numerator,
+followed (<a href="#leftalign">usually immediately</a>) by a division sign,
+followed immediately by the denominator.&nbsp;&nbsp;If the denominator is 1,
+output of the division sign and the <tt>'1'</tt> can be suppressed with the
+<tt>noshowden1</tt> manipulator described below (and <tt>noshowden1</tt>
+is the default).
+</blockquote>
+
+<p><a name="manip"><hr></a>
+<h3>I/O Manipulators</h3>
+<pre>
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    showden1(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;);
+
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    noshowden1(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;);
+
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    divalign(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;);
+
+template&lt;typename <i>CharType</i>, typename <i>CharTraits</i>&gt;
+  std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;
+    nodivalign(std::basic_ostream&lt;<i>CharType</i>,<i>CharTraits</i>&gt;&amp;);
+</pre>
+<blockquote>
+<p>Two new pairs of no-argument output manipulators provide additional
+formatting options when writing <tt>rational</tt>s.
+
+<p><tt>showden1</tt> and <tt>noshowden1</tt> control whether
+a denominator equal to 1 is written.&nbsp;&nbsp;If <tt>noshowden1</tt>
+is in effect and the denominator is 1, neither the division sign
+nor the <tt>'1'</tt> will be written; so the output will be
+just the numerator written as an ordinary integer.
+
+<p><tt>divalign</tt> and <tt>nodivalign</tt> control whether the stream&rsquo;s width
+and <tt>adjustfield</tt> flags affect the numerator only (<tt>divalign</tt>)
+or the whole fraction (<tt>nodivalign</tt>).&nbsp;&nbsp;The former is intended
+for printing fractions in columns by lining up the division signs.
+
+<p>The defaults are <tt>noshowden1</tt> and <tt>nodivalign</tt>.
+
+<p>For example:
+<pre>
+    rational r1(5);
+    rational r2(24, 17);
+    cout &lt;&lt; r1 &lt;&lt; '\n'
+         &lt;&lt; r2 &lt;&lt; '\n'
+         &lt;&lt; showden1
+         &lt;&lt; setfill('*')
+         &lt;&lt; setw(6) &lt;&lt; r1 &lt;&lt; '\n'
+         &lt;&lt; setw(6) &lt;&lt; r2 &lt;&lt; '\n'
+         &lt;&lt; divalign
+         &lt;&lt; setw(6) &lt;&lt; r1 &lt;&lt; '\n'
+         &lt;&lt; setw(6) &lt;&lt; r2 &lt;&lt; '\n'
+         &lt;&lt; left &lt;&lt; setfill(' ') &lt;&lt; setw(6) &lt;&lt; r2
+         &lt;&lt; " (You might want to avoid left with divalign.)\n";
+</pre>
+yields the output:
+<pre>
+    5
+    24/17
+    ***5/1
+    *24/17
+    *****5/1
+    ****24/17
+    <a name="leftalign">24    /17 (You might want to avoid left with divalign.)</a>
+</pre>
+
+<p>
+</blockquote>
+
+<pre>
+<a name="setdiv">template&lt;typename <i>CharType</i>&gt;
+  <i>implementation-detail</i> setdiv(<i>CharType</i>);</a>
+</pre>
+<blockquote>
+This one-argument I/O manipulator sets the character to be used for the division sign.&nbsp;&nbsp;For example:
+
+<pre>
+    cout &lt;&lt; setdiv('&divide;') &lt;&lt; rational(1,3);
+</pre>
+
+yields the output:
+
+<pre>
+    1&divide;3
+</pre>
+
+As expected, the default division sign is <nobr><i>stream</i><tt>.widen('/')</tt>.</nobr>
+</blockquote>
+
+<p><table border=0><tr><td bgcolor=yellow>
+All these manipulators call <nobr><tt>ios_base::iword()</tt></nobr> and have no additional effect
+if that function fails and sets the stream&rsquo;s <tt>badbit</tt>.
+
+<p>Note that the compiler can&rsquo;t find any of these manipulators by
+<a href="https://en.cppreference.com/w/cpp/language/adl">argument-dependent lookup</a> (ADL);
+so you&rsquo;ll need to either explicitly qualify their use with the <tt>bignum</tt> namespace
+or have a <tt>using</tt> declaration for them.
+</td></tr></table>
+
+<p><a name="noio"><hr></a>
+<h3>If You Don&rsquo;t Need I/O</h3>
+
+Although it&rsquo;s not shown above, if you won&rsquo;t be doing any I/O of <tt>rational</tt>s in a particular
+translation unit (TU), you can <tt>#define</tt>&nbsp;<tt>RATIONAL_NO_IO_OPERATORS</tt> before you include&nbsp;<tt>rational.hpp</tt>,
+which might save compilation time in complicated builds, although it won&rsquo;t reduce code size or running time.&nbsp;&nbsp;You
+can define that macro in some TUs and not in others without fear of violating the one definition rule (ODR).
+
+<p>Similarly, although it&rsquo;s not shown elsewhere in this paper, since the <tt>integer</tt> and <tt>decimal</tt>
+classes do the same thing, you can <tt>#define</tt>&nbsp;<tt>BIGNUM_NO_IO_OPERATORS</tt> and get all of
+<tt>INTEGER_NO_IO_OPERATORS</tt>, <tt>DECIMAL_NO_IO_OPERATORS</tt> and <tt>RATIONAL_NO_IO_OPERATORS</tt>.
+
+<p><table border=0><tr><td bgcolor=lightgrey>
+The actual code at the end of <tt>rational.hpp</tt> is:
+<pre>
+  } // end of namespace bignum
+  #ifndef RATIONAL_NO_IO_OPERATORS
+    #include "rational_io.hpp"
+  #endif
+</pre>
+and <tt>rational_io.hpp</tt> contains the actual template definitions in the <tt>bignum</tt> namespace.&nbsp;&nbsp;The
+hope is that the compiler&rsquo;s lexer won&rsquo;t even have to scan that code if it doesn&rsquo;t need to.
+
+<p><tt>rational_io.hpp</tt> is a proper header file beginning and ending in the global namespace,
+and with the usual include guard.&nbsp;&nbsp;If you include&nbsp;<tt>rational.hpp</tt>
+with <tt>RATIONAL_NO_IO_OPERATORS</tt> defined, you can still get the I/O operators later
+in the same TU by explicitly including <tt>rational_io.hpp</tt> yourself.&nbsp;&nbsp;It&rsquo;s
+not clear why you&rsquo;d want to do that, but there it is.<br>
+<table border=0><tr><td bgcolor=yellow>
+And note that any explicit <tt>#include</tt> of <tt>rational_io.hpp</tt> may appear only in the global namespace
+for <a href="https://en.cppreference.com/w/cpp/language/adl">ADL</a> to find the operators.
+</td></tr></table>
+</td></tr></table>
+
+<p><hr size=5>
+All suggestions and corrections will be welcome; all flames will be amusing.
+<br>Mail to was@pobox.com
+</body>
+</html>

@@ -14,10 +14,11 @@
 #define wxDATABASE_NON_UNIQUE_RESULTSET 11
 #define wxDATABASE_UNSUPPORTED_OPERATION 12
 #define wxDATABASE_ERROR_LOADING_LIBRARY 13
+#define wxDATABASE_ENCODING_ERROR 14
 
 // Using 0 for now since this is replacing a
-//  boolean for the return code and we don't want
+//  boolean for the return code, and we don't want
 //  to break existing code
-#define wxDATABASE_QUERY_RESULT_ERROR 0 
+#define wxDATABASE_QUERY_RESULT_ERROR 0
 
-#endif//_WX_DATABASE_ERROR_CODES_H_
+#endif //_WX_DATABASE_ERROR_CODES_H_

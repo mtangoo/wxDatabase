@@ -1,8 +1,6 @@
 #ifndef _WX_DATABASE_SQLITE_PREPARED_STATEMENT_H_
 #define _WX_DATABASE_SQLITE_PREPARED_STATEMENT_H_
 
-#include "wx/database/wxprec.h"
-
 WX_DEFINE_ARRAY_PTR(sqlite3_stmt*, wxSqliteStatementVector);
 
 class wxDatabaseResultSet;
@@ -10,39 +8,43 @@ class wxDatabaseResultSet;
 class wxSqlitePreparedStatement : public wxPreparedStatement
 {
 public:
-  // ctor
-  wxSqlitePreparedStatement(sqlite3* pDatabase);
-  wxSqlitePreparedStatement(sqlite3* pDatabase, sqlite3_stmt* pStatement);
-  wxSqlitePreparedStatement(sqlite3* pDatabase, wxSqliteStatementVector statements);
+    // ctor
+    explicit wxSqlitePreparedStatement(sqlite3* pDatabase);
+    wxSqlitePreparedStatement(sqlite3* pDatabase, sqlite3_stmt* pStatement);
+    wxSqlitePreparedStatement(sqlite3* pDatabase, const wxSqliteStatementVector& statements);
 
-  // dtor
-  virtual ~wxSqlitePreparedStatement();
+    // dtor
+    ~wxSqlitePreparedStatement() override;
 
-  virtual void Close();
-  
-  void AddPreparedStatement(sqlite3_stmt* pStatement);
+    void Close() override;
 
-  // get field
-  virtual void SetParamInt(int nPosition, int nValue);
-  virtual void SetParamDouble(int nPosition, double dblValue);
-  virtual void SetParamString(int nPosition, const wxString& strValue);
-  virtual void SetParamNull(int nPosition);
-  virtual void SetParamBlob(int nPosition, const void* pData, long nDataLength);
-  virtual void SetParamDate(int nPosition, const wxDateTime& dateValue);
-  virtual void SetParamBool(int nPosition, bool bValue);
-  virtual int GetParameterCount();
+    void AddPreparedStatement(sqlite3_stmt* pStatement);
 
-  virtual int RunQuery();
-  virtual wxDatabaseResultSet* RunQueryWithResults();
+protected:
+    void DoSetParamNull(int nPosition) override;
+    void DoSetParamBool(int nPosition, bool bValue) override;
+    void DoSetParamInt(int nPosition, int nValue) override;
+    void DoSetParamLongLong(int nPosition, long long nValue) override;
+    void DoSetParamDouble(int nPosition, double dblValue) override;
+    void DoSetParamDate(int nPosition, const wxDateTime& dateValue) override;
+    void DoSetParamString(int nPosition, const wxString& strValue) override;
+    void DoSetParamBlob(int nPosition, const void* pData, long nDataLength) override;
+    int DoGetParameterCount() override;
 
-  sqlite3_stmt* GetLastStatement() { return (m_Statements.size() > 0) ? m_Statements[m_Statements.size()-1] : NULL; }
+    int DoRunQuery() override;
+    wxDatabaseResultSet* DoRunQueryWithResults() override;
+
+public:
+    sqlite3_stmt* GetLastStatement() const
+    {
+        return !m_Statements.empty() ? m_Statements[m_Statements.size() - 1] : nullptr;
+    }
 
 private:
-  int FindStatementAndAdjustPositionIndex(int* pPosition);
- 
-  sqlite3* m_pDatabase; // Database pointer needed for error messages
-  wxSqliteStatementVector m_Statements;
+    int FindStatementAndAdjustPositionIndex(int* pPosition) const;
+
+    sqlite3* m_pDatabase; // Database pointer needed for error messages
+    wxSqliteStatementVector m_Statements;
 };
 
-#endif//_WX_DATABASE_SQLITE_PREPARED_STATEMENT_H_
-
+#endif //_WX_DATABASE_SQLITE_PREPARED_STATEMENT_H_

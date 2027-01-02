@@ -1,0 +1,3 @@
+[submodule "vendors/freetds"]
+	path = vendors/freetds
+	url = https://github.com/FreeTDS/freetds.git

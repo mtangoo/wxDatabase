@@ -28,8 +28,8 @@ wxXmlConfig::wxXmlConfig( const wxString& appName,
                                  : wxConfigBase(appName, vendorName, m_strLocalFile, m_strGlobalFile, style), 
                                  m_strLocalFile(localFilename), 
                                  m_strGlobalFile(globalFilename), 
-                                 m_pCurrentGroup(NULL), 
-                                 m_xmlDoc(NULL) 
+                                 m_pCurrentGroup(nullptr), 
+                                 m_xmlDoc(nullptr) 
 { 
     // Make up names for files if empty 
     if ( m_strLocalFile.empty() && (style & wxCONFIG_USE_LOCAL_FILE) ) 
@@ -66,8 +66,8 @@ wxXmlConfig::wxXmlConfig( const wxString& appName,
 
 #ifdef wxUSE_STREAMS 
 wxXmlConfig::wxXmlConfig( wxInputStream& inStream, const wxMBConv& WXUNUSED(conv) ) 
-: m_pCurrentGroup(NULL), 
-m_xmlDoc(NULL) 
+: m_pCurrentGroup(nullptr), 
+m_xmlDoc(nullptr) 
 { 
     // always local_file when this constructor is called (?) 
     SetStyle(GetStyle() | wxCONFIG_USE_LOCAL_FILE); 
@@ -99,7 +99,7 @@ wxString wxXmlConfig::GetGlobalFileName( const wxChar *szFile )
         wxString str = GetGlobalDir(); 
         str << szFile; 
 
-        if ( wxStrchr(szFile, wxT('.')) == NULL ) 
+        if ( wxStrchr(szFile, wxT('.')) == nullptr ) 
         { 
                 str << wxT(".config"); 
         } 
@@ -112,7 +112,7 @@ wxString wxXmlConfig::GetLocalFileName( const wxChar *szFile )
         wxString str = GetLocalDir(); 
         str << szFile; 
 
-        if ( wxStrchr(szFile, wxT('.')) == NULL ) 
+        if ( wxStrchr(szFile, wxT('.')) == nullptr ) 
         { 
                 str << wxT('.'); 
                 str << ::wxGetUserId(); 
@@ -135,7 +135,7 @@ bool wxXmlConfig::GetFirstGroup( wxString& str, long& lIndex ) const
 
 bool wxXmlConfig::GetNextGroup( wxString& str, long& lIndex ) const 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, _("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, _("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), _("current group is not a group") ); 
         bool getNextGroup = false; 
 
@@ -172,7 +172,7 @@ bool wxXmlConfig::GetFirstEntry( wxString& str, long& lIndex ) const
 
 bool wxXmlConfig::GetNextEntry( wxString& str, long& lIndex ) const 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, _("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, _("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), _("current group is not a group") ); 
         bool getFirstEntry = false; 
 
@@ -203,12 +203,12 @@ bool wxXmlConfig::GetNextEntry( wxString& str, long& lIndex ) const
 
 size_t wxXmlConfig::GetNumberOfEntries( bool bRecursive ) const 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, _("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, _("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), _("current group is not a group") ); 
 
         wxXmlConfigEntry *pEntry = m_pCurrentGroup->GetChildren(); 
         size_t entriesCount = 0; 
-        while( pEntry != NULL ) 
+        while( pEntry != nullptr ) 
         { 
                 if ( IsGroup(pEntry) ) 
                 { 
@@ -231,12 +231,12 @@ size_t wxXmlConfig::GetNumberOfEntries( bool bRecursive ) const
 
 size_t wxXmlConfig::GetNumberOfGroups( bool bRecursive ) const 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, _("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, _("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), _("current group is not a group") ); 
 
         wxXmlConfigGroup *pGroup = m_pCurrentGroup->GetChildren(); 
         size_t groupsCount = 0; 
-        while( pGroup != NULL ) 
+        while( pGroup != nullptr ) 
         { 
                 if ( IsGroup(pGroup) ) // group 
                 { 
@@ -261,7 +261,7 @@ bool wxXmlConfig::HasGroup( const wxString& strName ) const
 
         const wxString pathOld = GetPath(); 
 
-        wxXmlConfig *self = wx_const_cast( wxXmlConfig *, this ); 
+        wxXmlConfig *self = const_cast<wxXmlConfig*>(this);
 
         const bool rc = self->DoSetPath( strName,false ); 
 
@@ -281,7 +281,7 @@ bool wxXmlConfig::HasEntry( const wxString& entry ) const
 
         // set the path and keep a copy of the the current path to set it back after 
         wxString pathOld; 
-        wxXmlConfig* const self = wx_const_cast( wxXmlConfig *, this ); 
+        wxXmlConfig* const self = const_cast<wxXmlConfig*>(this);
         if ( !path.empty() ) 
         { 
                 pathOld = GetPath(); 
@@ -293,7 +293,7 @@ bool wxXmlConfig::HasEntry( const wxString& entry ) const
         } 
 
         // we look for the entry 
-        bool exists = ( FindEntry( entry ) != NULL ); 
+        bool exists = ( FindEntry( entry ) != nullptr ); 
 
         // we set back the old path 
         if ( !pathOld.empty() ) 
@@ -365,12 +365,12 @@ bool wxXmlConfig::RenameGroup( const wxString& oldName, const wxString& newName 
 
 bool wxXmlConfig::DeleteEntry( const wxString& key, bool bGroupIfEmptyAlso ) 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, wxT("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, wxT("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), wxT("current group is not a group") ); 
 
         bool deleteEntry = false; 
 
-        wxXmlConfigEntry *pLastEntry = NULL; 
+        wxXmlConfigEntry *pLastEntry = nullptr; 
         wxXmlConfigEntry *pCurrentEntry = m_pCurrentGroup->GetChildren(); 
         while( pCurrentEntry ) 
         { 
@@ -422,12 +422,12 @@ bool wxXmlConfig::DeleteEntry( const wxString& key, bool bGroupIfEmptyAlso )
 
 bool wxXmlConfig::DeleteGroup( const wxString& key ) 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, wxT("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, wxT("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), wxT("current group is not a group") ); 
 
         bool deleteGroup = false; 
 
-        wxXmlConfigGroup *pLastGroup = NULL; 
+        wxXmlConfigGroup *pLastGroup = nullptr; 
         wxXmlConfigGroup *pCurrentGroup = m_pCurrentGroup->GetChildren(); 
         while( pCurrentGroup ) 
         { 
@@ -486,7 +486,7 @@ bool wxXmlConfig::DeleteAll()
 #if wxUSE_STREAMS 
 bool wxXmlConfig::Save( wxOutputStream& os, const wxMBConv& WXUNUSED(conv) ) 
 { 
-        wxASSERT_MSG( m_xmlDoc != NULL, _("xml document is null") ); 
+        wxASSERT_MSG( m_xmlDoc != nullptr, _("xml document is null") ); 
 
         if ( !m_xmlDoc->Save( os ) ) 
         { 
@@ -505,7 +505,7 @@ bool wxXmlConfig::DoReadString( const wxString& key, wxString* pStr ) const
         wxConfigPathChanger path(this, key); 
 
     wxXmlConfigEntry *pEntry = FindEntry(path.Name()); 
-    if (pEntry == NULL) { 
+    if (pEntry == nullptr) { 
         return false; 
     } 
 
@@ -561,7 +561,7 @@ bool wxXmlConfig::DoWriteString( const wxString& key, const wxString& szValue )
 
         wxXmlConfigEntry *pEntry = FindEntry(strName); 
 
-        if ( pEntry == NULL ) 
+        if ( pEntry == nullptr ) 
         { 
             wxLogTrace( XMLCONF_TRACE_MASK, 
                         _T("  Adding Entry '%s'"), 
@@ -588,7 +588,7 @@ bool wxXmlConfig::DoWriteLong( const wxString& key, long lValue )
 #if wxCHECK_VERSION(2,9,0) && wxUSE_BASE64
 bool wxXmlConfig::DoReadBinary( const wxString& key, wxMemoryBuffer* buf ) const
 {
-        wxCHECK_MSG( buf, false, wxT("NULL buffer") );
+        wxCHECK_MSG( buf, false, wxT("nullptr buffer") );
 
         wxString str;
         if ( !Read(key, &str) )
@@ -616,8 +616,8 @@ wxString wxXmlConfig::GetLocalDir()
 
 void wxXmlConfig::Init() 
 { 
-        //wxXmlDocument *globalXmlDoc = NULL; 
-        //wxXmlDocument *localXmlDoc = NULL; 
+        //wxXmlDocument *globalXmlDoc = nullptr; 
+        //wxXmlDocument *localXmlDoc = nullptr; 
 
         m_xmlDoc = new wxXmlDocument(); 
 
@@ -651,7 +651,7 @@ void wxXmlConfig::Init()
 
         if ( !m_xmlDoc->IsOk() ) 
         { 
-                m_xmlDoc->SetRoot( new wxXmlNode( NULL, wxXML_ELEMENT_NODE, wxT("config") ) ); 
+                m_xmlDoc->SetRoot( new wxXmlNode( nullptr, wxXML_ELEMENT_NODE, wxT("config") ) ); 
         } 
         
         m_pCurrentGroup = m_xmlDoc->GetRoot(); 
@@ -662,7 +662,7 @@ void wxXmlConfig::Init()
 void wxXmlConfig::CleanUp() 
 { 
         delete m_xmlDoc; 
-        m_xmlDoc = NULL; 
+        m_xmlDoc = nullptr; 
 } 
 
 //TODO: combining of xml tree 
@@ -706,7 +706,7 @@ bool wxXmlConfig::DoSetPath( const wxString& strPath, bool createMissingComponen
     m_pCurrentGroup = m_xmlDoc->GetRoot(); 
     for ( n = 0; n < aParts.Count(); n++ ) { 
         wxXmlConfigGroup *pNextGroup = FindGroup( aParts[n] ); 
-        if ( pNextGroup == NULL ) 
+        if ( pNextGroup == nullptr ) 
         { 
             if ( !createMissingComponents ) 
                 return false; 
@@ -750,10 +750,10 @@ bool wxXmlConfig::IsEntry( const wxXmlConfigEntry *entry ) const
 
 wxXmlConfigEntry *wxXmlConfig::FindEntry( const wxString& key ) const 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, wxT("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, wxT("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), wxT("current group is not a group") ); 
 
-        wxXmlConfigEntry *entry = NULL; 
+        wxXmlConfigEntry *entry = nullptr; 
 
         wxXmlConfigEntry *pCurrent = m_pCurrentGroup->GetChildren(); 
         while( pCurrent ) 
@@ -772,14 +772,14 @@ wxXmlConfigEntry *wxXmlConfig::FindEntry( const wxString& key ) const
 
 wxXmlConfigEntry *wxXmlConfig::AddEntry( const wxString& key ) 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, wxT("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, wxT("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), wxT("current group is not a group") ); 
 
         wxXmlConfigGroup *pParent = m_pCurrentGroup; 
         wxXmlConfigEntry *pNext = m_pCurrentGroup->GetChildren(); 
 
         // create the new entry 
-        wxXmlConfigEntry *newEntry = new wxXmlConfigEntry( pParent, wxXML_ELEMENT_NODE, key, wxEmptyString, NULL, pNext ); 
+        wxXmlConfigEntry *newEntry = new wxXmlConfigEntry( pParent, wxXML_ELEMENT_NODE, key, wxEmptyString, nullptr, pNext ); 
         wxXmlNode *textNode = new wxXmlNode( newEntry, wxXML_TEXT_NODE, wxT("") ); 
         newEntry->AddChild( textNode ); 
         
@@ -788,17 +788,17 @@ wxXmlConfigEntry *wxXmlConfig::AddEntry( const wxString& key )
         // adjust tree 
         pParent->SetChildren( newEntry ); 
         if ( pNext ) 
-                pNext->SetParent( NULL ); 
+                pNext->SetParent( nullptr ); 
 
         return newEntry; 
 } 
 
 wxXmlConfigGroup *wxXmlConfig::FindGroup( const wxString& key ) const 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, wxT("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, wxT("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), wxT("current group is not a group") ); 
 
-        wxXmlConfigGroup *group = NULL; 
+        wxXmlConfigGroup *group = nullptr; 
 
         wxXmlConfigGroup *pCurrent = m_pCurrentGroup->GetChildren(); 
         while( pCurrent ) 
@@ -817,20 +817,20 @@ wxXmlConfigGroup *wxXmlConfig::FindGroup( const wxString& key ) const
 
 wxXmlConfigGroup *wxXmlConfig::AddGroup( const wxString& key ) 
 { 
-        wxASSERT_MSG( m_pCurrentGroup != NULL, wxT("current group is null") ); 
+        wxASSERT_MSG( m_pCurrentGroup != nullptr, wxT("current group is null") ); 
         wxASSERT_MSG( IsGroup(m_pCurrentGroup), wxT("current group is not a group") ); 
 
         wxXmlConfigGroup *pParent = m_pCurrentGroup; 
         wxXmlConfigGroup *pNext = m_pCurrentGroup->GetChildren(); 
 
         // create the new entry 
-        wxXmlConfigGroup *newGroup = new wxXmlConfigGroup( pParent, wxXML_ELEMENT_NODE, key, wxEmptyString, NULL, pNext ); 
+        wxXmlConfigGroup *newGroup = new wxXmlConfigGroup( pParent, wxXML_ELEMENT_NODE, key, wxEmptyString, nullptr, pNext ); 
         newGroup->SetName( key ); 
 
         // adjust tree 
         pParent->SetChildren( newGroup ); 
         if ( pNext ) 
-                pNext->SetParent( NULL ); 
+                pNext->SetParent( nullptr ); 
 
         return newGroup; 
 }

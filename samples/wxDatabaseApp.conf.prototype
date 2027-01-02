@@ -1,0 +1,38 @@
+; Connection templates used by wxDatabaseApp.
+; Copy this file to wxDatabaseApp.conf and edit the copy for your environment.
+
+[ODBC]
+Connection=DRIVER={driver-name};SERVER=localhost;PORT=port;DATABASE=dbname;UID=user;PWD=secret;
+
+[SQLite]
+database=wxDatabase.db
+
+[TDS]
+; FreeTDS reads its default configuration when this value is empty.
+freetds=
+server=localhost:1433
+database=dbname
+version=8.0
+user=user
+password=secret
+
+[MySQL]
+server=127.0.0.1
+database=dbname
+user=user
+password=secret
+
+[PostgreSQL]
+server=localhost
+port=5432
+database=dbname
+user=user
+password=secret
+
+[Oracle]
+; Leave database empty to check Instant Client only.
+; Example database value: //localhost:1521/FREEPDB1
+database=
+user=
+password=
+library_path=

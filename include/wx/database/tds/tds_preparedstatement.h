@@ -1,44 +1,42 @@
 #ifndef _WX_DATABASE_TDS_PREPARED_STATEMENT_H_
 #define _WX_DATABASE_TDS_PREPARED_STATEMENT_H_
 
-#include "wx/database/wxprec.h"
-
 class wxDatabaseResultSet;
 
 class wxTdsPreparedStatement : public wxPreparedStatement
 {
 public:
-	// ctor
-	wxTdsPreparedStatement(TDSSOCKET* pDatabase, TDSDYNAMIC* pStatement, const wxString& strQuery);
+    // ctor
+    wxTdsPreparedStatement(TDSSOCKET* pDatabase, TDSDYNAMIC* pStatement, const wxString& strQuery);
 
-	// dtor
-	virtual ~wxTdsPreparedStatement();
+    // dtor
+    ~wxTdsPreparedStatement() override;
 
-	virtual void Close();
+    void Close() override;
 
-	// get field
-	virtual void SetParamInt(int nPosition, int nValue);
-	virtual void SetParamDouble(int nPosition, double dblValue);
-	virtual void SetParamString(int nPosition, const wxString& strValue);
-	virtual void SetParamNull(int nPosition);
-	virtual void SetParamBlob(int nPosition, const void* pData, long nDataLength);
-	virtual void SetParamDate(int nPosition, const wxDateTime& dateValue);
-	virtual void SetParamBool(int nPosition, bool bValue);
-	virtual int GetParameterCount();
+protected:
+    void DoSetParamNull(int nPosition) override;
+    void DoSetParamBool(int nPosition, bool bValue) override;
+    void DoSetParamInt(int nPosition, int nValue) override;
+    void DoSetParamLongLong(int nPosition, long long nValue) override;
+    void DoSetParamDouble(int nPosition, double dblValue) override;
+    void DoSetParamDate(int nPosition, const wxDateTime& dateValue) override;
+    void DoSetParamString(int nPosition, const wxString& strValue) override;
+    void DoSetParamBlob(int nPosition, const void* pData, long nDataLength) override;
+    int DoGetParameterCount() override;
 
-	virtual int RunQuery();
-	virtual wxDatabaseResultSet* RunQueryWithResults();
+    int DoRunQuery() override;
+    wxDatabaseResultSet* DoRunQueryWithResults() override;
 
 private:
-	void FreeAllocatedResultSets();
-	void AllocateParameter(int nPosition);
-	int FindStatementAndAdjustPositionIndex(int* pPosition);
-	void SetErrorInformationFromDatabaseLayer();
+    void FreeAllocatedResultSets();
+    void AllocateParameter(int nPosition);
+    static int FindStatementAndAdjustPositionIndex(int* pPosition);
+    void SetErrorInformationFromDatabaseLayer();
 
-	TDSSOCKET* m_pDatabase;
-	TDSDYNAMIC* m_pStatement;
-	wxString m_strOriginalQuery;
+    TDSSOCKET* m_pDatabase;
+    TDSDYNAMIC* m_pStatement;
+    wxString m_strOriginalQuery;
 };
 
-#endif//_WX_DATABASE_TDS_PREPARED_STATEMENT_H_
-
+#endif //_WX_DATABASE_TDS_PREPARED_STATEMENT_H_

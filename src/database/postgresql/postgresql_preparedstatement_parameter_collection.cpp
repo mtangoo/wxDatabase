@@ -7,103 +7,104 @@ WX_DEFINE_OBJARRAY(ArrayOfPostgresParameters);
 
 wxPostgresPreparedStatementParameterCollection::~wxPostgresPreparedStatementParameterCollection()
 {
-  m_Parameters.Clear();
+    m_Parameters.Clear();
 }
 
-int wxPostgresPreparedStatementParameterCollection::GetSize()
+int wxPostgresPreparedStatementParameterCollection::GetSize() const
 {
-  return m_Parameters.size();
+    return m_Parameters.size();
 }
 
-char** wxPostgresPreparedStatementParameterCollection::GetParamValues()
+const char** wxPostgresPreparedStatementParameterCollection::GetParamValues() const
 {
-  char** paramValues = new char*[m_Parameters.size()];
+    auto** paramValues = new const char*[m_Parameters.size()];
 
-  for (unsigned int i=0; i<m_Parameters.size(); i++)
-  {
-    // Get a pointer to the appropriate data member variable for this parameter
-    paramValues[i] = (char*)(m_Parameters[i].GetDataPtr());
-  }
+    for (unsigned int i = 0; i < m_Parameters.size(); i++)
+    {
+        // Get a pointer to the appropriate data member variable for this parameter
+        paramValues[i] = static_cast<const char*>(m_Parameters[i].GetDataPtr());
+    }
 
-  return paramValues;
+    return paramValues;
 }
 
-int* wxPostgresPreparedStatementParameterCollection::GetParamLengths()
+int* wxPostgresPreparedStatementParameterCollection::GetParamLengths() const
 {
-  int* paramLengths = new int[m_Parameters.size()];
-  
-  for (unsigned int i=0; i<m_Parameters.size(); i++)
-  {
-    // Get a pointer to the m_nBufferLength member variable for this parameter
-    paramLengths[i] = m_Parameters[i].GetDataLength();
-  }
+    auto* paramLengths = new int[m_Parameters.size()];
 
-  return paramLengths;
+    for (unsigned int i = 0; i < m_Parameters.size(); i++)
+    {
+        // Get a pointer to the m_nBufferLength member variable for this parameter
+        paramLengths[i] = m_Parameters[i].GetDataLength();
+    }
+
+    return paramLengths;
 }
 
-int* wxPostgresPreparedStatementParameterCollection::GetParamFormats()
+int* wxPostgresPreparedStatementParameterCollection::GetParamFormats() const
 {
-  int* paramFormats = new int[m_Parameters.size()];
-  
-  for (unsigned int i=0; i<m_Parameters.size(); i++)
-  {
-    paramFormats[i] = (m_Parameters[i].IsBinary()) ? 1 : 0;
-  }
+    auto* paramFormats = new int[m_Parameters.size()];
 
-  return paramFormats;
+    for (unsigned int i = 0; i < m_Parameters.size(); i++)
+    {
+        paramFormats[i] = (m_Parameters[i].IsBinary()) ? 1 : 0;
+    }
+
+    return paramFormats;
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(int nPosition, int nValue)
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition)
 {
-  wxPostgresParameter Parameter(nValue);
-  SetParam(nPosition, Parameter);
+    const wxPostgresParameter Parameter;
+    SetParam(nPosition, Parameter);
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(int nPosition, double dblValue)
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const bool bValue)
 {
-  wxPostgresParameter Parameter(dblValue);
-  SetParam(nPosition, Parameter);
+    const wxPostgresParameter Parameter(bValue);
+    SetParam(nPosition, Parameter);
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(int nPosition, const wxString& strValue)
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const int nValue)
 {
-  wxPostgresParameter Parameter(strValue);
-  SetParam(nPosition, Parameter);
+    const wxPostgresParameter Parameter(nValue);
+    SetParam(nPosition, Parameter);
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(int nPosition)
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const double dblValue)
 {
-  wxPostgresParameter Parameter;
-  SetParam(nPosition, Parameter);
+    const wxPostgresParameter Parameter(dblValue);
+    SetParam(nPosition, Parameter);
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(int nPosition, const void* pData, long nDataLength)
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const wxDateTime& dateValue)
 {
-  wxPostgresParameter Parameter(pData, nDataLength);
-  SetParam(nPosition, Parameter);
+    const wxPostgresParameter Parameter(dateValue);
+    SetParam(nPosition, Parameter);
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(int nPosition, const wxDateTime& dateValue)
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const wxString& strValue)
 {
-  wxPostgresParameter Parameter(dateValue);
-  SetParam(nPosition, Parameter);
+    const wxPostgresParameter Parameter(strValue);
+    SetParam(nPosition, Parameter);
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(int nPosition, bool bValue)
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const void* pData, long nDataLength)
 {
-  wxPostgresParameter Parameter(bValue);
-  SetParam(nPosition, Parameter);
+    const wxPostgresParameter Parameter(pData, nDataLength);
+    SetParam(nPosition, Parameter);
 }
 
-void wxPostgresPreparedStatementParameterCollection::SetParam(int nPosition, wxPostgresParameter& Parameter)
+void wxPostgresPreparedStatementParameterCollection::SetParam(const int nPosition, const wxPostgresParameter& Parameter)
 {
-  // First make sure that there are enough elements in the collection
-  while (m_Parameters.size() < (unsigned int)(nPosition))
-  {
-    wxPostgresParameter EmptyParameter;
-    m_Parameters.push_back(EmptyParameter);
-  }
-  m_Parameters[nPosition-1] = Parameter;
+    if (nPosition <= 0) return;
+    const auto position = static_cast<size_t>(nPosition);
+    while (m_Parameters.size() < position)
+    {
+        wxPostgresParameter EmptyParameter;
+        m_Parameters.push_back(EmptyParameter);
+    }
+    m_Parameters[position - 1] = Parameter;
 }
 
-#endif//wxUSE_DATABASE_POSTGRESQL
+#endif //wxUSE_DATABASE_POSTGRESQL

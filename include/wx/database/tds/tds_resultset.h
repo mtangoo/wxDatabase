@@ -1,49 +1,52 @@
 #ifndef _WX_DATABASE_TDS_RESULT_SET_H_
 #define _WX_DATABASE_TDS_RESULT_SET_H_
 
-#include "wx/database/wxprec.h"
-
 class wxResultSetMetaData;
 
 class wxTdsResultSet : public wxDatabaseResultSet
 {
 public:
-  // ctor
-  wxTdsResultSet(TDSSOCKET* pDatabase);
+    // ctor
+    explicit wxTdsResultSet(TDSSOCKET* pDatabase);
 
-  // dtor
-  virtual ~wxTdsResultSet();
-  
-  virtual bool Next();
-  virtual void Close();
-  
-  virtual int LookupField(const wxString& strField);
+    // dtor
+    ~wxTdsResultSet() override;
 
-  // get field
-  virtual int GetResultInt(int nField);
-  virtual wxString GetResultString(int nField);
-  virtual long GetResultLong(int nField);
-  virtual bool GetResultBool(int nField);
-  virtual wxDateTime GetResultDate(int nField);
-  virtual void* GetResultBlob(int nField, wxMemoryBuffer& Buffer);
-  virtual double GetResultDouble(int nField);
-  virtual bool IsFieldNull(int nField);
+    bool Next() override;
+    void Close() override;
 
-  // get MetaData
-  virtual wxResultSetMetaData* GetMetaData();
+    int LookupField(const wxString& strField) override;
+
+    // get field
+    bool IsFieldNull(int nField) override;
+    bool GetResultBool(int nField) override;
+    int GetResultInt(int nField) override;
+    long GetResultLong(int nField) override;
+    using wxDatabaseResultSet::GetResultLongLong;
+    long long GetResultLongLong(int nField) override;
+    double GetResultDouble(int nField) override;
+    wxDateTime GetResultDate(int nField) override;
+    using wxDatabaseResultSet::GetResultDateTime;
+    wxDateTime GetResultDateTime(int field) override;
+    wxString GetResultString(int nField) override;
+    void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) override;
+
+    // get MetaData
+    wxResultSetMetaData* GetMetaData() override;
 
 private:
-  void FreeResultSets();
-  void PopulateFieldMap();
-  void CreateResultSetMetaData();
-  void SetErrorInformationFromDatabaseLayer();
+    wxString DoGetResultDecimal(int field) override;
+    long long DoGetResultTime(int field) override;
+    void FreeResultSets();
+    bool PopulateFieldMap();
+    void CreateResultSetMetaData();
+    void SetErrorInformationFromDatabaseLayer();
 
-  StringToIntMap m_FieldLookupMap;
+    StringToIntMap m_FieldLookupMap;
 
-  TDSSOCKET* m_pDatabase;
-  TDSRESULTINFO* m_pResultInfo;
-  wxResultSetMetaData* m_pResultSetMetaData;
+    TDSSOCKET* m_pDatabase;
+    TDSRESULTINFO* m_pResultInfo;
+    wxResultSetMetaData* m_pResultSetMetaData;
 };
 
-#endif//_WX_DATABASE_TDS_RESULT_SET_H_
-
+#endif //_WX_DATABASE_TDS_RESULT_SET_H_

@@ -3,207 +3,226 @@
 #if wxUSE_DATABASE_MYSQL
 
 wxMysqlPreparedStatement::wxMysqlPreparedStatement(wxMysqlDynamicInterface* pInterface)
- : wxPreparedStatement()
+    : wxPreparedStatement()
 {
-  m_pInterface = pInterface;
-  m_Statements.clear();
+    m_pInterface = pInterface;
+    m_Statements.clear();
 }
 
 wxMysqlPreparedStatement::wxMysqlPreparedStatement(wxMysqlDynamicInterface* pInterface, MYSQL_STMT* pStatement)
- : wxPreparedStatement()
+    : wxPreparedStatement()
 {
-  m_pInterface = pInterface;
-  AddPreparedStatement(pStatement);
+    m_pInterface = pInterface;
+    AddPreparedStatement(pStatement);
 }
 
 wxMysqlPreparedStatement::~wxMysqlPreparedStatement()
 {
-  Close();
+    Close();
 }
 
 
 void wxMysqlPreparedStatement::Close()
 {
-  CloseResultSets();
+    CloseResultSets();
 
-  // Free the statements
-  MysqlStatementWrapperArray::iterator start = m_Statements.begin();
-  MysqlStatementWrapperArray::iterator stop = m_Statements.end();
+    // Free the statements
+    auto start = m_Statements.begin();
+    const auto stop = m_Statements.end();
 
-  while (start != stop)
-  {
-    if ((*start) != NULL)
+    while (start != stop)
     {
-      wxMysqlPreparedStatementWrapper* pWrapper = (wxMysqlPreparedStatementWrapper*)(*start);
-      wxDELETE(pWrapper);
-      (*start) = NULL;
+        if ((*start) != nullptr)
+        {
+            auto* pWrapper = *start;
+            wxDELETE(pWrapper);
+            *start = nullptr;
+        }
+        ++start;
     }
-    start++;
-  }
 }
 
 void wxMysqlPreparedStatement::AddPreparedStatement(MYSQL_STMT* pStatement)
 {
-  wxMysqlPreparedStatementWrapper* pStatementWrapper = new wxMysqlPreparedStatementWrapper(m_pInterface, pStatement);
-  if (pStatementWrapper)
-    pStatementWrapper->SetEncoding(GetEncoding());
-  m_Statements.push_back(pStatementWrapper);
+    auto* pStatementWrapper = new wxMysqlPreparedStatementWrapper(m_pInterface, pStatement);
+    if (pStatementWrapper)
+        pStatementWrapper->SetEncoding(GetEncoding());
+    m_Statements.push_back(pStatementWrapper);
 }
 
 // get field
-void wxMysqlPreparedStatement::SetParamInt(int nPosition, int nValue)
+void wxMysqlPreparedStatement::DoSetParamNull(int nPosition)
 {
-  int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-  if (nIndex > -1)
-  {
-    m_Statements[nIndex]->SetParam(nPosition, nValue);
-  }
-}
-
-void wxMysqlPreparedStatement::SetParamDouble(int nPosition, double dblValue)
-{
-  int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-  if (nIndex > -1)
-  {
-    m_Statements[nIndex]->SetParam(nPosition, dblValue);
-  }
-}
-
-void wxMysqlPreparedStatement::SetParamString(int nPosition, const wxString& strValue)
-{
-  int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-  if (nIndex > -1)
-  {
-    m_Statements[nIndex]->SetParam(nPosition, strValue);
-  }
-}
-
-void wxMysqlPreparedStatement::SetParamNull(int nPosition)
-{
-  int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-  if (nIndex > -1)
-  {
-    m_Statements[nIndex]->SetParam(nPosition);
-  }
-}
-
-void wxMysqlPreparedStatement::SetParamBlob(int nPosition, const void* pData, long nDataLength)
-{
-  int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-  if (nIndex > -1)
-  {
-    m_Statements[nIndex]->SetParam(nPosition, pData, nDataLength);
-  }
-}
-
-void wxMysqlPreparedStatement::SetParamDate(int nPosition, const wxDateTime& dateValue)
-{
-  int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-  if (nIndex > -1)
-  {
-    m_Statements[nIndex]->SetParam(nPosition, dateValue);
-  }
-}
-
-void wxMysqlPreparedStatement::SetParamBool(int nPosition, bool bValue)
-{
-  int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
-  if (nIndex > -1)
-  {
-    m_Statements[nIndex]->SetParam(nPosition, bValue);
-  }
-}
-
-int wxMysqlPreparedStatement::GetParameterCount()
-{
-  MysqlStatementWrapperArray::iterator start = m_Statements.begin();
-  MysqlStatementWrapperArray::iterator stop = m_Statements.end();
-
-  int nParameters = 0;
-  while (start != stop)
-  {
-    nParameters += ((wxMysqlPreparedStatementWrapper*)(*start))->GetParameterCount();
-    start++;
-  }
-  return nParameters;
-}
-
-int wxMysqlPreparedStatement::RunQuery()
-{
-  MysqlStatementWrapperArray::iterator start = m_Statements.begin();
-  MysqlStatementWrapperArray::iterator stop = m_Statements.end();
-
-  int nRows = -1;
-  while (start != stop)
-  {
-    nRows = ((wxMysqlPreparedStatementWrapper*)(*start))->RunQuery();
-    if (((wxMysqlPreparedStatementWrapper*)(*start))->GetErrorCode() != wxDATABASE_OK)
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
     {
-      SetErrorCode(((wxMysqlPreparedStatementWrapper*)(*start))->GetErrorCode());
-      SetErrorMessage(((wxMysqlPreparedStatementWrapper*)(*start))->GetErrorMessage());
-      ThrowDatabaseException();
-      return wxDATABASE_QUERY_RESULT_ERROR;
+        m_Statements[nIndex]->SetParam(nPosition);
     }
-    start++;
-  }
-  return nRows;
 }
 
-wxDatabaseResultSet* wxMysqlPreparedStatement::RunQueryWithResults()
+void wxMysqlPreparedStatement::DoSetParamBool(int nPosition, bool bValue)
 {
-  if (m_Statements.size() > 0)
-  {
-    for (unsigned int i=0; i<(m_Statements.size()-1); i++)
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
     {
-      wxMysqlPreparedStatementWrapper* pStatement = m_Statements[i];
-      pStatement->RunQuery();
-      if (pStatement->GetErrorCode() != wxDATABASE_OK)
-      {
-        SetErrorCode(pStatement->GetErrorCode());
-        SetErrorMessage(pStatement->GetErrorMessage());
-        ThrowDatabaseException();
-        return NULL;
-      }
+        m_Statements[nIndex]->SetParam(nPosition, bValue);
     }
+}
 
-    wxMysqlPreparedStatementWrapper* pLastStatement = m_Statements[m_Statements.size()-1];
-    wxDatabaseResultSet* pResults = pLastStatement->RunQueryWithResults();
-    if (pLastStatement->GetErrorCode() != wxDATABASE_OK)
+void wxMysqlPreparedStatement::DoSetParamInt(int nPosition, int nValue)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
     {
-      SetErrorCode(pLastStatement->GetErrorCode());
-      SetErrorMessage(pLastStatement->GetErrorMessage());
-      ThrowDatabaseException();
+        m_Statements[nIndex]->SetParam(nPosition, nValue);
     }
-    LogResultSetForCleanup(pResults);
-    return pResults;
-  }
-  else
-    return NULL;
+}
+
+void wxMysqlPreparedStatement::DoSetParamLongLong(int nPosition, long long nValue)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition, nValue);
+    }
+}
+
+void wxMysqlPreparedStatement::DoSetParamDouble(int nPosition, double dblValue)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition, dblValue);
+    }
+}
+
+void wxMysqlPreparedStatement::DoSetParamTime(int nPosition, const wxTimeSpan& timeValue)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition, timeValue);
+    }
+}
+
+void wxMysqlPreparedStatement::DoSetParamDate(int nPosition, const wxDateTime& dateValue)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition, dateValue);
+    }
+}
+
+void wxMysqlPreparedStatement::DoSetParamString(int nPosition, const wxString& strValue)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition, strValue);
+    }
+}
+
+void wxMysqlPreparedStatement::DoSetParamBlob(int nPosition, const void* pData, long nDataLength)
+{
+    const int nIndex = FindStatementAndAdjustPositionIndex(&nPosition);
+    if (nIndex > -1)
+    {
+        m_Statements[nIndex]->SetParam(nPosition, pData, nDataLength);
+    }
+}
+
+int wxMysqlPreparedStatement::DoGetParameterCount()
+{
+    auto start = m_Statements.begin();
+    const auto stop = m_Statements.end();
+
+    int nParameters = 0;
+    while (start != stop)
+    {
+        nParameters += (*start)->GetParameterCount();
+        ++start;
+    }
+    return nParameters;
+}
+
+int wxMysqlPreparedStatement::DoRunQuery()
+{
+    auto start = m_Statements.begin();
+    const auto stop = m_Statements.end();
+
+    int nRows = -1;
+    while (start != stop)
+    {
+        nRows = (*start)->RunQuery();
+        if ((*start)->GetErrorCode() != wxDATABASE_OK)
+        {
+            SetErrorCode((*start)->GetErrorCode());
+            SetErrorMessage((*start)->GetErrorMessage());
+            ThrowDatabaseException();
+            return wxDATABASE_QUERY_RESULT_ERROR;
+        }
+        ++start;
+    }
+    return nRows;
+}
+
+wxDatabaseResultSet* wxMysqlPreparedStatement::DoRunQueryWithResults()
+{
+    if (!m_Statements.IsEmpty())
+    {
+        for (unsigned int i = 0; i < (m_Statements.size() - 1); i++)
+        {
+            wxMysqlPreparedStatementWrapper* pStatement = m_Statements[i];
+            pStatement->RunQuery();
+            if (pStatement->GetErrorCode() != wxDATABASE_OK)
+            {
+                SetErrorCode(pStatement->GetErrorCode());
+                SetErrorMessage(pStatement->GetErrorMessage());
+                ThrowDatabaseException();
+                return nullptr;
+            }
+        }
+
+        wxMysqlPreparedStatementWrapper* pLastStatement = m_Statements[m_Statements.size() - 1];
+        wxDatabaseResultSet* pResults = pLastStatement->RunQueryWithResults();
+        if (pLastStatement->GetErrorCode() != wxDATABASE_OK)
+        {
+            SetErrorCode(pLastStatement->GetErrorCode());
+            SetErrorMessage(pLastStatement->GetErrorMessage());
+            ThrowDatabaseException();
+        }
+        LogResultSetForCleanup(pResults);
+        return pResults;
+    }
+    else
+        return nullptr;
 }
 
 int wxMysqlPreparedStatement::FindStatementAndAdjustPositionIndex(int* pPosition)
 {
-  if (m_Statements.size() == 0)
-    return 0;
-    
-  // Go through all the elements in the vector
-  // Get the number of parameters in each statement
-  // Adjust the nPosition for the the broken up statements
-  for (unsigned int i=0; i<m_Statements.size(); i++)
-  {
-    int nParametersInThisStatement = m_Statements[i]->GetParameterCount();
+    if (m_Statements.IsEmpty())
+        return 0;
 
-    if (*pPosition > nParametersInThisStatement)
+    // Go through all the elements in the vector
+    // Get the number of parameters in each statement
+    // Adjust the nPosition for the broken up statements
+    for (unsigned int i = 0; i < m_Statements.size(); i++)
     {
-      *pPosition -= nParametersInThisStatement;    // Decrement the position indicator by the number of parameters in this statement
+        const int nParametersInThisStatement = m_Statements[i]->GetParameterCount();
+
+        if (*pPosition > nParametersInThisStatement)
+        {
+            *pPosition -= nParametersInThisStatement;
+            // Decrement the position indicator by the number of parameters in this statement
+        }
+        else
+        {
+            // We're in the correct statement, return the index
+            return i;
+        }
     }
-    else
-    {
-      // We're in the correct statement, return the index
-      return i;
-    }
-  }
-  return -1;
+    return -1;
 }
 
-#endif//wxUSE_DATABASE_MYSQL
+#endif //wxUSE_DATABASE_MYSQL

@@ -1,52 +1,55 @@
 #ifndef _WX_DATABASE_MYSQL_PREPARED_STATEMENT_RESULT_SET_H_
 #define _WX_DATABASE_MYSQL_PREPARED_STATEMENT_RESULT_SET_H_
 
-#include "wx/database/wxprec.h"
-
 WX_DECLARE_HASH_MAP(int, wxMysqlPreparedStatementParameter*, wxIntegerHash, wxIntegerEqual, IntToMysqlParameterMap);
-  
+
 class wxMysqlPreparedStatementResultSet : public wxDatabaseResultSet
 {
 public:
-  // ctor
-  wxMysqlPreparedStatementResultSet(wxMysqlDynamicInterface* pInterface);
-  wxMysqlPreparedStatementResultSet(wxMysqlDynamicInterface* pInterface, MYSQL_STMT* pStatement, bool bManageStatement = false);
+    // ctor
+    wxMysqlPreparedStatementResultSet(wxMysqlDynamicInterface* pInterface);
+    wxMysqlPreparedStatementResultSet(wxMysqlDynamicInterface* pInterface, MYSQL_STMT* pStatement,
+                                      bool bManageStatement = false);
 
-  //dtor
-  virtual ~wxMysqlPreparedStatementResultSet();
-  
-  virtual bool Next();
-  virtual void Close();
+    //dtor
+    ~wxMysqlPreparedStatementResultSet() override;
 
-  virtual int LookupField(const wxString& strField);
+    bool Next() override;
+    void Close() override;
 
-  // get field
-  virtual int GetResultInt(int nField);
-  virtual wxString GetResultString(int nField);
-  virtual long GetResultLong(int nField);
-  virtual bool GetResultBool(int nField);
-  virtual wxDateTime GetResultDate(int nField);
-  virtual void* GetResultBlob(int nField, wxMemoryBuffer& Buffer);
-  virtual double GetResultDouble(int nField);
-  virtual bool IsFieldNull(int nField);
+    int LookupField(const wxString& strField) override;
 
-  // get MetaData
-  virtual wxResultSetMetaData* GetMetaData();
+    // get field
+    bool IsFieldNull(int nField) override;
+    bool GetResultBool(int nField) override;
+    int GetResultInt(int nField) override;
+    long GetResultLong(int nField) override;
+    using wxDatabaseResultSet::GetResultLongLong;
+    long long GetResultLongLong(int nField) override;
+    double GetResultDouble(int nField) override;
+    wxDateTime GetResultDate(int nField) override;
+    using wxDatabaseResultSet::GetResultDateTime;
+    wxDateTime GetResultDateTime(int field) override { return GetResultDate(field); }
+    wxString GetResultString(int nField) override;
+    void* GetResultBlob(int nField, wxMemoryBuffer& Buffer) override;
+
+    // get MetaData
+    wxResultSetMetaData* GetMetaData() override;
 
 private:
-  void ClearPreviousData();
-  MYSQL_BIND* GetResultBinding(int nField);
+    long long DoGetResultTime(int field) override;
+    void ClearPreviousData();
+    MYSQL_BIND* GetResultBinding(int nField);
 
-  wxMysqlDynamicInterface* m_pInterface; 
-  MYSQL_STMT* m_pStatement;
-  MYSQL_BIND* m_pResultBindings;
-  
-  StringToIntMap m_FieldLookupMap;
+    wxMysqlDynamicInterface* m_pInterface;
+    MYSQL_STMT* m_pStatement;
+    MYSQL_BIND* m_pResultBindings;
 
-  IntToMysqlParameterMap m_BindingWrappers;
+    StringToIntMap m_FieldLookupMap;
 
-  bool m_bManageStatement;
+    IntToMysqlParameterMap m_BindingWrappers;
+
+    bool m_bManageStatement;
 };
 
-#endif//_WX_DATABASE_MYSQL_PREPARED_STATEMENT_RESULT_SET_H_
-
+#endif //_WX_DATABASE_MYSQL_PREPARED_STATEMENT_RESULT_SET_H_
